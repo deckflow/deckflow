@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+docs
+tests
+scripts
+.git
+.github
+.gitignore
+.zed
+*.md
+*.log
+.env
+.DS_Store
