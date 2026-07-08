@@ -9,7 +9,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { DOWNLOAD_TYPES } from "../api/types.js";
 import type { ToolContext } from "../core/tasks.js";
-import { guard, ok, progressReporter } from "./shared.js";
+import { READ_ONLY_ANNOTATIONS, guard, ok, progressReporter } from "./shared.js";
 
 export function registerManageTools(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
@@ -23,6 +23,7 @@ export function registerManageTools(server: McpServer, ctx: ToolContext): void {
         wait: z.boolean().optional().describe("是否等待任务到达终态（默认 false，只取状态快照）"),
         timeoutSeconds: z.number().int().min(1).max(600).optional().describe("等待超时秒数（默认 120）"),
       },
+      annotations: READ_ONLY_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       if (!args.wait) {
@@ -52,6 +53,8 @@ export function registerManageTools(server: McpServer, ctx: ToolContext): void {
         resultType: z.enum(DOWNLOAD_TYPES).optional().describe("产物形态（仅生成/换新任务有意义，默认 html）"),
         savePath: z.string().optional().describe("保存到本地的文件路径（仅 stdio 模式，且产物为单文件时）"),
       },
+      // stdio 模式下 savePath 会写本地文件，不算只读；托管模式已禁用本地写入
+      annotations: { ...READ_ONLY_ANNOTATIONS, readOnlyHint: !ctx.config.allowLocalFiles },
     },
     guard(async (args) => {
       const download = await ctx.ttask.download(args.taskId, args.resultType);
@@ -85,6 +88,7 @@ export function registerManageTools(server: McpServer, ctx: ToolContext): void {
         startIndex: z.number().int().min(0).optional().describe("起始偏移（默认 0）"),
         maxResults: z.number().int().min(1).max(100).optional().describe("返回条数（默认 20）"),
       },
+      annotations: READ_ONLY_ANNOTATIONS,
     },
     guard(async (args) => {
       const { rows, count } = await ctx.ttask.list({
@@ -103,6 +107,7 @@ export function registerManageTools(server: McpServer, ctx: ToolContext): void {
       inputSchema: {
         taskId: z.string().min(1).describe("任务 ID"),
       },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     guard(async (args) => {
       await ctx.ttask.remove(args.taskId);
@@ -118,6 +123,8 @@ export function registerManageTools(server: McpServer, ctx: ToolContext): void {
       inputSchema: {
         taskId: z.string().min(1).describe("任务 ID"),
       },
+      // 重跑可能再次消耗额度（非幂等），但不破坏已有数据
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     guard(async (args) => {
       await ctx.ttask.start(args.taskId);

@@ -58,6 +58,18 @@ describe("buildServer", () => {
     expect(tools).toHaveLength(19);
   });
 
+  it("所有工具显式声明 readOnlyHint/destructiveHint/openWorldHint（ChatGPT Apps 上架要求）", async () => {
+    const { client } = await connect();
+    const { tools } = await client.listTools();
+    for (const tool of tools) {
+      expect(typeof tool.annotations?.readOnlyHint, `${tool.name}.readOnlyHint`).toBe("boolean");
+      expect(typeof tool.annotations?.destructiveHint, `${tool.name}.destructiveHint`).toBe("boolean");
+      expect(typeof tool.annotations?.openWorldHint, `${tool.name}.openWorldHint`).toBe("boolean");
+    }
+    expect(tools.find((t) => t.name === "delete_task")?.annotations?.destructiveHint).toBe(true);
+    expect(tools.find((t) => t.name === "get_task")?.annotations?.readOnlyHint).toBe(true);
+  });
+
   it("list_tasks 端到端（mock 上游）", async () => {
     vi.stubGlobal(
       "fetch",

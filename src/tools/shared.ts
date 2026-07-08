@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { RequestHandlerExtra } from "@modelcontextprotocol/sdk/shared/protocol.js";
-import type { ServerNotification, ServerRequest } from "@modelcontextprotocol/sdk/types.js";
+import type { ServerNotification, ServerRequest, ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 
 import { DeckflowApiError } from "../api/client.js";
 import type { TTaskAttrs } from "../api/types.js";
@@ -12,6 +12,27 @@ export interface ToolTextResult {
   isError?: boolean;
   [key: string]: unknown;
 }
+
+/**
+ * 工具注解预设（ChatGPT Apps 上架要求每个工具显式声明 readOnlyHint/destructiveHint/openWorldHint）。
+ *
+ * 创建任务类：在用户空间新增任务记录并消耗额度（非只读、非幂等），但只新增不覆盖/删除已有数据
+ * （非破坏性）；输入文件接受任意 http(s) URL 由服务端抓取，属开放世界交互。
+ */
+export const CREATE_TASK_ANNOTATIONS: ToolAnnotations = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: true,
+};
+
+/** 纯查询类：只读取 Deckflow 自身的任务/存储数据，不触达外部实体 */
+export const READ_ONLY_ANNOTATIONS: ToolAnnotations = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
 
 export const FILE_INPUT_DESC = "文件：本地绝对路径（仅 stdio 模式）、http(s) URL，或 fileId:<已上传文件id>";
 

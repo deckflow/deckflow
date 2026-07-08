@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { inlineContentToFile, resolveFileInputs, type ResolvedFileInputs } from "../core/files.js";
 import { inferConvertorType, runCreateFlow, type ToolContext } from "../core/tasks.js";
-import { compact, fileInput, guard, ok, progressReporter, waitSecondsInput } from "./shared.js";
+import { CREATE_TASK_ANNOTATIONS, compact, fileInput, guard, ok, progressReporter, waitSecondsInput } from "./shared.js";
 
 const UTIL_DEFAULT_WAIT = 60;
 
@@ -35,6 +35,7 @@ export function registerConvertTools(server: McpServer, ctx: ToolContext): void 
         imageFormat: z.enum(["png", "jpg"]).optional().describe("图片格式（仅 ppt→image，默认 png）"),
         waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
       },
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       const files = await resolveFileInputs([args.file], ctx.config);
@@ -74,6 +75,7 @@ export function registerConvertTools(server: McpServer, ctx: ToolContext): void 
         lang: z.enum(["latin", "sc", "tc", "jp", "kr", "ar", "he"]).optional().describe("文字语言（pptx，影响字体映射）"),
         waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
       },
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       const files = await resolveContentOrFile(ctx, {
@@ -118,6 +120,7 @@ export function registerConvertTools(server: McpServer, ctx: ToolContext): void 
         pageWidth: z.number().positive().optional().describe("页面宽度"),
         waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
       },
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       const files = await resolveContentOrFile(ctx, {
@@ -159,6 +162,8 @@ export function registerConvertTools(server: McpServer, ctx: ToolContext): void 
           .describe("品牌标志位置"),
         waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
       },
+      // 仅接受内联 HTML，不抓取外部 URL
+      annotations: { ...CREATE_TASK_ANNOTATIONS, openWorldHint: false },
     },
     guard(async (args, extra) => {
       const result = await runCreateFlow(ctx, {

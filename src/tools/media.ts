@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { resolveFileInputs } from "../core/files.js";
 import { inferCompressType, runCreateFlow, type ToolContext } from "../core/tasks.js";
-import { compact, fileInput, guard, ok, progressReporter, waitSecondsInput } from "./shared.js";
+import { CREATE_TASK_ANNOTATIONS, compact, fileInput, guard, ok, progressReporter, waitSecondsInput } from "./shared.js";
 
 const UTIL_DEFAULT_WAIT = 60;
 
@@ -25,6 +25,8 @@ export function registerMediaTools(server: McpServer, ctx: ToolContext): void {
         language: z.enum(OCR_LANGUAGES).describe("图片文字语言"),
         waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
       },
+      // 语义上是"读图片"，但实现上创建后端任务并计费，不算只读
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       const files = await resolveFileInputs([args.file], ctx.config);
@@ -52,6 +54,7 @@ export function registerMediaTools(server: McpServer, ctx: ToolContext): void {
         maxHeight: z.number().int().positive().optional().describe("最大高度（resize）"),
         waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
       },
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       if (args.action === "resize" && !args.maxWidth && !args.maxHeight) {
@@ -79,6 +82,7 @@ export function registerMediaTools(server: McpServer, ctx: ToolContext): void {
         file: fileInput("要压缩的文件"),
         waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
       },
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       const files = await resolveFileInputs([args.file], ctx.config);

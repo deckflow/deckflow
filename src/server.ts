@@ -8,7 +8,7 @@ import type { ToolContext } from "./core/tasks.js";
 import { registerAllTools } from "./tools/index.js";
 
 export const SERVER_NAME = "deckflow-mcp";
-export const SERVER_VERSION = "0.2.0";
+export const SERVER_VERSION = "0.3.0";
 
 export function buildContext(config: DeckflowConfig): ToolContext {
   const client = new ApiClient({ apiBase: config.apiBase, apiKey: config.apiKey, authType: config.authType });

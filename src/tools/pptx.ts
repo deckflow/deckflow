@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { resolveFileInputs } from "../core/files.js";
 import { runCreateFlow, type ToolContext } from "../core/tasks.js";
-import { compact, fileInput, guard, ok, progressReporter, waitSecondsInput } from "./shared.js";
+import { CREATE_TASK_ANNOTATIONS, compact, fileInput, guard, ok, progressReporter, waitSecondsInput } from "./shared.js";
 
 const UTIL_DEFAULT_WAIT = 60;
 
@@ -19,6 +19,7 @@ export function registerPptxTools(server: McpServer, ctx: ToolContext): void {
         allowSize: z.number().positive().optional().describe("单文件允许的最大尺寸"),
         waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
       },
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       const files = await resolveFileInputs([args.file], ctx.config);
@@ -46,6 +47,7 @@ export function registerPptxTools(server: McpServer, ctx: ToolContext): void {
         autoResize: z.boolean().optional().describe("是否自动统一页面尺寸"),
         waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
       },
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       const files = await resolveFileInputs(args.files, ctx.config);
@@ -72,6 +74,7 @@ export function registerPptxTools(server: McpServer, ctx: ToolContext): void {
         usedFonts: z.array(z.string()).min(1).describe("要嵌入的字体名称列表"),
         waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
       },
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       const files = await resolveFileInputs([args.file], ctx.config);
@@ -105,6 +108,8 @@ export function registerPptxTools(server: McpServer, ctx: ToolContext): void {
         hasChildren: z.boolean().optional().describe("是否包含子形状（texts）"),
         waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
       },
+      // 语义上是"读文件"，但实现上创建后端任务并计费，不算只读
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       const files = await resolveFileInputs([args.file], ctx.config);

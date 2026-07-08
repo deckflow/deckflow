@@ -79,6 +79,14 @@ export function createHttpApp(opts: HttpAppOptions): express.Express {
     });
   }
 
+  // OpenAI Apps 域名验证（ChatGPT 上架用，验证通过后仍需长期保留）
+  const openaiAppsChallenge = env.OPENAI_APPS_CHALLENGE_TOKEN?.trim();
+  if (openaiAppsChallenge) {
+    app.get("/.well-known/openai-apps-challenge", (_req, res) => {
+      res.type("text/plain").send(openaiAppsChallenge);
+    });
+  }
+
   // OAuth 前端回调；/oauth/consent 保留为 API key 手动授权兼容入口
   app.get("/oauth/deckflow/callback", provider.frontendCallbackHandler());
   app.post("/oauth/consent", express.urlencoded({ extended: false }), provider.consentHandler());

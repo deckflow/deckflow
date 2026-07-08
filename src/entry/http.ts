@@ -7,6 +7,7 @@
  * - DECKFLOW_PUBLIC_MCP_PATH：对外 MCP 路径（默认 /mcp；生产 nginx 映射时为 /mcp/v1）
  * - DECKFLOW_OAUTH_SECRET：OAuth 令牌密封密钥（生产必须固定；缺省随机生成，重启后已发令牌失效）
  * - DECKFLOW_CLI_AUTH_URL：Deckflow 前端授权页（默认 https://app.deckflow.com/cli/auth）
+ * - OPENAI_APPS_CHALLENGE_TOKEN：OpenAI Apps 域名验证 token（设置后提供 /.well-known/openai-apps-challenge）
  */
 import { randomBytes } from "node:crypto";
 

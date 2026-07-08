@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { TRANSLATION_LANGUAGES, TRANSLATION_MODELS } from "../api/types.js";
 import { resolveFileInputs } from "../core/files.js";
 import { runCreateFlow, type ToolContext } from "../core/tasks.js";
-import { compact, fileInput, guard, ok, progressReporter, waitSecondsInput } from "./shared.js";
+import { CREATE_TASK_ANNOTATIONS, compact, fileInput, guard, ok, progressReporter, waitSecondsInput } from "./shared.js";
 
 /** 文档级任务默认不等待（分钟级耗时），返回 taskId 由调用方轮询 */
 const DOC_DEFAULT_WAIT = 0;
@@ -28,6 +28,7 @@ export function registerGenerationTools(server: McpServer, ctx: ToolContext): vo
         author: z.string().optional().describe("作者署名"),
         waitSeconds: waitSecondsInput(DOC_DEFAULT_WAIT),
       },
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       if (!args.inputText && !args.files?.length) {
@@ -66,6 +67,7 @@ export function registerGenerationTools(server: McpServer, ctx: ToolContext): vo
         lang: z.string().optional().describe("输出语言显示名，如 简体中文、English（缺省自动检测）"),
         waitSeconds: waitSecondsInput(DOC_DEFAULT_WAIT),
       },
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       const files = await resolveFileInputs([args.file], ctx.config);
@@ -96,6 +98,7 @@ export function registerGenerationTools(server: McpServer, ctx: ToolContext): vo
         imageTranslate: z.boolean().optional().describe("是否翻译文档内图片"),
         waitSeconds: waitSecondsInput(DOC_DEFAULT_WAIT),
       },
+      annotations: CREATE_TASK_ANNOTATIONS,
     },
     guard(async (args, extra) => {
       const files = await resolveFileInputs([args.file], ctx.config);
