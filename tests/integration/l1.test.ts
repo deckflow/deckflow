@@ -3,7 +3,7 @@
  * 同时覆盖「URL 输入 → 服务端下载 → multipart 上传」链路。
  * 仅当 DECKFLOW_API_KEY / DECKFLOW_SPACE_ID 存在时执行。
  */
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -14,7 +14,6 @@ import { buildServer } from "../../src/server.js";
 const hasCreds = !!process.env.DECKFLOW_API_KEY;
 const suite = hasCreds ? describe : describe.skip;
 
-const createdTaskIds: string[] = [];
 let clientPromise: Promise<Client> | undefined;
 
 async function getClient(): Promise<Client> {
@@ -38,7 +37,6 @@ async function call(name: string, args: Record<string, unknown>): Promise<{ isEr
   } catch {
     data = text;
   }
-  if (data?.taskId) createdTaskIds.push(data.taskId);
   return { isError: out.isError === true, data };
 }
 
@@ -62,14 +60,8 @@ function findUrl(value: unknown, ext: string): string | undefined {
 }
 
 suite("L1 真实 API 集成（fixture 自举 + URL 输入链路）", () => {
-  afterAll(async () => {
-    for (const id of createdTaskIds) {
-      await call("delete_task", { taskId: id }).catch(() => {});
-    }
-  });
-
-  it("render_markdown 产物 png → transform_image 缩放（URL 输入）", async () => {
-    const rendered = await call("render_markdown", {
+  it("markdown_to_image 产物 png → transform_image 缩放（URL 输入）", async () => {
+    const rendered = await call("markdown_to_image", {
       markdown: "# L1 bootstrap\n\nDeckflow MCP integration",
       waitSeconds: 180,
     });
@@ -87,10 +79,9 @@ suite("L1 真实 API 集成（fixture 自举 + URL 输入链路）", () => {
     expect(resized.data.status).toBe("completed");
   }, 400_000);
 
-  it("render_html 产物 pptx → inspect_pptx 提取字体（URL 输入）", async () => {
-    const rendered = await call("render_html", {
+  it("html_to_pptx 产物 pptx → inspect_pptx 提取字体（URL 输入）", async () => {
+    const rendered = await call("html_to_pptx", {
       html: "<html><body><h1>Deckflow L1</h1><p>bootstrap pptx</p></body></html>",
-      target: "pptx",
       width: 1280,
       height: 720,
       waitSeconds: 240,

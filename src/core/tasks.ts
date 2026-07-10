@@ -92,7 +92,6 @@ export async function runCreateFlow(ctx: ToolContext, input: CreateFlowInput): P
       type: input.type,
       params: input.params,
       localFiles: input.files?.localFiles,
-      fileIds: input.files?.fileIds,
     });
   } finally {
     await input.files?.cleanup();
@@ -129,7 +128,7 @@ export async function runCreateFlow(ctx: ToolContext, input: CreateFlowInput): P
       result.downloadNote = `Failed to get result download URL: ${err instanceof Error ? err.message : String(err)}`;
     }
   } else if (task.status === "failed") {
-    result.next = "Task failed. Check the error field; utility tasks can be retried with start_task.";
+    result.next = "Task failed. Check the error field; utility tasks can be retried by calling the original tool again.";
   } else {
     result.next = `任务仍在 ${task.status}。用 get_task { taskId: "${task.id}", wait: true } 等待完成，完成后用 download_task_result 获取产物。`;
   }

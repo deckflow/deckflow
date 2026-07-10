@@ -3,9 +3,16 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { resolveFileInputs } from "../core/files.js";
 import { inferCompressType, runCreateFlow, type ToolContext } from "../core/tasks.js";
-import { CREATE_TASK_ANNOTATIONS, compact, fileInput, guard, ok, progressReporter, waitSecondsInput } from "./shared.js";
-
-const UTIL_DEFAULT_WAIT = 60;
+import {
+  CREATE_TASK_ANNOTATIONS,
+  UTIL_DEFAULT_WAIT_SECONDS,
+  compact,
+  fileInput,
+  guard,
+  ok,
+  progressReporter,
+  waitSecondsInput,
+} from "./shared.js";
 
 /** 上游 image.ocr 支持的语言子集（ISO 639-1 形态；完整枚举见 powy-api ttask/add.ts:99-162） */
 const OCR_LANGUAGES = [
@@ -23,7 +30,7 @@ export function registerMediaTools(server: McpServer, ctx: ToolContext): void {
       inputSchema: {
         file: fileInput("图片文件"),
         language: z.enum(OCR_LANGUAGES).describe("图片文字语言"),
-        waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
+        waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT_SECONDS),
       },
       // 语义上是"读图片"，但实现上创建后端任务并计费，不算只读
       annotations: CREATE_TASK_ANNOTATIONS,
@@ -34,7 +41,7 @@ export function registerMediaTools(server: McpServer, ctx: ToolContext): void {
         type: "image.ocr",
         params: { language: args.language },
         files,
-        waitSeconds: args.waitSeconds ?? UTIL_DEFAULT_WAIT,
+        waitSeconds: args.waitSeconds ?? UTIL_DEFAULT_WAIT_SECONDS,
         onProgress: progressReporter(extra),
         signal: extra.signal,
       });
@@ -52,7 +59,7 @@ export function registerMediaTools(server: McpServer, ctx: ToolContext): void {
         action: z.enum(["resize", "to_webp"]).describe("处理动作"),
         maxWidth: z.number().int().positive().optional().describe("最大宽度（resize）"),
         maxHeight: z.number().int().positive().optional().describe("最大高度（resize）"),
-        waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
+        waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT_SECONDS),
       },
       annotations: CREATE_TASK_ANNOTATIONS,
     },
@@ -65,7 +72,7 @@ export function registerMediaTools(server: McpServer, ctx: ToolContext): void {
         type: args.action === "resize" ? "image.resize" : "image.convertWebp",
         params: args.action === "resize" ? compact({ maxWidth: args.maxWidth, maxHeight: args.maxHeight }) : undefined,
         files,
-        waitSeconds: args.waitSeconds ?? UTIL_DEFAULT_WAIT,
+        waitSeconds: args.waitSeconds ?? UTIL_DEFAULT_WAIT_SECONDS,
         onProgress: progressReporter(extra),
         signal: extra.signal,
       });
@@ -80,7 +87,7 @@ export function registerMediaTools(server: McpServer, ctx: ToolContext): void {
       description: "压缩文件体积：视频文件（mp4/mov 等）走视频压缩，其他文件走通用压缩。默认等待完成。",
       inputSchema: {
         file: fileInput("要压缩的文件"),
-        waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT),
+        waitSeconds: waitSecondsInput(UTIL_DEFAULT_WAIT_SECONDS),
       },
       annotations: CREATE_TASK_ANNOTATIONS,
     },
@@ -90,7 +97,7 @@ export function registerMediaTools(server: McpServer, ctx: ToolContext): void {
       const result = await runCreateFlow(ctx, {
         type: inferCompressType(sourceName),
         files,
-        waitSeconds: args.waitSeconds ?? UTIL_DEFAULT_WAIT,
+        waitSeconds: args.waitSeconds ?? UTIL_DEFAULT_WAIT_SECONDS,
         onProgress: progressReporter(extra),
         signal: extra.signal,
       });

@@ -5,7 +5,8 @@ import { resolveActiveSpaceId } from "./api/spaces.js";
 import { TTaskApi } from "./api/ttask.js";
 import type { DeckflowConfig } from "./config.js";
 import type { ToolContext } from "./core/tasks.js";
-import { registerAllTools } from "./tools/index.js";
+import { LEGACY_ENDPOINT, type EndpointDef } from "./endpoints.js";
+import { registerSupportTools } from "./tools/index.js";
 
 export const SERVER_NAME = "deckflow-mcp";
 export const SERVER_VERSION = "0.3.0";
@@ -16,8 +17,10 @@ export function buildContext(config: DeckflowConfig): ToolContext {
   return { config, ttask: new TTaskApi(client, spaceIdSource) };
 }
 
-export function buildServer(config: DeckflowConfig): McpServer {
-  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
-  registerAllTools(server, buildContext(config));
+export function buildServer(config: DeckflowConfig, endpoint: EndpointDef = LEGACY_ENDPOINT): McpServer {
+  const server = new McpServer({ name: endpoint.serverName, version: SERVER_VERSION }, { instructions: endpoint.instructions });
+  const ctx = buildContext(config);
+  endpoint.register(server, ctx);
+  registerSupportTools(server, ctx);
   return server;
 }

@@ -2,9 +2,9 @@
  * 手动冒烟脚本（会消耗积分/时间，不进 CI）。
  *
  * 用法：
- *   DECKFLOW_API_KEY=... DECKFLOW_SPACE_ID=... npm run smoke            # 连通性：tools/list + list_tasks
- *   DECKFLOW_API_KEY=... DECKFLOW_SPACE_ID=... npm run smoke -- gen "主题"   # 生成 PPT 全流程（分钟级）
- *   DECKFLOW_API_KEY=... DECKFLOW_SPACE_ID=... npm run smoke -- translate <文件> <from> <to>
+ *   DECKFLOW_API_KEY=... DECKFLOW_SPACE_ID=... npm run smoke                  # 连通性：tools/list
+ *   DECKFLOW_API_KEY=... DECKFLOW_SPACE_ID=... npm run smoke -- html-to-pptx   # HTML → PPTX 精品工具
+ *   DECKFLOW_API_KEY=... DECKFLOW_SPACE_ID=... npm run smoke -- task <taskId>  # 查询已有任务
  *
  * 通过 stdio 传输拉起 dist 产物，验证的是真实安装形态（需先 npm run build）。
  */
@@ -42,20 +42,14 @@ async function main(): Promise<void> {
   };
 
   if (mode === "ping") {
-    await call("list_tasks", { maxResults: 5 });
-  } else if (mode === "gen") {
-    const inputText = rest[0] ?? "用三页介绍 Model Context Protocol：是什么、怎么用、生态现状";
-    const created = await call("generate_presentation", { inputText, pageCount: 3 });
-    const taskId = JSON.parse(created).taskId as string;
-    await call("get_task", { taskId, wait: true, timeoutSeconds: 600 });
-    await call("download_task_result", { taskId, resultType: "pptx" });
-  } else if (mode === "translate") {
-    const [file, from = "zh", to = "en"] = rest;
-    if (!file) throw new Error("Usage: npm run smoke -- translate <file> <from> <to>");
-    const created = await call("translate_document", { file, from, to, model: "Standard" });
-    const taskId = JSON.parse(created).taskId as string;
-    await call("get_task", { taskId, wait: true, timeoutSeconds: 600 });
-    await call("download_task_result", { taskId });
+    console.log("ping ok");
+  } else if (mode === "html-to-pptx") {
+    await call("html_to_pptx", {
+      html: "<html><body><h1>Deckflow MCP smoke</h1><p>HTML to PPTX</p></body></html>",
+      width: 1280,
+      height: 720,
+      waitSeconds: 180,
+    });
   } else if (mode === "task") {
     const [taskId] = rest;
     if (!taskId) throw new Error("Usage: npm run smoke -- task <taskId>");
@@ -64,7 +58,7 @@ async function main(): Promise<void> {
       await call("download_task_result", { taskId, resultType: "pptx" });
     }
   } else {
-    throw new Error(`Unknown mode: ${mode} (supported: ping / gen / translate / task)`);
+    throw new Error(`Unknown mode: ${mode} (supported: ping / html-to-pptx / task)`);
   }
 
   await client.close();

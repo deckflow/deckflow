@@ -1,6 +1,6 @@
 {
   "name": "deckflow-mcp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Deckflow MCP server — AI presentation generation, document translation, revamp and 20+ file tools",
   "repository": {
     "type": "git",

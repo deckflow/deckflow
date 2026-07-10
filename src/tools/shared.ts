@@ -34,7 +34,9 @@ export const READ_ONLY_ANNOTATIONS: ToolAnnotations = {
   openWorldHint: false,
 };
 
-export const FILE_INPUT_DESC = "文件：本地绝对路径（仅 stdio 模式）、http(s) URL，或 fileId:<已上传文件id>";
+export const UTIL_DEFAULT_WAIT_SECONDS = 120;
+
+export const FILE_INPUT_DESC = "文件：本地绝对路径（仅 stdio 模式）或 http(s) URL";
 
 export const fileInput = (desc = FILE_INPUT_DESC) => z.string().min(1).describe(desc);
 

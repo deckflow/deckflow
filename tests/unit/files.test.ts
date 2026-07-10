@@ -17,13 +17,6 @@ afterEach(async () => {
 });
 
 describe("resolveFileInputs", () => {
-  it("解析 fileId: 前缀", async () => {
-    const out = await resolveFileInputs(["fileId:F123", "fileId: F456 "], cfg);
-    expect(out.fileIds).toEqual(["F123", "F456"]);
-    expect(out.localFiles).toBeUndefined();
-    await out.cleanup();
-  });
-
   it("解析本地文件路径", async () => {
     const path = join(dir, "deck.pptx");
     await writeFile(path, "fake");
@@ -36,22 +29,12 @@ describe("resolveFileInputs", () => {
     await expect(resolveFileInputs([join(dir, "missing.pptx")], cfg)).rejects.toThrow(/does not exist/);
   });
 
-  it("fileId 与本地路径混用时报错", async () => {
-    const path = join(dir, "deck.pptx");
-    await writeFile(path, "fake");
-    await expect(resolveFileInputs(["fileId:F1", path], cfg)).rejects.toThrow(/cannot be mixed/);
-  });
-
   it("allowLocalFiles=false 时拒绝本地路径", async () => {
     const path = join(dir, "deck.pptx");
     await writeFile(path, "fake");
     await expect(resolveFileInputs([path], { ...cfg, allowLocalFiles: false })).rejects.toThrow(
       /Local file paths are not allowed/,
     );
-  });
-
-  it("空 fileId 报错", async () => {
-    await expect(resolveFileInputs(["fileId:"], cfg)).rejects.toThrow(/Invalid fileId/);
   });
 });
 

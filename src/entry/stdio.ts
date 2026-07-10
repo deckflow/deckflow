@@ -7,6 +7,7 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
 import { ConfigError, loadConfig } from "../config.js";
+import { parseToolsetEnv } from "../endpoints.js";
 import { buildServer, SERVER_NAME, SERVER_VERSION } from "../server.js";
 
 async function main(): Promise<void> {
@@ -21,10 +22,18 @@ async function main(): Promise<void> {
     throw err;
   }
 
-  const server = buildServer(config);
+  let endpoint;
+  try {
+    endpoint = parseToolsetEnv(process.env.DECKFLOW_TOOLSET);
+  } catch (err) {
+    console.error(`[${SERVER_NAME}] startup failed: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  }
+
+  const server = buildServer(config, endpoint);
   await server.connect(new StdioServerTransport());
   console.error(
-    `[${SERVER_NAME}] v${SERVER_VERSION} 已启动 (stdio)，空间: ${config.spaceId || "(auto)"}，API: ${config.apiBase}`,
+    `[${SERVER_NAME}] v${SERVER_VERSION} 已启动 (stdio:${endpoint.toolset})，空间: ${config.spaceId || "(auto)"}，API: ${config.apiBase}`,
   );
 }
 

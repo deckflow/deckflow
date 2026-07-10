@@ -10,26 +10,21 @@ import type { LocalFile } from "../api/ttask.js";
 
 export interface ResolvedFileInputs {
   localFiles?: LocalFile[];
-  fileIds?: string[];
   /** 删除下载产生的临时文件（幂等） */
   cleanup: () => Promise<void>;
 }
 
-const FILE_ID_PREFIX = "fileId:";
-
 const isUrl = (input: string) => /^https?:\/\//i.test(input);
 
 /**
- * 解析工具的 file 入参：本地绝对路径 | http(s) URL | fileId:<id>。
+ * 解析工具的 file 入参：本地绝对路径 | http(s) URL。
  * - URL 会被下载到临时目录后作为本地文件上传；
- * - fileId 与 本地/URL 不能混用（上游 files/fileIds 二选一）；
  * - HTTP 托管模式（allowLocalFiles=false）拒绝本地路径。
  */
 export async function resolveFileInputs(
   inputs: string[],
   cfg: Pick<DeckflowConfig, "allowLocalFiles" | "downloadMaxBytes" | "downloadTimeoutMs">,
 ): Promise<ResolvedFileInputs> {
-  const fileIds: string[] = [];
   const localFiles: LocalFile[] = [];
   let tempDir: string | undefined;
   const cleanup = async () => {
@@ -40,17 +35,13 @@ export async function resolveFileInputs(
   try {
     for (const raw of inputs) {
       const input = raw.trim();
-      if (input.startsWith(FILE_ID_PREFIX)) {
-        const id = input.slice(FILE_ID_PREFIX.length).trim();
-        if (!id) throw new Error(`Invalid fileId input: "${raw}"`);
-        fileIds.push(id);
-      } else if (isUrl(input)) {
+      if (isUrl(input)) {
         tempDir ??= await mkdtemp(join(tmpdir(), "deckflow-mcp-"));
         localFiles.push(await downloadToDir(input, tempDir, cfg));
       } else {
         if (!cfg.allowLocalFiles) {
           throw new Error(
-            `Local file paths are not allowed in this deployment mode ("${input}"). Use an http(s) URL or fileId:<id> instead`,
+            `Local file paths are not allowed in this deployment mode ("${input}"). Use an http(s) URL instead`,
           );
         }
         const info = await stat(input).catch(() => null);
@@ -59,14 +50,8 @@ export async function resolveFileInputs(
       }
     }
 
-    if (fileIds.length && localFiles.length) {
-      throw new Error(
-        "fileId and local path/URL inputs cannot be mixed in one call (upstream accepts either files or fileIds, not both)",
-      );
-    }
     return {
       localFiles: localFiles.length ? localFiles : undefined,
-      fileIds: fileIds.length ? fileIds : undefined,
       cleanup,
     };
   } catch (err) {

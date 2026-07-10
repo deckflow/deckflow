@@ -19,6 +19,7 @@ import { InvalidTokenError } from "@modelcontextprotocol/sdk/server/auth/errors.
 import { ConfigError, loadConfig, DEFAULT_API_BASE } from "../config.js";
 import type { DeckflowAuthType } from "../config.js";
 import { buildServer, SERVER_NAME, SERVER_VERSION } from "../server.js";
+import { ENDPOINTS, LEGACY_ENDPOINT, type EndpointDef } from "../endpoints.js";
 import { deriveKey } from "../auth/seal.js";
 import { DeckflowOAuthProvider, OAUTH_SCOPE } from "../auth/provider.js";
 
@@ -34,50 +35,48 @@ export interface HttpAppOptions {
 
 export function createHttpApp(opts: HttpAppOptions): express.Express {
   const env = opts.env ?? process.env;
-  const mcpPath = opts.publicMcpPath === "/" ? "" : opts.publicMcpPath.replace(/\/+$/, "");
-  const resourceUrl = opts.publicOrigin + mcpPath;
-  const resourceMetadataUrl = `${opts.publicOrigin}/.well-known/oauth-protected-resource${mcpPath}`;
+  const legacyMcpPath = normalizePath(opts.publicMcpPath || LEGACY_ENDPOINT.path);
+  const defaultResourcePath = ENDPOINTS[0]?.path ?? LEGACY_ENDPOINT.path;
+  const defaultResourceUrl = opts.publicOrigin + defaultResourcePath;
 
   const sealKey = deriveKey(opts.oauthSecret);
   const provider = new DeckflowOAuthProvider({
     sealKey,
     apiBase: (env.DECKFLOW_API_BASE ?? DEFAULT_API_BASE).replace(/\/+$/, ""),
     publicOrigin: opts.publicOrigin,
-    resourceUrl,
+    resourceUrl: defaultResourceUrl,
     frontendAuthUrl: env.DECKFLOW_CLI_AUTH_URL,
   });
 
   const app = express();
   app.use(cors({ exposedHeaders: ["Mcp-Session-Id", "WWW-Authenticate"] }));
 
-  // OAuth 端点：/.well-known/*、/authorize、/token、/register
   const issuerUrl = new URL(opts.publicOrigin);
+  // 兼容别名：部分客户端按根路径 / 带资源路径两种位置探测元数据。
+  const oauthMetadata = createOAuthMetadata({ provider, issuerUrl, scopesSupported: [OAUTH_SCOPE] });
+  const resourcePaths = uniquePaths([...ENDPOINTS.map((ep) => ep.path), legacyMcpPath]);
+  app.get("/.well-known/oauth-protected-resource", (_req, res) => {
+    res.json(protectedResourceMetadata(opts.publicOrigin, defaultResourcePath));
+  });
+  for (const path of resourcePaths) {
+    app.get(`/.well-known/oauth-protected-resource${path === "/" ? "" : path}`, (_req, res) => {
+      res.json(protectedResourceMetadata(opts.publicOrigin, path));
+    });
+    app.get(`/.well-known/oauth-authorization-server${path === "/" ? "" : path}`, (_req, res) => {
+      res.json(oauthMetadata);
+    });
+  }
+
+  // OAuth 端点：/.well-known/oauth-authorization-server、/authorize、/token、/register
   app.use(
     mcpAuthRouter({
       provider,
       issuerUrl,
-      resourceServerUrl: new URL(resourceUrl),
+      resourceServerUrl: new URL(defaultResourceUrl),
       scopesSupported: [OAUTH_SCOPE],
       resourceName: "Deckflow MCP",
     }),
   );
-  // 兼容别名：部分客户端按根路径 / 带资源路径两种位置探测元数据
-  const oauthMetadata = createOAuthMetadata({ provider, issuerUrl, scopesSupported: [OAUTH_SCOPE] });
-  const protectedResourceMetadata = {
-    resource: resourceUrl,
-    authorization_servers: [opts.publicOrigin],
-    scopes_supported: [OAUTH_SCOPE],
-    resource_name: "Deckflow MCP",
-    bearer_methods_supported: ["header"],
-  };
-  if (mcpPath) {
-    app.get("/.well-known/oauth-protected-resource", (_req, res) => {
-      res.json(protectedResourceMetadata);
-    });
-    app.get(`/.well-known/oauth-authorization-server${mcpPath}`, (_req, res) => {
-      res.json(oauthMetadata);
-    });
-  }
 
   // OpenAI Apps 域名验证（ChatGPT 上架用，验证通过后仍需长期保留）
   const openaiAppsChallenge = env.OPENAI_APPS_CHALLENGE_TOKEN?.trim();
@@ -95,10 +94,48 @@ export function createHttpApp(opts: HttpAppOptions): express.Express {
     res.json({ name: SERVER_NAME, version: SERVER_VERSION, status: "ok" });
   });
 
-  app.post("/mcp", express.json({ limit: "20mb" }), async (req, res) => {
+  for (const endpoint of ENDPOINTS) {
+    mountMcpEndpoint(app, {
+      routePath: endpoint.path,
+      resourcePath: endpoint.path,
+      endpoint,
+      provider,
+      env,
+      publicOrigin: opts.publicOrigin,
+    });
+  }
+
+  for (const routePath of uniquePaths([LEGACY_ENDPOINT.path, legacyMcpPath])) {
+    mountMcpEndpoint(app, {
+      routePath,
+      resourcePath: legacyMcpPath,
+      endpoint: LEGACY_ENDPOINT,
+      provider,
+      env,
+      publicOrigin: opts.publicOrigin,
+    });
+  }
+
+  return app;
+}
+
+function mountMcpEndpoint(
+  app: express.Express,
+  opts: {
+    routePath: string;
+    resourcePath: string;
+    endpoint: EndpointDef;
+    provider: DeckflowOAuthProvider;
+    env: NodeJS.ProcessEnv;
+    publicOrigin: string;
+  },
+): void {
+  const resourceMetadataUrl = `${opts.publicOrigin}/.well-known/oauth-protected-resource${opts.resourcePath === "/" ? "" : opts.resourcePath}`;
+
+  app.post(opts.routePath, express.json({ limit: "20mb" }), async (req, res) => {
     const requestId = randomUUID();
     try {
-      const creds = await resolveCredentials(req, provider);
+      const creds = await resolveCredentials(req, opts.provider);
       if (!creds) {
         res
           .status(401)
@@ -106,8 +143,8 @@ export function createHttpApp(opts: HttpAppOptions): express.Express {
           .json({ error: "invalid_token", error_description: "Missing credentials" });
         return;
       }
-      const config = loadConfig({ ...creds, allowLocalFiles: false }, env);
-      const server = buildServer(config);
+      const config = loadConfig({ ...creds, allowLocalFiles: false }, opts.env);
+      const server = buildServer(config, opts.endpoint);
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
       res.on("close", () => {
         void transport.close();
@@ -127,16 +164,14 @@ export function createHttpApp(opts: HttpAppOptions): express.Express {
         rpcError(res, 401, -32001, err.message);
         return;
       }
-      console.error(`[${SERVER_NAME}] request ${requestId} failed:`, err);
+      console.error(`[${opts.endpoint.serverName}] request ${requestId} failed:`, err);
       if (!res.headersSent) rpcError(res, 500, -32603, "Internal server error");
     }
   });
 
   // 无状态模式不支持 SSE 长连接与会话终止
-  app.get("/mcp", (_req, res) => rpcError(res, 405, -32000, "Method not allowed (stateless mode)"));
-  app.delete("/mcp", (_req, res) => rpcError(res, 405, -32000, "Method not allowed (stateless mode)"));
-
-  return app;
+  app.get(opts.routePath, (_req, res) => rpcError(res, 405, -32000, "Method not allowed (stateless mode)"));
+  app.delete(opts.routePath, (_req, res) => rpcError(res, 405, -32000, "Method not allowed (stateless mode)"));
 }
 
 /** 依次尝试 query API_KEY → X-Auth-Token → Bearer（OAuth 令牌或原生 key）；无凭证返回 undefined */
@@ -174,4 +209,24 @@ async function resolveCredentials(
 
 function rpcError(res: express.Response, httpStatus: number, code: number, message: string): void {
   res.status(httpStatus).json({ jsonrpc: "2.0", error: { code, message }, id: null });
+}
+
+function normalizePath(path: string): string {
+  const trimmed = path.trim();
+  if (!trimmed || trimmed === "/") return "/";
+  return `/${trimmed.replace(/^\/+|\/+$/g, "")}`;
+}
+
+function uniquePaths(paths: string[]): string[] {
+  return [...new Set(paths.map(normalizePath))];
+}
+
+function protectedResourceMetadata(publicOrigin: string, path: string): Record<string, unknown> {
+  return {
+    resource: publicOrigin + path,
+    authorization_servers: [publicOrigin],
+    scopes_supported: [OAUTH_SCOPE],
+    resource_name: "Deckflow MCP",
+    bearer_methods_supported: ["header"],
+  };
 }

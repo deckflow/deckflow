@@ -11,7 +11,7 @@ import { DOWNLOAD_TYPES } from "../api/types.js";
 import type { ToolContext } from "../core/tasks.js";
 import { READ_ONLY_ANNOTATIONS, guard, ok, progressReporter } from "./shared.js";
 
-export function registerManageTools(server: McpServer, ctx: ToolContext): void {
+export function registerSupportTools(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
     "get_task",
     {
@@ -76,59 +76,6 @@ export function registerManageTools(server: McpServer, ctx: ToolContext): void {
       await mkdir(dirname(args.savePath), { recursive: true });
       await pipeline(Readable.fromWeb(res.body as never), createWriteStream(args.savePath));
       return ok({ ...download, savedTo: args.savePath });
-    }),
-  );
-
-  server.registerTool(
-    "list_tasks",
-    {
-      title: "列出任务",
-      description: "列出当前空间的任务（按创建时间倒序），返回 id/type/name/status/时间。",
-      inputSchema: {
-        startIndex: z.number().int().min(0).optional().describe("起始偏移（默认 0）"),
-        maxResults: z.number().int().min(1).max(100).optional().describe("返回条数（默认 20）"),
-      },
-      annotations: READ_ONLY_ANNOTATIONS,
-    },
-    guard(async (args) => {
-      const { rows, count } = await ctx.ttask.list({
-        startIndex: args.startIndex,
-        maxResults: args.maxResults,
-      });
-      return ok({ total: count, tasks: rows });
-    }),
-  );
-
-  server.registerTool(
-    "delete_task",
-    {
-      title: "删除任务",
-      description: "删除任务及其关联文件（不可恢复）。",
-      inputSchema: {
-        taskId: z.string().min(1).describe("任务 ID"),
-      },
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-    },
-    guard(async (args) => {
-      await ctx.ttask.remove(args.taskId);
-      return ok({ taskId: args.taskId, deleted: true });
-    }),
-  );
-
-  server.registerTool(
-    "start_task",
-    {
-      title: "触发/重试任务",
-      description: "手动触发或重跑一个小工具类任务（生成/翻译/换新任务在创建时已自动启动，调用无效果）。",
-      inputSchema: {
-        taskId: z.string().min(1).describe("任务 ID"),
-      },
-      // 重跑可能再次消耗额度（非幂等），但不破坏已有数据
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-    },
-    guard(async (args) => {
-      await ctx.ttask.start(args.taskId);
-      return ok({ taskId: args.taskId, started: true, next: `用 get_task { taskId: "${args.taskId}" } 查看进度` });
     }),
   );
 }

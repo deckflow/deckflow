@@ -4,7 +4,7 @@
  * 环境变量：
  * - DECKFLOW_HTTP_PORT：监听端口（默认 3900）
  * - DECKFLOW_PUBLIC_ORIGIN：对外公开源（默认 http://localhost:<port>；生产为 https://mcp.deckflow.com）
- * - DECKFLOW_PUBLIC_MCP_PATH：对外 MCP 路径（默认 /mcp；生产 nginx 映射时为 /mcp/v1）
+ * - DECKFLOW_PUBLIC_MCP_PATH：兼容端点 /mcp 的对外路径（默认 /mcp；迁移期可为 /mcp/v1）
  * - DECKFLOW_OAUTH_SECRET：OAuth 令牌密封密钥（生产必须固定；缺省随机生成，重启后已发令牌失效）
  * - DECKFLOW_CLI_AUTH_URL：Deckflow 前端授权页（默认 https://app.deckflow.com/cli/auth）
  * - OPENAI_APPS_CHALLENGE_TOKEN：OpenAI Apps 域名验证 token（设置后提供 /.well-known/openai-apps-challenge）
@@ -31,5 +31,7 @@ const app = createHttpApp({
 });
 
 app.listen(PORT, () => {
-  console.error(`[${SERVER_NAME}] v${SERVER_VERSION} 已启动 (streamable http) http://localhost:${PORT}/mcp`);
+  console.error(
+    `[${SERVER_NAME}] v${SERVER_VERSION} 已启动 (streamable http) http://localhost:${PORT}/v1/html2pptx /v1/pptx /v1/tools`,
+  );
 });
