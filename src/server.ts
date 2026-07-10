@@ -9,7 +9,8 @@ import { LEGACY_ENDPOINT, type EndpointDef } from "./endpoints.js";
 import { registerSupportTools } from "./tools/index.js";
 
 export const SERVER_NAME = "deckflow-mcp";
-export const SERVER_VERSION = "0.3.0";
+// 与 package.json version 保持同步（发版时一并更新）
+export const SERVER_VERSION = "0.4.0";
 
 export function buildContext(config: DeckflowConfig): ToolContext {
   const client = new ApiClient({ apiBase: config.apiBase, apiKey: config.apiKey, authType: config.authType });
