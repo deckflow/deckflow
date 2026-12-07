@@ -29,12 +29,15 @@
 
 `ws new/rm/stats`、空间描述编辑、问答会话、整文件 extract/resize/crop/trim/transcribe/thumbnail 提供严格占位。公开角色值为 manager、teammate；成员管理目前使用用户 ID，不支持邮箱解析。
 
+示例需要本地已有 `./report.pdf` 与 `./report.docx`。
+
 ```sh
 deckflow ls / --ws WORKSPACE_ID --json
 deckflow mkdir /Reports --parents
 deckflow put ./report.pdf /Reports/report.pdf
 deckflow get /Reports/report.pdf ./downloaded.pdf
 deckflow view /Reports/report.pdf --json
+deckflow put ./report.docx /Reports/report.docx
 deckflow ops convert /Reports/report.docx --to pdf --output /Reports/export.pdf --yes
 ```
 

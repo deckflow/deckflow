@@ -30,12 +30,15 @@ Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to sel
 
 `ws new/rm/stats`, workspace descriptions, answer sessions and whole-file extract/resize/crop/trim/transcribe/thumbnail are strict placeholders. Public roles are manager and teammate. Member management uses user IDs; email resolution is unsupported.
 
+Prepare local `./report.pdf` and `./report.docx` files before running this example.
+
 ```sh
 deckflow ls / --ws WORKSPACE_ID --json
 deckflow mkdir /Reports --parents
 deckflow put ./report.pdf /Reports/report.pdf
 deckflow get /Reports/report.pdf ./downloaded.pdf
 deckflow view /Reports/report.pdf --json
+deckflow put ./report.docx /Reports/report.docx
 deckflow ops convert /Reports/report.docx --to pdf --output /Reports/export.pdf --yes
 ```
 
