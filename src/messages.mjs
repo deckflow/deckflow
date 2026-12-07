@@ -1,4 +1,8 @@
 export default {
+  "目标内容 revision ID（从 version ls 获取）":
+    "Target content revision ID (from version ls)",
+  "当前不支持完整对象版本条件；仅保护当前内容 revision":
+    "Full object version conditions are unsupported; only the current content revision is guarded",
   当前不支持处理任务的调用方幂等键:
     "Currently unsupported: caller-supplied processing idempotency keys",
   "当前不支持：处理任务始终处理整份文件":

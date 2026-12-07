@@ -2006,7 +2006,17 @@ export function commands(root: Command, register: Register) {
       }
       return (await ctx.client())("revision.restore", request);
     },
-    (c) => mutate(c).requiredOption("--to <version>"),
+    (c) =>
+      c
+        .option(
+          "--if-version <version>",
+          t("当前不支持完整对象版本条件；仅保护当前内容 revision"),
+        )
+        .option("--idempotency-key <key>")
+        .requiredOption(
+          "--to <revision-id>",
+          t("目标内容 revision ID（从 version ls 获取）"),
+        ),
   );
   for (const format of ["pptx", "docx"]) {
     const group = root.command(format).description(t("结构化文件能力"));

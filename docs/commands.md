@@ -9,7 +9,7 @@
 | 命令              | 行为                                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------------- |
 | auth              | login 通过浏览器回调登录，--mode apikey/token、--no-browser、--token-stdin；status / logout |
-| ls / info         | 混合列表、递归、元数据与不透明版本标识                                                      |
+| ls / info         | 混合列表、递归和元数据；对象版本令牌通过 find 获取                                          |
 | mkdir             | 创建目录，`--parents` 允许创建父目录                                                        |
 | new               | 空文本、`--content` 文本或 `--from-stdin` 字节；显式 MIME 当前仅支持 text/plain             |
 | put / get         | 原始字节上传下载；`--force` 覆盖，远端覆盖追加同类型版本并保留 ID                           |
@@ -75,3 +75,5 @@ deckflow doctor --ws WORKSPACE_ID --timeout 5 --json
 身份接口返回 401/403/404、但空间列表可读时，标记 `IDENTITY_ROUTE_RESTRICTED` 警告，避免误判全部凭据失效；其他检查继续执行。接口不支持返回 `NOT_IMPLEMENTED`；地址错误、认证失败、权限拒绝、缺少空间及后端不可用各有独立机器码。依赖缺失的远端检查标记 `DEPENDENCY_FAILED`。探测仅调用只读 API，不修改配置、不创建认证文件、不请求下载授权，不输出 Token、签名 URL 或服务端错误正文。
 
 `ops convert/render` 的 `--pages` 与 `--idempotency-key` 仅保留兼容解析，当前不支持，传入仍返回 `UNSUPPORTED_OPERATION`。`ops capabilities` 的 `supports_page_range` 和 `supports_idempotency_key` 均为 false。`view --page` 选择已有预览；`ops render` 始终渲染整份文件。
+
+条件写入的对象版本令牌来自 `find --json` 的 `version`，不是 `info.currentRevisionId` 或 `version ls` 返回的内容 revision ID。`ls/info` 不输出对象令牌。`version restore --to REVISION_ID` 选择历史内容，后端仅检查当前内容 revision；当前拒绝 `--if-version`，不会把完整对象条件静默降级。

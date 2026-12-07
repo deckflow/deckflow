@@ -1,4 +1,6 @@
 declare const messages: {
+  "目标内容 revision ID（从 version ls 获取）": string;
+  "当前不支持完整对象版本条件；仅保护当前内容 revision": string;
   当前不支持处理任务的调用方幂等键: string;
   "当前不支持：处理任务始终处理整份文件": string;
   "无效版本 ID": string;

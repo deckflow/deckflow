@@ -10,7 +10,7 @@ Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to sel
 | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
 | auth              | Browser callback login; --mode apikey/token, --no-browser, --token-stdin; status/logout                          |
 | config            | list/get/set; apiUrl, webUrl, space and lang                                                                     |
-| ls / info         | Mixed listings, recursion, metadata and opaque revision identifiers                                              |
+| ls / info         | Mixed listings, recursion, metadata (object version tokens are available from find)                              |
 | mkdir             | Create directory; --parents creates ancestors                                                                    |
 | new               | Empty text, --content text or --from-stdin bytes; explicit MIME currently accepts only text/plain                |
 | put / get         | Raw upload/download; --force overwrites; remote overwrite appends a revision of the same type and retains the ID |
@@ -76,3 +76,5 @@ Stable check IDs are `config`, `api_url`, `credentials`, `identity_api`, `worksp
 If identity returns 401/403/404 while workspace listing succeeds, the identity check becomes an `IDENTITY_ROUTE_RESTRICTED` warning. Unsupported routes report `NOT_IMPLEMENTED`. Endpoint, authentication, permission, workspace and backend failures have distinct codes. Remote checks with unmet dependencies report `DEPENDENCY_FAILED`. Probes only call read APIs, never change configuration, create authentication files or request download grants, and omit tokens, signed URLs and server error bodies.
 
 For `ops convert/render`, `--pages` and `--idempotency-key` remain accepted for compatibility but are unsupported and return `UNSUPPORTED_OPERATION`. Both `supports_page_range` and `supports_idempotency_key` are false in `ops capabilities`. `view --page` selects an existing preview; `ops render` processes the whole file.
+
+Conditional-write object version tokens come from `find --json` (`version`), not `info.currentRevisionId` or the content revision IDs from `version ls`. `ls/info` omit object tokens. `version restore --to REVISION_ID` selects historical content and guards only the current content revision; `--if-version` is rejected rather than silently weakening a full-object condition.
