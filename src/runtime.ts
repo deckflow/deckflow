@@ -1561,7 +1561,7 @@ export function commands(root: Command, register: Register) {
   for (const action of ["remove", "role"]) {
     add(
       ws,
-      `${action} <member-id-or-email>`,
+      `${action} <member-id>`,
       t("管理成员"),
       async (ctx, [userId], o) => {
         if (userId.includes("@")) throw unsupported(t("按邮箱解析成员"));
