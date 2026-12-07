@@ -123,3 +123,5 @@ GitHub Actions 工作流暂已移除；推送分支或版本 tag 不会自动构
 ## 许可证
 
 本项目采用 [MIT 许可证](LICENSE)。
+
+`--json` 的成功/失败信封适用于业务和配置命令；`help`、`--help`、`--version` 是纯文本例外，不能直接作为 JSON 解析。`doctor --json` 完成诊断时使用 `ok: true`，健康与退出码见 `data.healthy`、`data.exit_code`：存在失败或跳过项时进程退出 1。详见[诊断契约](docs/commands.md#配置与连接诊断)。

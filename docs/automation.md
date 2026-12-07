@@ -43,3 +43,5 @@ deckflow jobs status JOB_HANDLE --json
 `grep` 使用服务端 RE2：扫描预算 2000 个候选片段、64 MiB、3 秒，最多 1000 命中；最终覆盖状态与警告保留在 provenance。seek 为语义模式，不回退为 lexical。ask 可能计费，使用 `--idempotency-key` 安全重放。
 
 真实冒烟使用专用工作空间，设置 `DECKFLOW_SMOKE_SPACE` 和认证环境，先构建再运行 `node scripts/live-smoke.mjs`。脚本永久删除自己创建的资源并等待删除完成。
+
+`--json` 的成功/失败信封适用于业务和配置命令；`help`、`--help`、`--version` 是纯文本例外，不能直接作为 JSON 解析。`doctor --json` 完成诊断时使用 `ok: true`，健康与退出码见 `data.healthy`、`data.exit_code`：存在失败或跳过项时进程退出 1。详见[诊断契约](commands.md#配置与连接诊断)。

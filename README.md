@@ -113,3 +113,5 @@ The GitHub Actions workflow has been removed for now. Branch and version tag pus
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+The `--json` success/error envelope applies to business and configuration commands. `help`, `--help` and `--version` remain plain text and must not be parsed as JSON. A completed `doctor --json` report uses `ok: true`; inspect `data.healthy` and `data.exit_code`. Failed or skipped checks produce process exit 1. See the [diagnostic contract](docs/commands.en.md#configuration-and-connectivity-diagnostics).
