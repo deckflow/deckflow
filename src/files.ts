@@ -542,7 +542,7 @@ export async function upload(
       ctx,
       opts.resume,
       () => transfer(ctx, api, opts.resume!, state, true),
-      "deckflow put LOCAL DEST",
+      "deckflow put",
       () => ({ spaceId, uploadSessionId: state.sessionId }),
     );
   }
@@ -717,7 +717,7 @@ export async function upload(
         ctx,
         id,
         () => transfer(ctx, api, id, state),
-        "deckflow put LOCAL DEST",
+        "deckflow put",
         () => ({ spaceId, uploadSessionId: state.sessionId }),
       );
       if (!directory) return result;

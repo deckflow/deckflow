@@ -670,8 +670,12 @@ export function commands(root: Command, register: Register) {
         throw usage(
           t("--resume 不能与 --if-version 或 --idempotency-key 合用"),
         );
+      if (local !== undefined || path !== undefined || o.force)
+        throw usage(t("--resume 不能与其他上传参数合用"));
       return upload(ctx, undefined, { resume: o.resume });
     }
+    if (!local || !path)
+      throw usage(t("缺少 {0}", ["<local-file> <destination>"]));
     const d = await destination(ctx, path, basename(local));
     if (o.idempotencyKey) {
       const recovered = await replayUpload(ctx, local, {
@@ -706,7 +710,7 @@ export function commands(root: Command, register: Register) {
       d.target?.id,
     );
   };
-  add(root, "put <local-file> <destination>", t("上传原始字节"), put, (c) =>
+  add(root, "put [local-file] [destination]", t("上传原始字节"), put, (c) =>
     mutate(c).option("--force").option("--resume <id>"),
   );
   add(

@@ -492,40 +492,20 @@ describe("transfer regressions", () => {
       bytes: 0,
     });
     expect(
-      result(
-        await cli([
-          "put",
-          "空 文件.pdf",
-          "/空 文件.pdf",
-          "--resume",
-          uploaded.operationId,
-          "--json",
-        ]),
-      ),
+      result(await cli(["put", "--resume", uploaded.operationId, "--json"])),
     ).toMatchObject({ fileId: "f1", revisionId: "r1" });
     expect(
       requests.filter((r) => r.path === "/api/spaces/ws/files"),
     ).toHaveLength(1);
     await writeFile(join(temp, "空 文件.pdf"), "changed");
     expect(
-      result(
-        await cli([
-          "put",
-          "空 文件.pdf",
-          "/空 文件.pdf",
-          "--resume",
-          uploaded.operationId,
-          "--json",
-        ]),
-        4,
-      ).code,
+      result(await cli(["put", "--resume", uploaded.operationId, "--json"]), 4)
+        .code,
     ).toBe("SOURCE_CHANGED");
     expect(
       result(
         await cli([
           "put",
-          "LOCAL",
-          "DEST",
           "--resume",
           uploaded.operationId,
           "--dry-run",
@@ -539,8 +519,6 @@ describe("transfer regressions", () => {
       result(
         await cli([
           "put",
-          "LOCAL",
-          "DEST",
           "--resume",
           uploaded.operationId,
           "--dry-run",
@@ -624,14 +602,7 @@ describe("transfer recovery and integrity", () => {
     expect(first.details.operationId).toBeTruthy();
     expect(
       result(
-        await cli([
-          "put",
-          "big.pptx",
-          "/big.pptx",
-          "--resume",
-          first.details.operationId,
-          "--json",
-        ]),
+        await cli(["put", "--resume", first.details.operationId, "--json"]),
       ).fileId,
     ).toBe("f1");
     expect(requests.filter((r) => r.path === "/part/1")).toHaveLength(1);
@@ -1700,16 +1671,7 @@ describe("issue regressions: selectors, previews and credentials", () => {
     }
     expect(
       result(
-        await cli([
-          "put",
-          "local",
-          "/x",
-          "--resume",
-          "fake",
-          "--if-version",
-          token,
-          "--json",
-        ]),
+        await cli(["put", "--resume", "fake", "--if-version", token, "--json"]),
         2,
       ).code,
     ).toBe("INVALID_ARGUMENT");
@@ -2459,10 +2421,7 @@ it("issue 62: expired upload sessions require restarting instead of resuming", a
       status: "expired",
       errorCode: "SESSION_EXPIRED",
     });
-  const error = result(
-    await cli(["put", "LOCAL", "DEST", "--resume", id, "--json"]),
-    4,
-  );
+  const error = result(await cli(["put", "--resume", id, "--json"]), 4);
   expect(error.details.restart_required).toBe(true);
   expect(error.details.resume).toBeUndefined();
 });
@@ -2500,14 +2459,7 @@ it("issue 6: failed new retains the exact source bytes required by its resume co
     fail = false;
     expect(
       result(
-        await cli([
-          "put",
-          "LOCAL",
-          "DEST",
-          "--resume",
-          error.details.operationId,
-          "--json",
-        ]),
+        await cli(["put", "--resume", error.details.operationId, "--json"]),
       ).fileId,
     ).toBe("f1");
   } finally {
@@ -2546,10 +2498,9 @@ it("issue 47: same upload key in distinct API environments retains separate stat
   );
   expect(first.details.operationId).not.toBe(second.details.operationId);
   const resumed = result(
-    await cli(
-      ["put", "LOCAL", "DEST", "--resume", first.details.operationId, "--json"],
-      { DECKFLOW_API_URL: base + "/one" },
-    ),
+    await cli(["put", "--resume", first.details.operationId, "--json"], {
+      DECKFLOW_API_URL: base + "/one",
+    }),
     5,
   );
   expect(resumed.details.uploadSessionId).toBe("one");
@@ -2584,17 +2535,9 @@ it("issue 104: distinct upload credentials cannot overwrite or resume each other
   expect(errors[0].details.operationId).not.toBe(errors[1].details.operationId);
   expect(
     result(
-      await cli(
-        [
-          "put",
-          "LOCAL",
-          "DEST",
-          "--resume",
-          errors[0].details.operationId,
-          "--json",
-        ],
-        { DECKFLOW_TOKEN: "member-two" },
-      ),
+      await cli(["put", "--resume", errors[0].details.operationId, "--json"], {
+        DECKFLOW_TOKEN: "member-two",
+      }),
       2,
     ).code,
   ).toBe("INVALID_ARGUMENT");
@@ -2723,9 +2666,11 @@ it("issue 81: a concurrently committed multipart session returns its original re
                 committedRevisionId: "r1",
               },
         );
-  expect(
-    result(await cli(["put", "LOCAL", "DEST", "--resume", id, "--json"])),
-  ).toMatchObject({ fileId: "f1", revisionId: "r1", status: "committed" });
+  expect(result(await cli(["put", "--resume", id, "--json"]))).toMatchObject({
+    fileId: "f1",
+    revisionId: "r1",
+    status: "committed",
+  });
   expect(reads).toBe(2);
 });
 
@@ -3937,4 +3882,21 @@ it("issue 134 new previews expose a stable remote target without temporary paths
       expect(first).not.toHaveProperty("files");
     }
   expect(requests.every((r) => r.method === "GET")).toBe(true);
+});
+
+it("issue 93 resume rejects explicit source and destination instead of ignoring them", async () => {
+  for (const dry of [[], ["--dry-run"]]) {
+    const run = await cli([
+      "put",
+      "missing.txt",
+      "/Unrelated.txt",
+      "--resume",
+      "saved",
+      ...dry,
+      "--json",
+    ]);
+    expect(result(run, 2).code).toBe("INVALID_ARGUMENT");
+  }
+  expect(requests).toHaveLength(0);
+  expect(result(await cli(["put", "--json"]), 2).code).toBe("INVALID_ARGUMENT");
 });

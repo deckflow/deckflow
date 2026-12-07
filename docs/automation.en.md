@@ -36,10 +36,12 @@ deckflow rm /Reports/old.pdf --permanent --yes --json
 deckflow jobs status JOB_HANDLE --json
 ```
 
-A processing timeout does not cancel the server job. Retain its handle for status/result queries. Resume uploads with `put LOCAL DEST --resume OPERATION_ID`; the original API, workspace, credentials and local fingerprint must match. Legacy conversion resume does not automatically continue managed file creation.
+A processing timeout does not cancel the server job. Retain its handle for status/result queries. Resume uploads with `put --resume OPERATION_ID`; the original API, workspace, credentials and local fingerprint must match. Legacy conversion resume does not automatically continue managed file creation.
 
 `grep` uses server RE2 with budgets of 2000 candidate chunks, 64 MiB and 3 seconds, returning at most 1000 hits. Final coverage and warnings are retained in provenance. `seek` is semantic and does not fall back to lexical retrieval. `ask` may incur charges; replay safely with `--idempotency-key`.
 
 Real smoke tests require a dedicated workspace: set `DECKFLOW_SMOKE_SPACE` and authentication variables, build, then run `node scripts/live-smoke.mjs`. The script permanently deletes its own resources and waits for deletion.
 
 The `--json` success/error envelope applies to business and configuration commands. `help`, `--help` and `--version` remain plain text and must not be parsed as JSON. A completed `doctor --json` report uses `ok: true`; inspect `data.healthy` and `data.exit_code`. Failed or skipped checks produce process exit 1. See the [diagnostic contract](commands.en.md#configuration-and-connectivity-diagnostics).
+
+`put --resume OPERATION_ID` restores its saved request and rejects explicit source/destination arguments, `--force`, `--if-version` and `--idempotency-key`. New uploads still require source and destination.
