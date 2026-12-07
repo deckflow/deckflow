@@ -1325,7 +1325,13 @@ export function commands(root: Command, register: Register) {
     add(
       root,
       `${name} <query> [scope]`,
-      t("查询已建立的内容索引"),
+      t(
+        name === "grep"
+          ? "正则匹配已建立的内容索引"
+          : name === "seek"
+            ? "语义检索已建立的内容索引"
+            : "根据内容索引回答问题",
+      ),
       async (ctx, [query, path = "/"], o) => {
         if (o.session) throw unsupported(t("问答会话"));
         if (name === "seek" && o.ignoreCase)
@@ -1446,7 +1452,10 @@ export function commands(root: Command, register: Register) {
       (c) =>
         name === "ask"
           ? c.option("--session <id>").option("--idempotency-key <key>")
-          : paginate(c).option("--ignore-case"),
+          : paginate(c).option(
+              "--ignore-case",
+              name === "seek" ? t("当前不支持语义检索大小写控制") : undefined,
+            ),
     );
   }
   stub(root, "search <query> [scope]", (c) =>

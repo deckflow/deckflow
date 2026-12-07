@@ -1,4 +1,9 @@
 export default {
+  正则匹配已建立的内容索引: "Match indexed content with a regular expression",
+  语义检索已建立的内容索引: "Search indexed content semantically",
+  根据内容索引回答问题: "Answer questions using indexed content",
+  当前不支持语义检索大小写控制:
+    "Currently unsupported for semantic search: case control",
   "目标内容 revision ID（从 version ls 获取）":
     "Target content revision ID (from version ls)",
   "当前不支持完整对象版本条件；仅保护当前内容 revision":
