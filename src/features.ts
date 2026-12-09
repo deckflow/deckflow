@@ -58,7 +58,11 @@ export function featureCommands(root: Command, register: Register) {
       if (action === "list") options.push("cursor");
     }
     for (const option of options) command.option(fields[option]);
-    register(command, run);
+    register(command, async (ctx, args, options) => {
+      if (options.idempotencyKey !== undefined && !options.idempotencyKey)
+        throw usage(t("--idempotency-key 不能为空"));
+      return run(ctx, args, options);
+    });
   };
   const invoke = async (
     ctx: Context,
@@ -182,7 +186,7 @@ export function featureCommands(root: Command, register: Register) {
             ).id,
             ...(id ? { id } : {}),
             ...(action === "create" || action === "update"
-              ? { idempotencyKey: options.idempotencyKey || randomUUID() }
+              ? { idempotencyKey: options.idempotencyKey ?? randomUUID() }
               : {}),
           },
           !["list", "get"].includes(action),
@@ -264,7 +268,7 @@ export function featureCommands(root: Command, register: Register) {
             (await readJson<Record<string, { token: string; key: string }>>(
               path,
             )) || {};
-          const key = options.idempotencyKey || randomUUID();
+          const key = options.idempotencyKey ?? randomUUID();
           const entry =
             state[["create", "batch"].includes(action) ? key : target];
           const token =

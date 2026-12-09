@@ -4183,3 +4183,22 @@ it("issue 144 no-input preserves explicit JSON inputs in every position", async 
       }
   }
 });
+
+it("issue 146 explicit empty feature idempotency keys never submit writes", async () => {
+  for (const args of [
+    ["temp-link", "create", "id:f1"],
+    ["temp-link", "update", "id:f1", "link"],
+    ["tool", "create", "ocr-media", "missing.png"],
+    ["tool", "batch", "ocr-media"],
+    ["tool", "delivery", "ocr-media", "job1"],
+  ])
+    for (const dry of [[], ["--dry-run"]]) {
+      expect(
+        result(
+          await cli([...args, "--idempotency-key=", "--yes", "--json", ...dry]),
+          2,
+        ).code,
+      ).toBe("INVALID_ARGUMENT");
+    }
+  expect(requests).toHaveLength(0);
+});
