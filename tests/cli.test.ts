@@ -4116,3 +4116,70 @@ it("keeps task credentials stable when replaying the same submission", async () 
   expect(tokens).toHaveLength(2);
   expect(tokens[0]).toBe(tokens[1]);
 });
+
+it("issue 144 no-input preserves explicit JSON inputs in every position", async () => {
+  await writeFile(join(temp, "image.png"), "sample");
+  const policy = {
+    label: "内部 QA",
+    ttl: 3,
+    allowDownload: false,
+    allowFeedback: false,
+  };
+  handler = (req, res, path, body) => {
+    if (req.method === "GET")
+      return json(
+        res,
+        path.includes("share-pages")
+          ? { page: { id: "p", rowVersion: 1 } }
+          : sampleFile,
+      );
+    if (path.includes("temporary-links")) {
+      expect(JSON.parse(body.toString())).toMatchObject(policy);
+      return json(res, { url: "https://example.com/t" });
+    }
+    if (path.includes("reorder")) {
+      expect(JSON.parse(body.toString()).itemIds).toEqual(["a", "b"]);
+      return json(res, {});
+    }
+    expect(body.toString()).toContain("preserved-param");
+    return json(res, { data: { job_id: "job1", job_ids: ["job1"] } }, 202);
+  };
+  for (const [cmd, payload] of [
+    [["temp-link", "create", "id:f1"], policy],
+    [["share", "item", "reorder", "p"], { itemIds: ["a", "b"] }],
+    [
+      ["tool", "create", "ocr-media", "image.png"],
+      { params: { label: "preserved-param" } },
+    ],
+    [
+      ["tool", "batch", "ocr-media"],
+      { jobs: [{ file: "image.png", params: { label: "preserved-param" } }] },
+    ],
+  ] as const) {
+    await writeFile(join(temp, "policy.json"), JSON.stringify(payload));
+    for (const source of ["policy.json", "-"])
+      for (const placement of [0, 1, 2, 3]) {
+        const prefix = placement === 0 ? ["--no-input"] : [];
+        const flags = [
+          ...(placement === 1 ? ["--no-input"] : []),
+          "--input",
+          source,
+          ...(placement === 2 ? ["--no-input"] : []),
+        ];
+        const run = await cli(
+          [
+            ...prefix,
+            ...cmd,
+            ...flags,
+            "--yes",
+            "--json",
+            ...(placement === 3 ? ["--no-input"] : []),
+          ],
+          {},
+          temp,
+          JSON.stringify(payload),
+        );
+        result(run);
+      }
+  }
+});

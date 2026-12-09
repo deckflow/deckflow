@@ -13,6 +13,12 @@ import { commands } from "./runtime.js";
 import { randomUUID } from "node:crypto";
 import { CliError, Context, redactCredentials, type Globals } from "./core.js";
 
+class NonInteractiveOption extends Option {
+  attributeName() {
+    return "interactive";
+  }
+}
+
 declare const __VERSION__: string;
 
 process.stdout.on("error", (error: NodeJS.ErrnoException) => {
@@ -288,7 +294,7 @@ const root = new Command()
   .option("--ws <id>", t("可选：覆盖默认工作空间；使用 ws ls 获取 ID"))
   .option("--quiet", t("减少状态输出"))
   .option("--json", t("输出 JSON"))
-  .option("--no-input", t("禁用隐式交互"))
+  .addOption(new NonInteractiveOption("--no-input", t("禁用隐式交互")))
   .option("--yes", t("确认此操作"))
   .option("--dry-run", t("只预检"))
   .option("--timeout <seconds>", t("请求超时秒数"), "30")
@@ -386,7 +392,10 @@ try {
         if (command.options.some((existing) => existing.long === option.long))
           continue;
         command.addOption(
-          new Option(option.flags, option.description).hideHelp(),
+          (option instanceof NonInteractiveOption
+            ? new NonInteractiveOption(option.flags, option.description)
+            : new Option(option.flags, option.description)
+          ).hideHelp(),
         );
         command.on(`option:${option.name()}`, () =>
           root.setOptionValue(

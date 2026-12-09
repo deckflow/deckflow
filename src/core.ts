@@ -53,6 +53,7 @@ export type Globals = {
   quiet?: boolean;
   json?: boolean;
   noInput?: boolean;
+  interactive?: boolean;
   input?: boolean;
   yes?: boolean;
   dryRun?: boolean;
@@ -289,6 +290,7 @@ export class Context {
       !this.env.CI &&
       !opts.json &&
       opts.input !== false &&
+      opts.interactive !== false &&
       !opts.noInput;
     this.canOpen =
       this.interactive && Boolean(deps.tty ?? process.stdout.isTTY);
