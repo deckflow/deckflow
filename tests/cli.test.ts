@@ -4202,3 +4202,26 @@ it("issue 146 explicit empty feature idempotency keys never submit writes", asyn
     }
   expect(requests).toHaveLength(0);
 });
+
+it("issue 143 cat previews reject unreadable MIME types without fetching bytes", async () => {
+  let mime = "application/pdf";
+  handler = (_, res, path) => {
+    if (path.endsWith("/files/f1")) return json(res, sampleFile);
+    if (path.endsWith("/revisions/r1")) return json(res, { id: "r1" });
+    return json(res, {
+      revisionId: "r1",
+      mediaType: mime,
+      url: base + "/bytes",
+      bytes: 5,
+    });
+  };
+  for (const revision of [[], ["--revision", "r1"]])
+    for (const dry of [[], ["--dry-run"]])
+      expect(
+        result(await cli(["cat", "id:f1", ...revision, ...dry, "--json"]), 2)
+          .code,
+      ).toBe("TEXT_NOT_AVAILABLE");
+  mime = "text/plain";
+  result(await cli(["cat", "id:f1", "--dry-run", "--json"]));
+  expect(requests.some((r) => r.path === "/bytes")).toBe(false);
+});

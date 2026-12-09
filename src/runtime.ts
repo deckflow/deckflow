@@ -510,6 +510,8 @@ export function commands(root: Command, register: Register) {
           });
       if (o.revision && c.revisionId !== o.revision)
         fail("REVISION_MISMATCH", t("内容版本不匹配"), 6);
+      if (!/^(text\/|application\/(json|xml))/.test(c.mediaType))
+        fail("TEXT_NOT_AVAILABLE", t("没有可读文本表示"));
       if (ctx.opts.dryRun)
         return {
           dry_run: true,
@@ -519,8 +521,7 @@ export function commands(root: Command, register: Register) {
           size_bytes: c.bytes,
           mime_type: c.mediaType,
         };
-      if (!/^(text\/|application\/(json|xml))/.test(c.mediaType))
-        fail("TEXT_NOT_AVAILABLE", t("没有可读文本表示"));
+
       const res = await ctx.fetch(c.url, {
         signal: AbortSignal.timeout(ctx.requestMs),
       });
