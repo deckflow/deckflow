@@ -85,6 +85,7 @@ export async function folderPath(
 }
 
 type UploadState = {
+  sourceKind?: "new";
   ifVersion?: string;
   kind: "upload";
   credentialScope?: string;
@@ -454,6 +455,8 @@ export async function finishFile(
   return job.file;
 }
 export type UploadOptions = {
+  sourceKind?: "new";
+  resumePath?: string;
   ifVersion?: string;
   folder?: string;
   name?: string;
@@ -486,6 +489,7 @@ export async function replayUpload(
     name: string;
     key: string;
     targetId?: string;
+    sourceKind?: "new";
     ifVersion?: string;
   },
 ) {
@@ -495,7 +499,8 @@ export async function replayUpload(
   const state = await loadOperation(ctx, id, "upload");
   if (
     state.ifVersion !== target.ifVersion ||
-    state.path !== ctx.path(local) ||
+    state.sourceKind !== target.sourceKind ||
+    (target.sourceKind !== "new" && state.path !== ctx.path(local)) ||
     (state.name ?? basename(state.path)) !== target.name ||
     (state.folderId ?? null) !== target.folderId ||
     (state.fileId && state.fileId !== target.targetId)
@@ -505,7 +510,19 @@ export async function replayUpload(
       t("幂等键已用于不同的上传请求"),
       6,
     );
-  return upload(ctx, undefined, { resume: id });
+  if (target.sourceKind === "new") {
+    const current = await fingerprint(ctx.path(local));
+    if (current.bytes !== state.bytes || current.sha256 !== state.sha256)
+      throw new CliError(
+        "IDEMPOTENCY_CONFLICT",
+        t("幂等键已用于不同的上传请求"),
+        6,
+      );
+  }
+  return upload(ctx, undefined, {
+    resume: id,
+    ...(target.sourceKind === "new" ? { resumePath: local } : {}),
+  });
 }
 export async function upload(
   ctx: Context,
@@ -526,6 +543,11 @@ export async function upload(
     )
       throw usage(t("--resume 不能与其他上传参数合用"));
     const state = await loadOperation(ctx, opts.resume, "upload");
+    if (opts.resumePath !== undefined) {
+      if (state.sourceKind !== "new")
+        throw usage(t("--resume 不能与其他上传参数合用"));
+      state.path = ctx.path(opts.resumePath);
+    }
     if (ctx.opts.dryRun) {
       const current = await fingerprint(state.path);
       if (current.bytes !== state.bytes || current.sha256 !== state.sha256)
@@ -665,6 +687,7 @@ export async function upload(
         throw usage(t("文件超过区域上传上限"));
       const state: UploadState = {
         kind: "upload",
+        sourceKind: opts.sourceKind,
         ifVersion: opts.ifVersion,
         credentialScope: await ctx.credentialScope(),
         endpoint: await ctx.apiUrl(),
@@ -699,6 +722,7 @@ export async function upload(
           "name",
           "ttlSeconds",
           "expectedCurrentRevisionId",
+          "sourceKind",
           "ifVersion",
         ] as const;
         if (previous && fields.some((key) => previous[key] !== state[key]))

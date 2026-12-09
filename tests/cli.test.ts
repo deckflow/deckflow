@@ -4300,3 +4300,85 @@ it("issue 147 preflight and execution reject invalid feature prerequisites", asy
     );
   expect(requests.every((r) => r.method === "GET")).toBe(true);
 });
+
+it.each([false, true])(
+  "issue 142 new retries deduplicate bytes across temporary sources: stdin=%s",
+  async (stdin) => {
+    let created = false;
+    handler = (req, res, path) => {
+      if (path === "/signed") return res.end();
+      if (path.includes("/upload-sessions"))
+        return json(
+          res,
+          created
+            ? {
+                id: "up",
+                status: "committed",
+                targetFileId: "f1",
+                committedRevisionId: "r1",
+              }
+            : {
+                id: "up",
+                status: path.endsWith("/complete") ? "verified" : "pending",
+                upload: { url: base + "/signed", method: "PUT", headers: {} },
+              },
+        );
+      if (
+        req.method === "POST" &&
+        (path.endsWith("/files") || path.endsWith("/revisions"))
+      ) {
+        created = true;
+        return json(res, { ...sampleFile, name: "draft.txt" });
+      }
+      if (path.endsWith("/spaces/ws")) return json(res, { regionId: "reg" });
+      if (path.includes("/regions"))
+        return json(res, { rows: [{ id: "reg", capabilities: {} }], count: 1 });
+      if (path.includes("/folders")) return json(res, { rows: [], count: 0 });
+      return json(res, {
+        rows: created
+          ? [
+              {
+                ...sampleFile,
+                name: "draft.txt",
+                ...(created ? { currentRevisionId: "r2", rowVersion: 99 } : {}),
+              },
+            ]
+          : [],
+        count: created ? 1 : 0,
+      });
+    };
+
+    const args = [
+      "new",
+      "/draft.txt",
+      ...(stdin ? ["--from-stdin"] : ["--content", "fixture"]),
+      "--idempotency-key",
+      "new-replay",
+      "--json",
+    ];
+    const first = result(await cli(args, {}, temp, "fixture"));
+    const second = result(await cli(args, {}, temp, "fixture"));
+    expect(second.fileId).toBe(first.fileId);
+    expect(second.revisionId).toBe(first.revisionId);
+    const changed = stdin
+      ? args
+      : args.map((x) => (x === "fixture" ? "changed" : x));
+    expect(result(await cli(changed, {}, temp, "changed"), 4).code).toBe(
+      "IDEMPOTENCY_CONFLICT",
+    );
+    expect(
+      result(
+        await cli(
+          args.map((x) => (x === "/draft.txt" ? "/other.txt" : x)),
+          {},
+          temp,
+          "fixture",
+        ),
+        4,
+      ).code,
+    ).toBe("IDEMPOTENCY_CONFLICT");
+    expect(
+      requests.filter((r) => r.method === "POST" && r.path.endsWith("/files")),
+    ).toHaveLength(1);
+  },
+);

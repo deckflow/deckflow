@@ -679,6 +679,7 @@ export function commands(root: Command, register: Register) {
         key: o.idempotencyKey,
         targetId: d.target?.id,
         ifVersion: o.ifVersion,
+        sourceKind: o.sourceKind === "new" ? "new" : undefined,
       });
       if (recovered !== undefined) return recovered;
     }
@@ -698,6 +699,7 @@ export function commands(root: Command, register: Register) {
         resume: o.resume,
         idempotencyKey: o.idempotencyKey,
         ifVersion: o.ifVersion,
+        sourceKind: o.sourceKind === "new" ? "new" : undefined,
         ...(o.ifVersion !== undefined
           ? { expectedCurrentRevisionId: d.target?.currentRevisionId ?? null }
           : {}),
@@ -731,7 +733,7 @@ export function commands(root: Command, register: Register) {
         if (o.type !== undefined)
           throw unsupported(t("创建时显式指定 MIME 类型；当前由服务端探测"));
         await writeFile(local, data, { mode: 0o600 });
-        return await put(ctx, [local, path], o);
+        return await put(ctx, [local, path], { ...o, sourceKind: "new" });
       } catch (error) {
         const operation = (
           error as {
