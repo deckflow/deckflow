@@ -4071,11 +4071,12 @@ it("uploads a tool file and reuses its private task token across processes", asy
 });
 
 it("previews tool submissions without uploading files or saving task secrets", async () => {
+  await writeFile(join(temp, "preview.png"), "fixture");
   const run = await cli([
     "tool",
     "create",
     "ocr-media",
-    "missing.png",
+    "preview.png",
     "--dry-run",
     "--json",
   ]);
@@ -4224,4 +4225,78 @@ it("issue 143 cat previews reject unreadable MIME types without fetching bytes",
   mime = "text/plain";
   result(await cli(["cat", "id:f1", "--dry-run", "--json"]));
   expect(requests.some((r) => r.path === "/bytes")).toBe(false);
+});
+
+it("issue 147 preflight and execution reject invalid feature prerequisites", async () => {
+  for (const dry of [[], ["--dry-run"]]) {
+    for (const ttl of ["garbage", "12", "0", "3h"])
+      expect(
+        result(
+          await cli([
+            "temp-link",
+            "create",
+            "id:f1",
+            "--ttl",
+            ttl,
+            ...dry,
+            "--yes",
+            "--json",
+          ]),
+          2,
+        ).code,
+      ).toBe("INVALID_ARGUMENT");
+    expect(
+      result(
+        await cli([
+          "tool",
+          "create",
+          "ocr-media",
+          "missing.png",
+          ...dry,
+          "--yes",
+          "--json",
+        ]),
+        2,
+      ).code,
+    ).toBe("ENOENT");
+    for (const jobs of [
+      undefined,
+      [],
+      [{}],
+      [{ file: 1 }],
+      [{ file: "x", params: [] }],
+    ]) {
+      await writeFile(join(temp, "jobs.json"), JSON.stringify({ jobs }));
+      expect(
+        result(
+          await cli([
+            "tool",
+            "batch",
+            "ocr-media",
+            "--input",
+            "jobs.json",
+            ...dry,
+            "--yes",
+            "--json",
+          ]),
+          2,
+        ).code,
+      ).toBe("INVALID_ARGUMENT");
+    }
+  }
+  expect(requests).toHaveLength(0);
+  handler = (_, res) => json(res, sampleFile);
+  for (const ttl of ["3", "24", "48"])
+    result(
+      await cli([
+        "temp-link",
+        "create",
+        "id:f1",
+        "--ttl",
+        ttl,
+        "--dry-run",
+        "--json",
+      ]),
+    );
+  expect(requests.every((r) => r.method === "GET")).toBe(true);
 });

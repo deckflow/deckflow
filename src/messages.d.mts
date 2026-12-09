@@ -1,4 +1,6 @@
 declare const messages: {
+  "临时链接 TTL 必须是 3、24 或 48 小时": string;
+  工具任务须包含有效的本地文件路径与参数对象: string;
   "管理分享、临时链接和工具任务": string;
   缺少目标参数: string;
   当前不支持处理任务的调用方幂等键: string;

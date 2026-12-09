@@ -2,7 +2,7 @@ import { t } from "./i18n.mjs";
 import { file as resolveFile } from "./runtime.js";
 import { Command } from "commander";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import lockfile from "proper-lockfile";
 import {
@@ -166,7 +166,16 @@ export function featureCommands(root: Command, register: Register) {
             input[field] = options[option] === "true";
           }
         }
-        if (options.ttl !== undefined) input.ttl = Number(options.ttl);
+        if (options.ttl !== undefined) {
+          if (!["3", "24", "48"].includes(options.ttl))
+            throw usage(t("临时链接 TTL 必须是 3、24 或 48 小时"));
+          input.ttl = Number(options.ttl);
+        }
+        if (
+          input.ttl !== undefined &&
+          ![3, 24, 48].includes(input.ttl as number)
+        )
+          throw usage(t("临时链接 TTL 必须是 3、24 或 48 小时"));
         if (options.label !== undefined) input.label = options.label;
         const method =
           `temporaryLink.${({ get: "detail", update: "modify", delete: "remove" } as Record<string, string>)[action] || action}` as Method;
@@ -211,6 +220,30 @@ export function featureCommands(root: Command, register: Register) {
         const input = await inputJson(
           typeof options.input === "string" ? options.input : undefined,
         );
+        const jobs =
+          action === "batch"
+            ? (input.jobs as { file: string; params?: unknown }[])
+            : [{ file: target, params: input.params }];
+        if (action === "create" || action === "batch") {
+          if (
+            !Array.isArray(jobs) ||
+            !jobs.length ||
+            jobs.some(
+              (job) =>
+                !job ||
+                typeof job.file !== "string" ||
+                !job.file.trim() ||
+                (job.params !== undefined &&
+                  (!job.params ||
+                    typeof job.params !== "object" ||
+                    Array.isArray(job.params))),
+            )
+          )
+            throw usage(t("工具任务须包含有效的本地文件路径与参数对象"));
+          for (const job of jobs)
+            if (!(await stat(ctx.path(job.file))).isFile())
+              throw usage(t("上传源必须是常规文件"));
+        }
         const api = await ctx.client();
         const method =
           `tool.${({ get: "detail", "format-interest": "formatInterest" } as Record<string, string>)[action] || action}` as Method;
@@ -287,12 +320,6 @@ export function featureCommands(root: Command, register: Register) {
           if (action === "create" || action === "batch") {
             state[key] = { token, key };
             await saveJson(path, state);
-            const jobs =
-              action === "batch"
-                ? (input.jobs as { file: string; params?: unknown }[])
-                : [{ file: target, params: input.params }];
-            if (!Array.isArray(jobs) || !jobs.length)
-              throw usage("Expected jobs with local file paths");
             files = await Promise.all(
               jobs.map(async (job) => ({
                 file: new Blob([await readFile(ctx.path(job.file!))]),
