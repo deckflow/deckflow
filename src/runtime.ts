@@ -1894,6 +1894,15 @@ export function commands(root: Command, register: Register) {
   const version = root.command("version").description(t("文件历史"));
   add(
     version,
+    "token <file>",
+    t("读取条件写入的对象版本令牌"),
+    async (ctx, [path]) => {
+      const row = await file(ctx, path);
+      return { file_id: row.id, version: row.version };
+    },
+  );
+  add(
+    version,
     "ls <file>",
     t("列出历史版本"),
     async (ctx, [path], o) => {

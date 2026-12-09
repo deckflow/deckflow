@@ -85,3 +85,5 @@ deckflow doctor --ws WORKSPACE_ID --timeout 5 --json
 `tool capabilities/create/batch/list/get/delivery/format-interest <tool-id>` 提供七个主服务工具入口。create 接收一个本地文件；batch 通过 `--input` 接收 JSON，jobs 数组每项为 `{ "file": "本地路径", "params": {} }`。get、delivery 接收任务 ID，list 支持服务端 `--cursor`。format-interest 接收 `.xyz` 这样的扩展名，仅在显式调用时反馈格式需求。
 
 任务令牌保存在本机私有文件中。跨机器使用时，提交和后续访问均提供同一个 `DECKFLOW_JOB_TOKEN`，并使用原账号。创建、批量创建和领取均支持 `--idempotency-key`；响应不明时使用同一键和原参数重试。delivery 返回有期限的下载地址和剩余领取次数。任务令牌不会进入普通结果、JSON 或错误日志。
+
+使用 `deckflow version token /qa.txt --json`（或 `id:FILE_ID`）的 `data.version` 取得 `--if-version` 输入。0.3.1 的 `find .data.items[].version` 脚本应迁移到此显式入口；普通对象输出仍隐藏令牌。令牌包含对象状态的完整前置条件，不能用 `rowVersion` 或内容 revision ID 替代，提交后不自动刷新旧条件。

@@ -1,4 +1,6 @@
 export default {
+  读取条件写入的对象版本令牌:
+    "Read the object version token for conditional writes",
   "临时链接 TTL 必须是 3、24 或 48 小时":
     "Temporary link TTL must be 3, 24 or 48 hours",
   工具任务须包含有效的本地文件路径与参数对象:

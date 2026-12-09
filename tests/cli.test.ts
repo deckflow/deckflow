@@ -4382,3 +4382,94 @@ it.each([false, true])(
     ).toHaveLength(1);
   },
 );
+
+it("issue 145 public tokens protect writes and preserve guarded replay", async () => {
+  await writeFile(join(temp, "source"), "fixture");
+  let created = false;
+  handler = (req, res, path) => {
+    if (req.method === "GET" && path.endsWith("/files/f1"))
+      return json(res, {
+        ...sampleFile,
+        name: "upload.txt",
+        ...(created ? { currentRevisionId: "r2", rowVersion: 99 } : {}),
+      });
+    if (path === "/signed") return res.end();
+    if (path.includes("/upload-sessions"))
+      return json(
+        res,
+        created
+          ? {
+              id: "up",
+              status: "committed",
+              targetFileId: "f1",
+              committedRevisionId: "r2",
+            }
+          : {
+              id: "up",
+              status: path.endsWith("/complete") ? "verified" : "pending",
+              upload: { url: base + "/signed", method: "PUT", headers: {} },
+            },
+      );
+    if (
+      req.method === "POST" &&
+      (path.endsWith("/files") || path.endsWith("/revisions"))
+    ) {
+      created = true;
+      return json(
+        res,
+        path.endsWith("/revisions")
+          ? { id: "r2" }
+          : { ...sampleFile, name: "upload.txt" },
+      );
+    }
+    if (path.endsWith("/spaces/ws")) return json(res, { regionId: "reg" });
+    if (path.includes("/regions"))
+      return json(res, { rows: [{ id: "reg", capabilities: {} }], count: 1 });
+    if (path.includes("/folders")) return json(res, { rows: [], count: 0 });
+    return json(res, {
+      rows: true
+        ? [
+            {
+              ...sampleFile,
+              name: "upload.txt",
+              ...(created ? { currentRevisionId: "r2", rowVersion: 99 } : {}),
+            },
+          ]
+        : [],
+      count: true ? 1 : 0,
+    });
+  };
+
+  const token = result(
+    await cli(["version", "token", "id:f1", "--json"]),
+  ).version;
+  expect(typeof token).toBe("string");
+  expect(
+    result(await cli(["version", "token", "/upload.txt", "--json"])).version,
+  ).toBe(token);
+  const args = [
+    "put",
+    "source",
+    "/upload.txt",
+    "--force",
+    "--if-version",
+    token,
+    "--idempotency-key",
+    "conditional",
+    "--json",
+  ];
+  result(await cli([...args, "--dry-run"]));
+  const first = result(await cli(args)),
+    second = result(await cli(args));
+  expect(second.fileId).toBe(first.fileId);
+  expect(second.revisionId).toBe(first.revisionId);
+  expect(
+    result(await cli(args.map((v) => (v === "conditional" ? "new-key" : v))), 4)
+      .code,
+  ).toBe("VERSION_CONFLICT");
+  expect(
+    requests.filter(
+      (r) => r.method === "POST" && r.path.endsWith("/revisions"),
+    ),
+  ).toHaveLength(1);
+});

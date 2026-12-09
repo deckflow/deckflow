@@ -1,4 +1,5 @@
 declare const messages: {
+  读取条件写入的对象版本令牌: string;
   "临时链接 TTL 必须是 3、24 或 48 小时": string;
   工具任务须包含有效的本地文件路径与参数对象: string;
   "管理分享、临时链接和工具任务": string;
