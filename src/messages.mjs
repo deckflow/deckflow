@@ -1,4 +1,17 @@
 export default {
+  不支持上传隐藏文件: "Hidden files cannot be uploaded",
+  "页数超过套餐额度，无法完整渲染": "The page limit prevents a complete render",
+  "rm 已移除，请使用 deckflow trash。":
+    "rm was removed. Use deckflow trash instead.",
+  不能修改文件后缀: "The file extension cannot be changed",
+  "移入回收站，或使用 ls、restore id:<id>、delete id:<id> --yes、empty --yes":
+    "Move to trash, or use ls, restore id:<id>, delete id:<id> --yes, empty --yes",
+  回收站操作不支持自定义幂等键: "Trash does not accept custom idempotency keys",
+  "请指定唯一的回收站目标 id:<id>": "Specify one trash target as id:<id>",
+  此操作不接受递归或版本参数:
+    "This action does not accept recursive or version flags",
+  "永久删除必须指定 --yes": "Permanent deletion requires --yes",
+  回收站中未找到目标: "Target not found in trash",
   列出页面条目: "List page items",
   查看单个条目: "Show one page item",
   新增文档或分区: "Add a document or section",

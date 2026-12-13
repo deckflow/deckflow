@@ -18,18 +18,18 @@ deckflow --version
 
 两步应使用同一个 Node/npm 环境及 global prefix。无需删除 `~/.deckflow/credentials`；包卸载和凭据清理是独立操作。
 
-| 旧入口                         | 新入口                                      |
-| ------------------------------ | ------------------------------------------- |
-| space list/get/use             | ws ls/info/use                              |
-| file list/get、folder list/get | ls/info                                     |
-| upload / download              | put LOCAL DEST / get SOURCE LOCAL           |
-| folder create                  | mkdir PATH                                  |
-| file move/update --name        | mv SOURCE DEST                              |
-| file delete、folder delete     | rm TARGET --permanent（默认软删除尚未支持） |
-| file convert                   | ops convert；默认不创建受管文件             |
-| revision list/restore          | version ls/restore                          |
-| usage                          | ws usage/quota/balance                      |
-| open 文件                      | view FILE --url                             |
+| 旧入口                         | 新入口                            |
+| ------------------------------ | --------------------------------- |
+| space list/get/use             | ws ls/info/use                    |
+| file list/get、folder list/get | ls/info                           |
+| upload / download              | put LOCAL DEST / get SOURCE LOCAL |
+| folder create                  | mkdir PATH                        |
+| file move/update --name        | mv SOURCE DEST                    |
+| file delete、folder delete     | trash TARGET                      |
+| file convert                   | ops convert；默认不创建受管文件   |
+| revision list/restore          | version ls/restore                |
+| usage                          | ws usage/quota/balance            |
+| open 文件                      | view FILE --url                   |
 
 旧 api/action 入口已移除。`--space` 改为 `--ws`，`DECKFLOW_SPACE` 改为 `DECKFLOW_WORKSPACE`，timeout 改为整数秒。除 `share` 外，JSON 失败从 stderr 移到 stdout，并使用 ok/error/meta envelope；旧退出码映射不再适用。
 

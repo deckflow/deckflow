@@ -139,7 +139,7 @@ describe("v0.3 contract", () => {
       "view",
       "cp",
       "mv",
-      "rm",
+      "trash",
       "mkdir",
       "new",
       "put",
@@ -260,9 +260,9 @@ describe("v0.3 contract", () => {
     ).toBe("INVALID_ARGUMENT");
     expect(requests).toEqual([]);
   });
-  it("blocks soft deletion and root deletion without requests", async () => {
-    expect(result(await cli(["rm", "/x", "--json"]), 2).code).toBe(
-      "UNSUPPORTED_OPERATION",
+  it("rejects removed rm and root deletion without requests", async () => {
+    expect(result(await cli(["rm", "/x", "--json"]), 2).message).toContain(
+      "trash",
     );
     expect(
       result(await cli(["rm", "/", "--permanent", "--yes", "--json"]), 2).code,
@@ -880,29 +880,13 @@ describe("issue regressions: configuration and object identity", () => {
     );
     expect(
       result(
-        await cli([
-          "rm",
-          "/A",
-          "--permanent",
-          "--yes",
-          "--if-version",
-          old,
-          "--json",
-        ]),
+        await cli(["trash", "/A", "--yes", "--if-version", old, "--json"]),
         4,
       ).code,
     ).toBe("VERSION_CONFLICT");
     expect(
       result(
-        await cli([
-          "rm",
-          "/A",
-          "--permanent",
-          "--yes",
-          "--if-version",
-          "",
-          "--json",
-        ]),
+        await cli(["trash", "/A", "--yes", "--if-version", "", "--json"]),
         2,
       ).code,
     ).toBe("INVALID_ARGUMENT");
@@ -1425,7 +1409,7 @@ describe("issue regressions: operations and preflight", () => {
           })
         : prior(req, res, path, body);
     const error = result(
-      await cli(["rm", "/Outputs", "--permanent", "--dry-run", "--json"]),
+      await cli(["trash", "/Outputs", "--dry-run", "--json"]),
       4,
     );
     expect(error.code).toBe("DIRECTORY_NOT_EMPTY");
@@ -1783,7 +1767,7 @@ it("marks temporary storage failures retryable and respects quiet upload progres
 
 it("issue 89: rejects unsupported deletion and move idempotency before writes", async () => {
   for (const args of [
-    ["rm", "/x", "--permanent", "--yes"],
+    ["trash", "/x", "--yes"],
     ["mv", "/x", "/y"],
   ]) {
     expect(
@@ -2426,7 +2410,7 @@ async function smokeFixture(
 }
 it("issue 114: cleanup timeout includes the exact job handle and resource path", async () => {
   const run = await smokeFixture(
-    `const a = process.argv[2];if(a === "put") {console.error("UPLOAD_FAIL");process.exit(5);}console.log(JSON.stringify({ok:true,data:a === "rm" ? {job_id:"dfj1.cleanup"} : a === "jobs" ? {state:"running"} : {}}));`,
+    `const a = process.argv[2];if(a === "put") {console.error("UPLOAD_FAIL");process.exit(5);}console.log(JSON.stringify({ok:true,data:a==="trash"&&process.argv[3]!=="delete"?{targetId:"folder"}:a==="trash"? {job_id:"dfj1.cleanup"} : a === "jobs" ? {state:"running"} : {}}));`,
     true,
   );
   expect(run.code).not.toBe(0);
@@ -2438,7 +2422,7 @@ it("issue 114: cleanup timeout includes the exact job handle and resource path",
 it("issue 113: smoke CLI state stays inside the disposable smoke home", async () => {
   const log = join(temp, "env.log");
   const run = await smokeFixture(
-    `require("fs").appendFileSync(process.env.SMOKE_LOG, JSON.stringify({home:process.env.HOME,xdg:process.env.XDG_CONFIG_HOME})+"\\n");const a=process.argv[2];if(a==="put")process.exit(5);console.log(JSON.stringify({ok:true,data:a==="rm"?{job_id:"cleanup"}:a==="jobs"?{state:"succeeded"}:{}}));`,
+    `require("fs").appendFileSync(process.env.SMOKE_LOG, JSON.stringify({home:process.env.HOME,xdg:process.env.XDG_CONFIG_HOME})+"\\n");const a=process.argv[2];if(a==="put")process.exit(5);console.log(JSON.stringify({ok:true,data:a==="trash"&&process.argv[3]!=="delete"?{targetId:"folder"}:a==="trash"?{job_id:"cleanup"}:a==="jobs"?{state:"succeeded"}:{}}));`,
     false,
     { SMOKE_LOG: log },
   );
@@ -2457,7 +2441,7 @@ it("issue 113: smoke CLI state stays inside the disposable smoke home", async ()
 
 it("issue 66: smoke diagnostics retain both primary and cleanup failures", async () => {
   const run = await smokeFixture(
-    `const a=process.argv[2];if(a==="put"||a==="rm"){console.log(JSON.stringify({ok:false,error:{code:a==="put"?"UPLOAD_503":"CLEANUP_403",message:"synthetic failure"}}));process.exit(5);}console.log(JSON.stringify({ok:true,data:{}}));`,
+    `const a=process.argv[2];if(a==="put"||a==="trash"){console.log(JSON.stringify({ok:false,error:{code:a==="put"?"UPLOAD_503":"CLEANUP_403",message:"synthetic failure"}}));process.exit(5);}console.log(JSON.stringify({ok:true,data:{}}));`,
   );
   expect(run.code).not.toBe(0);
   expect(run.stderr).toContain("UPLOAD_503");
@@ -2467,7 +2451,7 @@ it("issue 66: smoke diagnostics retain both primary and cleanup failures", async
 it("issue 65: smoke checks uncertain creation and cleans the committed directory", async () => {
   const log = join(temp, "commands");
   const run = await smokeFixture(
-    `const a=process.argv[2];require("fs").appendFileSync(process.env.SMOKE_LOG,a+"\\n");if(a==="mkdir"){console.log(JSON.stringify({ok:false,error:{code:"BACKEND_UNAVAILABLE"}}));process.exit(5);}console.log(JSON.stringify({ok:true,data:a==="info"?{kind:"directory"}:a==="rm"?{job_id:"cleanup"}:a==="jobs"?{state:"succeeded"}:{}}));`,
+    `const a=process.argv[2];require("fs").appendFileSync(process.env.SMOKE_LOG,a+"\\n");if(a==="mkdir"){console.log(JSON.stringify({ok:false,error:{code:"BACKEND_UNAVAILABLE"}}));process.exit(5);}console.log(JSON.stringify({ok:true,data:a==="info"?{kind:"directory"}:a==="trash"&&process.argv[3]!=="delete"?{targetId:"folder"}:a==="trash"?{job_id:"cleanup"}:a==="jobs"?{state:"succeeded"}:{}}));`,
     false,
     { SMOKE_LOG: log },
   );
@@ -2475,7 +2459,8 @@ it("issue 65: smoke checks uncertain creation and cleans the committed directory
   expect((await readFile(log, "utf8")).trim().split("\n")).toEqual([
     "mkdir",
     "info",
-    "rm",
+    "trash",
+    "trash",
     "jobs",
   ]);
 });
@@ -2864,6 +2849,43 @@ it("issue 121: chunked text decoding preserves UTF-8 sequences across decode bou
   expect(result(await cli(["cat", "id:f1", "--json"])).text).toBe(text);
 });
 
+it("rejects a truncated render before saving the first page", async () => {
+  let writes = 0;
+  handler = (req, res, path) => {
+    if (path.includes("/conversions"))
+      return json(res, {
+        operationId: "op",
+        target: "screenshots",
+        status: "succeeded",
+        truncated: { pages: 101, kept: 100 },
+        outputs: [{ artifactId: "a", ordinal: 0, format: "webp" }],
+      });
+    if (req.method === "POST" && path.endsWith("/files")) writes++;
+    if (path.includes("/folders")) return json(res, { rows: [], count: 0 });
+    return json(
+      res,
+      path.endsWith("/files/f1")
+        ? sampleFile
+        : { rows: [sampleFile], count: 1 },
+    );
+  };
+  expect(
+    result(
+      await cli([
+        "ops",
+        "render",
+        "/" + sampleFile.name,
+        "--to",
+        "webp",
+        "--output",
+        "/",
+        "--json",
+      ]),
+      5,
+    ).code,
+  ).toBe("RENDER_INCOMPLETE");
+  expect(writes).toBe(0);
+});
 it("issue 73: preview and persisted renders enumerate all screenshot pages", async () => {
   const pages = Array.from({ length: 101 }, (_, ordinal) => ({
     artifactId: "a",
@@ -2978,25 +3000,50 @@ it("issue 21: render persistence safely replays saved pages and resumes missing 
   expect(success.output[0].id).toBe(failure.details.results[0].id);
 });
 
-it("issue 105: fixed-ID deletion replays its original condition after details disappear", async () => {
-  let deleted = false;
+it("trash scopes entry IDs to the current workspace and checks confirmation before purging", async () => {
+  for (const args of [
+    ["trash", "delete", "id:f1"],
+    ["trash", "empty"],
+    ["rm", "/x", "--recursive", "--permanent", "--yes"],
+    ["trash", "/"],
+  ])
+    result(await cli([...args, "--json"]), 2);
+  expect(requests).toHaveLength(0);
   handler = (req, res, path, body) => {
-    if (req.method === "DELETE") {
-      expect(JSON.parse(body.toString()).expectedRowVersion).toBe(8);
-      deleted = true;
+    if (path.endsWith("/trash/entry/restore"))
+      return json(res, { targetId: "f1", targetType: "file" });
+    if (req.method === "DELETE" && path.endsWith("/trash/entry")) {
+      expect(JSON.parse(body.toString()).expectedRowVersion).toBe(9);
       return json(res, { id: "job", status: "running" });
     }
-    if (path.includes("/folders") || deleted) return json(res, {}, 404);
+    if (path.includes("/trash"))
+      return json(res, {
+        items: [
+          {
+            spaceId: path.split("/spaces/")[1].split("/")[0],
+            id: "entry",
+            targetId: "f1",
+            rowVersion: 9,
+          },
+        ],
+        nextCursor: null,
+      });
+    if (req.method === "DELETE")
+      return json(res, { id: "entry", targetId: "f1", rowVersion: 9 });
+    if (path.includes("/folders")) return json(res, {}, 404);
     return json(res, { ...sampleFile, folderId: null });
   };
-  const first = result(
-    await cli(["rm", "id:f1", "--permanent", "--yes", "--json"]),
-  );
-  const second = result(
-    await cli(["rm", "id:f1", "--permanent", "--yes", "--json"]),
-  );
-  expect(second.job_id).toBe(first.job_id);
-  expect(requests.filter((r) => r.method === "DELETE")).toHaveLength(2);
+  expect(result(await cli(["trash", "id:f1", "--json"])).targetId).toBe("f1");
+  expect(result(await cli(["trash", "ls", "--json"])).items).toHaveLength(1);
+  expect(
+    result(await cli(["trash", "restore", "id:f1", "--json"])).targetId,
+  ).toBe("f1");
+  expect(
+    result(await cli(["trash", "delete", "id:f1", "--yes", "--json"])).job_id,
+  ).toBeTruthy();
+  expect(
+    result(await cli(["trash", "empty", "--yes", "--json"])).jobs,
+  ).toHaveLength(1);
 });
 
 it("issue 80: restore replays the original current-revision precondition", async () => {

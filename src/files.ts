@@ -98,6 +98,7 @@ type UploadState = {
   ttlSeconds?: number;
   expectedCurrentRevisionId: string | null;
   maxParts: number;
+  sourceName?: string;
   name?: string;
   sessionId?: string;
 };
@@ -195,6 +196,7 @@ async function manifest(root: string): Promise<string[]> {
   const entries = await readdir(root, { withFileTypes: true });
   const paths: string[] = [];
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    if (entry.name.startsWith(".")) continue;
     const path = join(root, entry.name);
     if (entry.isDirectory()) paths.push(...(await manifest(path)));
     else if (entry.isFile()) paths.push(path);
@@ -313,7 +315,7 @@ async function transfer(
     ? await api("uploadSession.detail", { spaceId, id: state.sessionId })
     : await api("uploadSession.add", {
         spaceId,
-        name,
+        name: state.sourceName ?? basename(path),
         bytes,
         sha256,
         fileId,
@@ -456,6 +458,7 @@ export async function finishFile(
 export type UploadOptions = {
   ifVersion?: string;
   folder?: string;
+  sourceName?: string;
   name?: string;
   idempotencyKey?: string;
   recursive?: boolean;
@@ -556,6 +559,8 @@ export async function upload(
     throw usage(t("put 仅支持常规文件，不支持上传目录"));
   if (!directory && opts.createFolders)
     throw usage(t("--create-folders 仅用于递归上传"));
+  if (!directory && (opts.sourceName ?? basename(root)).startsWith("."))
+    throw usage(t("不支持上传隐藏文件"));
   const paths = directory ? await manifest(root) : [root];
   if (!paths.length) throw usage(t("没有可上传的常规文件"));
   const ttlSeconds =
@@ -671,6 +676,7 @@ export async function upload(
         spaceId,
         path,
         name: opts.name,
+        sourceName: opts.sourceName,
         ...content,
         folderId: folders.get(sub),
         fileId,

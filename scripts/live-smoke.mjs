@@ -77,11 +77,12 @@ try {
 } finally {
   try {
     if (created) {
+      const trashed = run(["trash", folder, "--recursive"]);
+      assert.ok(trashed.targetId);
       const deleted = run([
-        "rm",
-        folder,
-        "--permanent",
-        "--recursive",
+        "trash",
+        "delete",
+        "id:" + trashed.targetId,
         "--yes",
       ]);
       let done = false;

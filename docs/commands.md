@@ -15,7 +15,7 @@
 | put / get         | 原始字节上传下载；`--force` 覆盖，远端覆盖追加同类型版本并保留 ID                           |
 | cp                | 文件与递归目录复制；目标存在时拒绝覆盖                                                      |
 | mv                | 同目录改名或保持名称跨目录移动；同时移动改名不支持                                          |
-| rm                | 默认软删除当前不支持；`--permanent --yes` 进入真实删除任务                                  |
+| trash             | TARGET [--recursive] / ls / restore id:ID / delete id:ID --yes / empty --yes                |
 | cat               | 仅现成 UTF-8 原文，无自动提取或 AI 理解                                                     |
 | view              | 所选 revision 的已有预览；返回 artifact 获取描述；`--url` 只输出 viewer 链接                |
 | find              | 元数据名称 glob、类型、创建日期过滤                                                         |
@@ -162,3 +162,5 @@ autoload -Uz compinit && compinit
 `app capabilities/create/batch/list/get/delivery/format-interest <app-id>` 提供七个主服务工具入口。create 接收一个本地文件；batch 通过 `--input` 接收 JSON，jobs 数组每项为 `{ "file": "本地路径", "params": {} }`。get、delivery 接收任务 ID，list 支持服务端 `--cursor`。format-interest 接收 `.xyz` 这样的扩展名，仅在显式调用时反馈格式需求。
 
 任务令牌保存在本机私有文件中。跨机器使用时，提交和后续访问均提供同一个 `DECKFLOW_JOB_TOKEN`，并使用原账号。创建、批量创建和领取均支持 `--idempotency-key`；响应不明时使用同一键和原参数重试。delivery 返回有期限的下载地址和剩余领取次数。任务令牌不会进入普通结果、JSON 或错误日志。
+
+`ws invite <account> [--role teammate|manager]` 按用户 ID、邮箱或手机号直接添加已注册账号，默认角色为 teammate。若预览已截断，`ops render` 和 `jobs result` 在保存页面前返回 `RENDER_INCOMPLETE`。

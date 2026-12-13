@@ -33,8 +33,8 @@ Exit statuses: 0 success; 1 internal failure; 2 usage or unsupported operation; 
 
 ```sh
 deckflow ls / --json --no-input
-deckflow rm /Reports/old.pdf --permanent --dry-run --json
-deckflow rm /Reports/old.pdf --permanent --yes --json
+deckflow trash /Reports/old.pdf --dry-run --json
+deckflow trash /Reports/old.pdf --yes --json
 deckflow jobs status JOB_HANDLE --json
 ```
 
