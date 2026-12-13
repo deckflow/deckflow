@@ -1,4 +1,14 @@
 declare const messages: {
+  不支持上传隐藏文件: string;
+  "页数超过套餐额度，无法完整渲染": string;
+  "rm 已移除，请使用 deckflow trash。": string;
+  不能修改文件后缀: string;
+  "移入回收站，或使用 ls、restore id:<id>、delete id:<id> --yes、empty --yes": string;
+  回收站操作不支持自定义幂等键: string;
+  "请指定唯一的回收站目标 id:<id>": string;
+  此操作不接受递归或版本参数: string;
+  "永久删除必须指定 --yes": string;
+  回收站中未找到目标: string;
   列出页面条目: string;
   查看单个条目: string;
   新增文档或分区: string;

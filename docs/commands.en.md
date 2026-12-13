@@ -16,7 +16,7 @@ Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to sel
 | put / get         | Raw upload/download; --force overwrites; remote overwrite appends a revision of the same type and retains the ID |
 | cp                | Files and recursive directories; existing destinations cannot be overwritten                                     |
 | mv                | Rename in place or move with the same name; simultaneous move and rename is unsupported                          |
-| rm                | Soft deletion unavailable; --permanent --yes submits a real deletion job                                         |
+| trash             | TARGET [--recursive] / ls / restore id:ID / delete id:ID --yes / empty --yes                                     |
 | cat               | Existing UTF-8 original content only; no automatic extraction or AI interpretation                               |
 | view              | Existing selected-revision previews; artifact retrieval descriptors; --url prints only the viewer link           |
 | find              | Metadata name glob, type and creation date filters                                                               |
@@ -163,3 +163,5 @@ autoload -Uz compinit && compinit
 `app capabilities/create/batch/list/get/delivery/format-interest <app-id>` exposes all seven service operations. Create takes a local file. Batch takes `--input` JSON with a `jobs` array of `{ "file": "local-path", "params": {} }`. Get and delivery take a job ID. List accepts `--cursor`. Format-interest takes an extension such as `.xyz` and sends feedback only when explicitly invoked.
 
 Task credentials are stored locally with private permissions. Use the same `DECKFLOW_JOB_TOKEN` when submitting and accessing a task from another machine, together with the original account. Create, batch and delivery accept `--idempotency-key`; repeat uncertain requests with the same key and unchanged inputs. Delivery returns expiring download URLs and remaining delivery count. Ordinary output and JSON never include task tokens.
+
+`ws invite <account> [--role teammate|manager]` adds a registered account immediately by user ID, email or mobile number. The default role is teammate. A truncated preview causes `ops render` and `jobs result` to fail with `RENDER_INCOMPLETE` before any pages are saved.

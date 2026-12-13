@@ -4,7 +4,7 @@ import { t } from "./i18n.mjs";
 import { Command } from "commander";
 import { constants as bufferConstants } from "node:buffer";
 import lockfile from "proper-lockfile";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createHash, randomUUID } from "node:crypto";
@@ -363,6 +363,15 @@ async function screenshotOutputs(
     format: page.mediaType.split("/")[1],
   }));
 }
+function requireCompleteRender(task: object, handle: string) {
+  if ("truncated" in task && task.truncated)
+    throw new CliError(
+      "RENDER_INCOMPLETE",
+      t("页数超过套餐额度，无法完整渲染"),
+      9,
+      { job_id: handle, truncated: task.truncated },
+    );
+}
 function jobId(data: Record<string, unknown>) {
   return "dfj1." + Buffer.from(JSON.stringify(data)).toString("base64url");
 }
@@ -713,6 +722,7 @@ export function commands(root: Command, register: Register) {
       {
         folder: d.parentId ?? "/",
         name: d.name,
+        sourceName: o.generatedContent ? d.name : basename(local),
         resume: o.resume,
         idempotencyKey: o.idempotencyKey,
         ifVersion: o.ifVersion,
@@ -749,7 +759,7 @@ export function commands(root: Command, register: Register) {
         if (o.type !== undefined)
           throw unsupported(t("创建时显式指定 MIME 类型；当前由服务端探测"));
         await writeFile(local, data, { mode: 0o600 });
-        return await put(ctx, [local, path], o);
+        return await put(ctx, [local, path], { ...o, generatedContent: "yes" });
       } catch (error) {
         const operation = (
           error as {
@@ -791,6 +801,12 @@ export function commands(root: Command, register: Register) {
       const parent = row.kind === "file" ? row.folderId : row.parentId;
       const renamed = d.name !== row.name,
         moved = (parent ?? null) !== d.parentId;
+      if (
+        row.kind === "file" &&
+        renamed &&
+        extname(row.name) !== extname(d.name)
+      )
+        throw usage(t("不能修改文件后缀"));
       if (renamed && moved) throw unsupported(t("同时移动和改名"));
       if (ctx.opts.dryRun)
         return { dry_run: true, source: row.path, destination: d.path };
@@ -959,83 +975,90 @@ export function commands(root: Command, register: Register) {
   );
   add(
     root,
-    "rm <target>",
-    t("永久删除或报告软删除缺失"),
-    async (ctx, [path], o) => {
-      remote(path);
+    "trash <target-or-action> [id]",
+    t(
+      "移入回收站，或使用 ls、restore id:<id>、delete id:<id> --yes、empty --yes",
+    ),
+    async (ctx, [action, target], o) => {
       if (o.idempotencyKey !== undefined)
-        throw unsupported(t("永久删除的调用方幂等键"));
-      if (path === "/") throw usage(t("禁止删除根目录"));
-      if (!o.permanent) throw unsupported(t("回收站软删除"));
-      const statePath = async (id: string) =>
-        join(
-          ctx.stateDir,
-          "deletions",
-          createHash("sha256")
-            .update(
-              JSON.stringify([
-                await ctx.apiUrl(),
-                await ctx.credentialScope(),
-                await ctx.space(),
-                id,
-              ]),
-            )
-            .digest("hex") + ".json",
-        );
-      const cached = path.startsWith("id:")
-        ? await readJson<{ row: ObjectRow; recursive: boolean }>(
-            await statePath(path.slice(3)),
-          )
-        : undefined;
+        throw unsupported(t("回收站操作不支持自定义幂等键"));
+      const single = action === "restore" || action === "delete";
       if (
-        cached &&
-        (cached.row.id !== path.slice(3) ||
-          !["file", "directory"].includes(cached.row.kind) ||
-          typeof cached.row.rowVersion !== "number" ||
-          cached.recursive !== Boolean(o.recursive))
+        single
+          ? !target || !/^id:[a-zA-Z0-9_]+$/.test(target)
+          : target !== undefined
       )
-        throw usage(t("删除重放必须使用原对象及递归参数"));
-      const row = cached?.row ?? (await resolveObject(ctx, path));
+        throw usage(t("请指定唯一的回收站目标 id:<id>"));
+      if (single || action === "ls" || action === "empty") {
+        if (o.recursive || o.ifVersion !== undefined)
+          throw usage(t("此操作不接受递归或版本参数"));
+        if (
+          (action === "delete" || action === "empty") &&
+          !ctx.opts.yes &&
+          !ctx.opts.dryRun
+        )
+          throw usage(t("永久删除必须指定 --yes"));
+        const spaceId = await ctx.space(),
+          api = await ctx.client();
+        const entries: import("@deckflow/deckbase-sdk").Result<"trash.list">["items"] =
+          [];
+        let cursor: string | undefined;
+        do {
+          const page = await api("trash.list", { spaceId, cursor, limit: 100 });
+          entries.push(
+            ...page.items.filter(
+              (entry) =>
+                entry.spaceId === spaceId &&
+                (!single || entry.targetId === target.slice(3)),
+            ),
+          );
+          cursor = page.nextCursor ?? undefined;
+          if (single && entries.length) break;
+        } while (cursor);
+        if (action === "ls") return { items: entries };
+        if (single && entries.length !== 1)
+          throw new CliError("NOT_FOUND", t("回收站中未找到目标"), 4);
+        if (ctx.opts.dryRun) return { dry_run: true, action, items: entries };
+        const jobs = [];
+        for (const entry of entries) {
+          const params = {
+            spaceId,
+            entryId: entry.id,
+            expectedRowVersion: entry.rowVersion,
+          };
+          if (action === "restore") return api("trash.restore", params);
+          const result = await api("trash.purge", params);
+          jobs.push({
+            ...result,
+            job_id: jobId({ type: "deletion", spaceId, id: result.id }),
+          });
+        }
+        return single ? jobs[0] : { jobs };
+      }
+      remote(action);
+      if (action === "/") throw usage(t("禁止删除根目录"));
+      const row = await resolveObject(ctx, action);
       if (row.id === "root") throw usage(t("禁止删除根目录"));
       guard(row, o);
       const api = await ctx.client(),
         spaceId = await ctx.space();
       if (
-        !cached &&
         row.kind === "directory" &&
         !o.recursive &&
         (await all(api, spaceId, row.id)).length
       )
         fail("DIRECTORY_NOT_EMPTY", t("目录非空，需要 --recursive"), 6);
-      const preview = await ctx.confirm(t("永久删除"), {
-        id: row.id,
-        path: row.path,
-      });
-      if (preview) return preview;
-      if (!cached)
-        await saveJson(await statePath(row.id), {
-          row,
-          recursive: Boolean(o.recursive),
-        });
-      const result =
-        row.kind === "file"
-          ? await api("file.remove", {
-              spaceId,
-              fileId: row.id,
-              expectedRowVersion: row.rowVersion!,
-            })
-          : await api("folder.remove", {
-              spaceId,
-              folderId: row.id,
-              expectedRowVersion: row.rowVersion!,
-              recursive: !!o.recursive,
-            });
-      return {
-        ...result,
-        job_id: jobId({ type: "deletion", spaceId, id: result.id }),
-      };
+      if (ctx.opts.dryRun) return { dry_run: true, id: row.id, path: row.path };
+      const base = { spaceId, expectedRowVersion: row.rowVersion! };
+      return row.kind === "file"
+        ? api("file.remove", { ...base, fileId: row.id })
+        : api("folder.remove", {
+            ...base,
+            folderId: row.id,
+            recursive: !!o.recursive,
+          });
     },
-    (c) => mutate(c).option("--recursive").option("--permanent"),
+    (c) => mutate(c).option("--recursive"),
   );
   add(
     root,
@@ -1552,17 +1575,24 @@ export function commands(root: Command, register: Register) {
   }
   add(
     ws,
-    "invite <email>",
+    "invite <account>",
     t("邀请成员"),
-    async (ctx, [email], o) =>
-      ctx.opts.dryRun
-        ? { dry_run: true, email }
+    async (ctx, [account], o) => {
+      const recipient = account.includes("@")
+        ? { email: account }
+        : /^\+?[0-9 -]{5,20}$/.test(account)
+          ? { mobile: account }
+          : { userId: account };
+      const role = (o.role ?? "teammate") as "manager" | "teammate";
+      return ctx.opts.dryRun
+        ? { dry_run: true, ...recipient, role }
         : (await ctx.client())("space.addInvite", {
             spaceId: await ctx.space(),
-            email,
-            role: o.role as "manager" | "teammate",
-          }),
-    (c) => c.requiredOption("--role <role>"),
+            ...recipient,
+            role,
+          });
+    },
+    (c) => c.option("--role <role>"),
   );
   for (const action of ["remove", "role"]) {
     add(
@@ -1685,12 +1715,22 @@ export function commands(root: Command, register: Register) {
             serverCode: task.errorCode,
             retryable: task.retryable,
           });
-        if (!o.output)
+        if (action === "render") requireCompleteRender(task, handle);
+        if (!o.output) {
+          const outputs =
+            action === "render" && task.status === "succeeded"
+              ? await screenshotOutputs(
+                  await ctx.client(),
+                  { ...p, operationId: task.operationId },
+                  task.outputs,
+                )
+              : task.outputs;
           return {
             job_id: handle,
             state: task.status,
-            output: task.outputs.length ? task.outputs : null,
+            output: outputs.length ? outputs : null,
           };
+        }
         const persisted: unknown[] = [];
         try {
           const done = await poll(
@@ -1714,6 +1754,7 @@ export function commands(root: Command, register: Register) {
               serverCode: done.errorCode,
               retryable: done.retryable,
             });
+          if (action === "render") requireCompleteRender(done, handle);
           if (outputDir) {
             const current = await maybe(ctx, o.output!);
             if (
@@ -1874,6 +1915,8 @@ export function commands(root: Command, register: Register) {
                 operationId: p.operationId,
               })
             : fail("JOB_NOT_FOUND", t("未知任务类型"), 5);
+      if (action === "result" && p.type === "conversion")
+        requireCompleteRender(task, id);
       if (action === "result" && ["failed", "cancelled"].includes(task.status))
         throw new CliError("JOB_FAILED", t("任务已失败或取消"), 9, {
           job_id: id,
@@ -1895,6 +1938,24 @@ export function commands(root: Command, register: Register) {
         !["succeeded", "completed"].includes(task.status)
       )
         fail("JOB_NOT_READY", t("任务尚未成功完成"), 6);
+      if (
+        action === "result" &&
+        "target" in task &&
+        task.target === "screenshots" &&
+        task.outputs.length >= 100
+      ) {
+        const outputs = await screenshotOutputs(
+          api,
+          {
+            spaceId: p.spaceId,
+            fileId: p.fileId,
+            revisionId: p.revisionId,
+            operationId: p.operationId,
+          },
+          task.outputs,
+        );
+        return { job_id: id, ...task, outputs, state: task.status };
+      }
       return {
         job_id: id,
         ...task,
