@@ -1050,13 +1050,31 @@ export function commands(root: Command, register: Register) {
         fail("DIRECTORY_NOT_EMPTY", t("目录非空，需要 --recursive"), 6);
       if (ctx.opts.dryRun) return { dry_run: true, id: row.id, path: row.path };
       const base = { spaceId, expectedRowVersion: row.rowVersion! };
-      return row.kind === "file"
-        ? api("file.remove", { ...base, fileId: row.id })
-        : api("folder.remove", {
-            ...base,
-            folderId: row.id,
-            recursive: !!o.recursive,
-          });
+      const entry = await api("trash.add", {
+        ...base,
+        targetType: row.kind === "file" ? "file" : "folder",
+        targetId: row.id,
+        recursive: !!o.recursive,
+      }).catch((error: unknown) => {
+        if (
+          [404, 405, 501].includes((error as { status?: number }).status ?? 0)
+        )
+          throw unsupported(t("服务端专用回收站接口，请升级 DeckBase"));
+        throw error;
+      });
+      if (
+        entry.spaceId !== spaceId ||
+        entry.targetId !== row.id ||
+        typeof entry.trashedAt !== "string" ||
+        !Number.isFinite(Date.parse(entry.trashedAt)) ||
+        typeof entry.originalPath !== "string"
+      )
+        throw new CliError(
+          "INVALID_TRASH_RESPONSE",
+          t("服务端未返回有效的回收站条目"),
+          9,
+        );
+      return entry;
     },
     (c) => mutate(c).option("--recursive"),
   );
@@ -1701,7 +1719,7 @@ export function commands(root: Command, register: Register) {
         )("conversion.add", {
           ...p,
           target: action === "convert" ? "pdf" : "screenshots",
-          options: action === "render" ? { resolution: 720 } : {},
+          options: {},
         });
         const handle = jobId({
           ...p,

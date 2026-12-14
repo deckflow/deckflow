@@ -3016,6 +3016,16 @@ it("trash scopes entry IDs to the current workspace and checks confirmation befo
       expect(JSON.parse(body.toString()).expectedRowVersion).toBe(9);
       return json(res, { id: "job", status: "running" });
     }
+    if (req.method === "POST" && path.endsWith("/trash"))
+      return json(res, {
+        id: "entry",
+        spaceId: "ws",
+        targetId: "f1",
+        targetType: "file",
+        rowVersion: 9,
+        originalPath: "/sample.pdf",
+        trashedAt: new Date().toISOString(),
+      });
     if (path.includes("/trash"))
       return json(res, {
         items: [
@@ -4620,3 +4630,57 @@ it("keeps the app SDK contract for capabilities, batch, list, delivery and forma
   }
   expect(requests).toHaveLength(5);
 });
+
+it.each(["file", "folder"])(
+  "issue 149 trash never falls back to legacy deletion for %s",
+  async (kind) => {
+    let server = "legacy";
+    handler = (req, res, path, body) => {
+      if (req.method === "DELETE")
+        throw Error("Legacy deletion must never be called");
+      if (req.method === "POST") {
+        expect(path).toBe("/api/spaces/ws/trash");
+        if (server === "legacy") return json(res, {}, 404);
+        if (server === "unknown")
+          return json(res, { id: "old_job", status: "queued" });
+        expect(JSON.parse(body.toString())).toMatchObject({
+          targetType: kind,
+          targetId: kind === "file" ? "f1" : "dir",
+          expectedRowVersion: 1,
+        });
+        return json(res, {
+          id: "entry",
+          spaceId: "ws",
+          targetId: kind === "file" ? "f1" : "dir",
+          targetType: kind,
+          originalPath: "/object",
+          trashedAt: new Date().toISOString(),
+        });
+      }
+      if (kind === "file" && path.includes("/folders/f1"))
+        return json(res, {}, 404);
+      if (kind === "folder" && path.includes("/files/dir"))
+        return json(res, {}, 404);
+      if (path.includes("/folders"))
+        return json(
+          res,
+          kind === "folder"
+            ? { id: "dir", name: "object", rowVersion: 1, parentId: null }
+            : { rows: [], count: 0 },
+        );
+      return json(res, { ...sampleFile, rowVersion: 1, folderId: null });
+    };
+    const args = [
+      "trash",
+      kind === "file" ? "id:f1" : "id:dir",
+      "--recursive",
+      "--json",
+    ];
+    expect(result(await cli(args), 2).code).toBe("UNSUPPORTED_OPERATION");
+    server = "unknown";
+    expect(result(await cli(args), 5).code).toBe("INVALID_TRASH_RESPONSE");
+    server = "new";
+    expect(result(await cli(args)).id).toBe("entry");
+    expect(requests.every((r) => r.method !== "DELETE")).toBe(true);
+  },
+);

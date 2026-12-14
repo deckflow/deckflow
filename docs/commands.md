@@ -164,3 +164,5 @@ autoload -Uz compinit && compinit
 任务令牌保存在本机私有文件中。跨机器使用时，提交和后续访问均提供同一个 `DECKFLOW_JOB_TOKEN`，并使用原账号。创建、批量创建和领取均支持 `--idempotency-key`；响应不明时使用同一键和原参数重试。delivery 返回有期限的下载地址和剩余领取次数。任务令牌不会进入普通结果、JSON 或错误日志。
 
 `ws invite <account> [--role teammate|manager]` 按用户 ID、邮箱或手机号直接添加已注册账号，默认角色为 teammate。若预览已截断，`ops render` 和 `jobs result` 在保存页面前返回 `RENDER_INCOMPLETE`。
+
+普通移入通过独立 `POST /spaces/:spaceId/trash`；旧版或未知服务不支持时提示升级并停止，不回退到文件/目录 DELETE。需配套部署 DeckBase 的 `trash.add` 接口。

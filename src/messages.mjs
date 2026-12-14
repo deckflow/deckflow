@@ -1,4 +1,7 @@
 export default {
+  "服务端专用回收站接口，请升级 DeckBase":
+    "Dedicated server trash endpoint; upgrade DeckBase",
+  服务端未返回有效的回收站条目: "Server did not return a valid trash entry",
   不支持上传隐藏文件: "Hidden files cannot be uploaded",
   "页数超过套餐额度，无法完整渲染": "The page limit prevents a complete render",
   "rm 已移除，请使用 deckflow trash。":

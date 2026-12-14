@@ -1,4 +1,6 @@
 declare const messages: {
+  "服务端专用回收站接口，请升级 DeckBase": string;
+  服务端未返回有效的回收站条目: string;
   不支持上传隐藏文件: string;
   "页数超过套餐额度，无法完整渲染": string;
   "rm 已移除，请使用 deckflow trash。": string;
