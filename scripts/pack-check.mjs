@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { t } from "../src/i18n.mjs";
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -152,7 +153,30 @@ try {
       t("README 安装包版本必须与软件包一致"),
     );
   npmCommand("npm", ["run", "bin:check"]);
-  assert.match(await run(["--lang", "en", "--help"]), /Usage: deckflow/);
+  const rootHelp = await run(["--lang", "en", "--help"]);
+  assert.match(rootHelp, /Usage: deckflow/);
+  assert.match(rootHelp, /\btrash\b/);
+  assert.doesNotMatch(rootHelp, /^\s+rm(?:\s|\[|<)/m);
+  const artifactHash = createHash("sha256")
+    .update(await readFile(join(installed, "dist/cli.js")))
+    .digest("hex");
+  const archiveHash = createHash("sha256")
+    .update(await readFile(archive))
+    .digest("hex");
+  const sourceCommit = execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
+  const sourceDirty = Boolean(
+    execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim(),
+  );
+  console.log(
+    JSON.stringify({
+      source_commit: sourceCommit,
+      source_dirty: sourceDirty,
+      cli_sha256: artifactHash,
+      archive_sha256: archiveHash,
+    }),
+  );
   assert.match(await run(["--lang", "zh", "--help"]), /用法： deckflow/);
   for (const name of [
     "README.zh-CN.md",

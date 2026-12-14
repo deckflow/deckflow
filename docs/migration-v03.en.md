@@ -31,7 +31,7 @@ Use the same Node/npm environment and global prefix. Do not delete `~/.deckflow/
 
 Legacy api/action commands are removed. `--space` becomes `--ws`; `DECKFLOW_SPACE` becomes `DECKFLOW_WORKSPACE`; timeout accepts integer seconds. JSON failures except for `share` move from stderr to stdout with an ok/error/meta envelope. Old exit mappings no longer apply.
 
-Future backend work: trash; atomic overwrite and simultaneous move/rename; cross-file/folder unique names; workspace slugs, creation, deletion and statistics; lexical/hybrid controls; answer sessions; complete cached text APIs; job listing/cancellation; media processing and structured Office APIs.
+Trash still requires cross-client deployment, restoration fidelity and 30-day cleanup verification. Other backend follow-ups: atomic overwrite and simultaneous move/rename; cross-file/folder unique names; workspace slugs, creation, deletion and statistics; lexical/hybrid controls; answer sessions; complete cached text APIs; job listing/cancellation; media processing and structured Office APIs.
 
 SDK source generation currently has an upstream embed.query type issue. Local adaptation uses existing dist-sdk; the method manifest is generated from installed SDK runtime/declaration intersections. After upgrades run contracts/typecheck/test/pack:check. Never skip typechecking when publishing.
 
@@ -49,3 +49,5 @@ Old commands exit with a migration hint. Move scripts before upgrading. Use `id:
 | `share open/delete/item`                                                   | `page open/delete/item`                    |
 
 Manage individual links on the web. **Never replace a single-link deletion with `share DOC --off`.** It closes every active link to that document, including web links. See the [command reference](commands.en.md) for album support and shell completion.
+
+Run `pnpm ci:check` before release. Package validation checks the packed command tree (trash present, legacy rm absent) and records the source commit, dirty state, CLI SHA-256 and archive SHA-256. A dirty build is not proof of reproducibility from that commit. Historical npm 0.5.0 still needs its actual source or build record; rebuilding current source cannot establish historical provenance.
