@@ -1,6 +1,6 @@
 {
-  "name": "@deckflow/deckflow-cli",
-  "version": "0.5.0",
+  "name": "deckflow",
+  "version": "0.2.0",
   "type": "module",
   "description": "DeckFlow command line client for DeckBase",
   "license": "MIT",
