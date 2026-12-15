@@ -1616,7 +1616,46 @@ export function commands(root: Command, register: Register) {
     );
   }
   stub(ws, "new <slug>", (c) => c.option("--name <name>"));
-  stub(ws, "rm <workspace>", (c) => c.requiredOption("--confirm <slug>"));
+  add(
+    ws,
+    "rm <workspace>",
+    t("预检或申请删除空间"),
+    async (ctx, [spaceId], o) => {
+      if (o.confirm !== undefined && o.confirm !== spaceId)
+        throw usage(t("确认值必须与空间 ID 一致"));
+      const api = await ctx.client();
+      if (!o.confirm || ctx.opts.dryRun)
+        return api("space.deletionPreflight", { spaceId });
+      return api("space.requestDeletion", {
+        spaceId,
+        requestKey: o.idempotencyKey || randomUUID(),
+        waiveUnits: o.waiveUnits,
+        waivePlanEnd: o.waivePlanEnd,
+      });
+    },
+    (c) =>
+      c
+        .option("--confirm <workspace-id>")
+        .option("--waive-units <units>")
+        .option("--waive-plan-end <timestamp>")
+        .option("--idempotency-key <key>"),
+  );
+  add(
+    ws,
+    "deletion-status <workspace>",
+    t("查看空间删除进度"),
+    async (ctx, [spaceId]) =>
+      (await ctx.client())("space.deletionStatus", { spaceId }),
+  );
+  add(
+    ws,
+    "cancel-deletion <workspace> <request-id>",
+    t("撤销空间删除申请"),
+    async (ctx, [spaceId, requestId]) =>
+      ctx.opts.dryRun
+        ? { spaceId, requestId, dry_run: true }
+        : (await ctx.client())("space.cancelDeletion", { spaceId, requestId }),
+  );
   stub(ws, "stats [workspace]");
   const ops = root.command("ops").description(t("整文件处理"));
   add(
@@ -1701,7 +1740,7 @@ export function commands(root: Command, register: Register) {
         )("conversion.add", {
           ...p,
           target: action === "convert" ? "pdf" : "screenshots",
-          options: action === "render" ? { resolution: 720 } : {},
+          options: action === "render" ? { resolution: 1280 } : {},
         });
         const handle = jobId({
           ...p,

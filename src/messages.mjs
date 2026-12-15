@@ -1,4 +1,8 @@
 export default {
+  撤销空间删除申请: "Cancel workspace deletion",
+  查看空间删除进度: "Inspect workspace deletion",
+  "确认值必须与空间 ID 一致": "Confirmation must match workspace ID",
+  预检或申请删除空间: "Check or request workspace deletion",
   不支持上传隐藏文件: "Hidden files cannot be uploaded",
   "页数超过套餐额度，无法完整渲染": "The page limit prevents a complete render",
   "rm 已移除，请使用 deckflow trash。":

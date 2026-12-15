@@ -43,3 +43,9 @@ CLI 监听随机 loopback 端口并校验 state/Host，回调后兑换，不轮�
 工作空间的 `leader` 等角色不代表 API Key 可调用所有接口。`ws members` 使用 `space.users`；`ws usage`、`ws quota`、`ws balance` 使用 `billing.detail`，能否用 API Key 调用取决于部署的服务端允许列表。部分部署会拒绝这些 API Key 请求，即使同一密钥能正常执行 `ws info`。
 
 遇到 HTTP 403 时，检查 JSON 的 `error.details.server_reason`：`API key is not allowed for this method` 表示该接口不接受当前凭据类型；普通授权拒绝则需检查账号权限或 API Key 的 scope。前者需要服务端支持该接口的凭据类型，提升工作空间角色不会解除接口级限制。CLI 保留服务器原因，不会绕过其授权规则。
+
+## 删除空间
+
+仅当前创始人可以执行。先运行 `deckflow ws rm <workspace>` 预检。检查通过后加 `--confirm <workspace>` 申请删除。若有充值余额或预付期限，须明确传入 `--waive-units <rechargeUnits>` 和相应的 `--waive-plan-end <planEnd>`，表示放弃这些权益。自动续费须先关闭。可用 `--idempotency-key <key>` 重试同一申请。仅当响应为 pending_deletion 时才进入 30 天等待期。
+
+运行 `deckflow ws deletion-status <workspace>` 查询。在清理开始前可运行 `deckflow ws cancel-deletion <workspace> <request-id>` 撤销。回收站文件自移入起满 30 天独立清理。

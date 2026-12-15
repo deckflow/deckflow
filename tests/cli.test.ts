@@ -4620,3 +4620,46 @@ it("keeps the app SDK contract for capabilities, batch, list, delivery and forma
   }
   expect(requests).toHaveLength(5);
 });
+it("previews workspace deletion by default and requires matching confirmation", async () => {
+  const bodies: unknown[] = [];
+  handler = (_req, res, _path, body) => {
+    if (body.length) bodies.push(JSON.parse(body.toString()));
+    return json(res, { state: "active", blockers: [] });
+  };
+  result(await cli(["ws", "rm", "ws", "--json"]));
+  const mismatch = await cli([
+    "ws",
+    "rm",
+    "ws",
+    "--confirm",
+    "another",
+    "--json",
+  ]);
+  expect(mismatch.code).not.toBe(0);
+  result(
+    await cli([
+      "ws",
+      "rm",
+      "ws",
+      "--confirm",
+      "ws",
+      "--waive-units",
+      "7000",
+      "--idempotency-key",
+      "once",
+      "--json",
+    ]),
+  );
+  result(await cli(["ws", "deletion-status", "ws", "--json"]));
+  result(await cli(["ws", "cancel-deletion", "ws", "req", "--json"]));
+  expect(requests.map((r) => r.method + " " + r.path)).toEqual([
+    "GET /api/spaces/ws/deletion/preflight",
+    "POST /api/spaces/ws/deletion",
+    "GET /api/spaces/ws/deletion",
+    "POST /api/spaces/ws/deletion/cancel",
+  ]);
+  expect(bodies).toEqual([
+    { requestKey: "once", waiveUnits: "7000" },
+    { requestId: "req" },
+  ]);
+});

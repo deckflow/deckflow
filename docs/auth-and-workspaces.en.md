@@ -33,3 +33,9 @@ Browser login requires one confirmation and issues a dedicated CLI token for wor
 Business commands and status prefer `DECKFLOW_TOKEN` over the local active account. The environment token is never implicitly persisted; login and switch refuse to modify credentials while it overrides the environment. Unset it to restore the local active account. Status displays the effective account, API instance, source and available expiry, without secrets. Accounts are stored per API instance in the mode-0600 credentials file; legacy single-account credentials and other configuration survive migration. Switching on API A does not change API B.
 
 The CLI validates state and Host on a random loopback callback and exchanges after confirmation without polling. `--no-browser` prints the link. Interruptions, timeouts and failures preserve prior active credentials and close the listener. Remote terminals can forward the callback port or import via stdin. Expiry and read-only workspace denials remain distinct and never bypass server authorization.
+
+## Delete a workspace
+
+Only the current owner can run these commands. Run `deckflow ws rm <workspace>` to preview blockers. Add `--confirm <workspace>` to request deletion. Disable auto-renewal first. To explicitly forfeit paid credits or remaining plan time, pass the corresponding `--waive-units <rechargeUnits>` or `--waive-plan-end <planEnd>` from the preview. Reuse `--idempotency-key <key>` on retry. Check for pending_deletion before assuming the 30-day wait has started.
+
+Use `deckflow ws deletion-status <workspace>` to check progress and `deckflow ws cancel-deletion <workspace> <request-id>` to undo before cleanup starts. Trash expires separately 30 days after removal.
