@@ -41,3 +41,9 @@ The CLI validates state and Host on a random loopback callback and exchanges aft
 A key that works for `ws info` may still fail for `ws members` or `ws usage`, `ws quota` and `ws balance`. The server decides which methods accept API keys. The members command calls `space.users`. The usage, quota and balance commands call `billing.detail`.
 
 For HTTP 403, inspect `error.details.server_reason`. If it says `API key is not allowed for this method`, changing your workspace role will not enable the key for that method. For other permission errors, check the account's workspace role and the key's scopes.
+
+## Delete a workspace
+
+Only the current owner can run these commands. Run `deckflow ws rm <workspace>` to preview blockers. Add `--confirm <workspace>` to request deletion. Disable auto-renewal first. To explicitly forfeit paid credits or remaining plan time, pass the corresponding `--waive-units <rechargeUnits>` or `--waive-plan-end <planEnd>` from the preview. Reuse `--idempotency-key <key>` on retry. Check for pending_deletion before assuming the 30-day wait has started.
+
+Use `deckflow ws deletion-status <workspace>` to check progress and `deckflow ws cancel-deletion <workspace> <request-id>` to undo before cleanup starts. Trash expires separately 30 days after removal.

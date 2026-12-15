@@ -1,4 +1,8 @@
 declare const messages: {
+  撤销空间删除申请: string;
+  查看空间删除进度: string;
+  "确认值必须与空间 ID 一致": string;
+  预检或申请删除空间: string;
   不支持上传隐藏文件: string;
   "页数超过套餐额度，无法完整渲染": string;
   "rm 已移除，请使用 deckflow trash。": string;
