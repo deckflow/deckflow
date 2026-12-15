@@ -369,7 +369,10 @@ function requireCompleteRender(task: object, handle: string) {
       "RENDER_INCOMPLETE",
       t("页数超过套餐额度，无法完整渲染"),
       9,
-      { job_id: handle, truncated: task.truncated },
+      {
+        job_id: handle,
+        truncated: task.truncated,
+      },
     );
 }
 function jobId(data: Record<string, unknown>) {
@@ -1089,7 +1092,37 @@ export function commands(root: Command, register: Register) {
         throw usage(t("--url 不支持页面选择"));
       if (o.url && o.revision) throw unsupported(t("历史版本的 Web 深链接"));
       const row = await file(ctx, path);
-      const revisionId = o.revision ?? row.currentRevisionId;
+      const binding = JSON.stringify([
+        await ctx.apiUrl(),
+        await ctx.space(),
+        await ctx.credentialScope(),
+        row.id,
+        o.revision,
+        o.page,
+        o.pages,
+      ]);
+      let pinned: { revision: string; snapshot: string } | undefined;
+      if (o.cursor) {
+        try {
+          const cursor = JSON.parse(
+            Buffer.from(o.cursor, "base64url").toString(),
+          );
+          const key = JSON.parse(cursor.key);
+          if (
+            key.v !== 1 ||
+            key.binding !== binding ||
+            typeof key.revision !== "string" ||
+            !/^[A-Za-z0-9_]+$/.test(key.revision) ||
+            typeof key.snapshot !== "string"
+          )
+            throw Error();
+          pinned = key;
+        } catch {
+          throw usage(t("无效或范围不符的 cursor"));
+        }
+      }
+      const revisionId =
+        pinned?.revision ?? o.revision ?? row.currentRevisionId;
       if (o.url)
         return {
           viewer_url:
@@ -1100,20 +1133,22 @@ export function commands(root: Command, register: Register) {
       const api = await ctx.client(),
         spaceId = await ctx.space();
       if (!revisionId) fail("PREVIEW_NOT_AVAILABLE", t("没有当前版本预览"));
-      if (o.revision)
-        await api("revision.detail", {
-          spaceId,
-          fileId: row.id,
-          revisionId: o.revision,
-        });
-      const representation = o.revision
+      const historical = Boolean(o.revision || pinned);
+      let detail = historical
+        ? await api("revision.detail", {
+            spaceId,
+            fileId: row.id,
+            revisionId: revisionId!,
+          })
+        : row;
+      const representation = historical
         ? await api("revision.content", {
             spaceId,
             fileId: row.id,
-            revisionId: o.revision,
+            revisionId: revisionId!,
           })
         : await api("file.content", { spaceId, fileId: row.id });
-      if (o.revision && representation.revisionId !== revisionId)
+      if (historical && representation.revisionId !== revisionId)
         fail("REVISION_MISMATCH", t("内容版本不匹配"), 6);
       if (
         typeof representation.mediaType === "string" &&
@@ -1144,6 +1179,12 @@ export function commands(root: Command, register: Register) {
           },
         };
       }
+      if (!historical)
+        detail = await api("revision.detail", {
+          spaceId,
+          fileId: row.id,
+          revisionId: revisionId!,
+        });
       const tasks = await api("conversion.list", {
         spaceId,
         fileId: row.id,
@@ -1184,55 +1225,87 @@ export function commands(root: Command, register: Register) {
         },
         mime_type: x.mediaType,
       }));
-      let selected = pages;
-      if (o.page) {
-        const n = integer(o.page, 1);
-        selected = pages.filter((x) => x.page === n);
+      pages.sort((a, b) => a.page - b.page);
+      // Only resolved document metadata (or explicit truncation metadata) proves
+      // a document's length. The number of available images does not.
+      const metadata = detail.documentMetadata as
+        | {
+            report?: {
+              results?: Record<string, { status?: string; value?: unknown }>;
+            };
+          }
+        | undefined;
+      let total: number | null = task!.truncated?.pages ?? null;
+      for (const [key, value] of Object.entries(
+        metadata?.report?.results ?? {},
+      )) {
+        if (
+          /(^|\.)(page_count|slide_count)$/.test(key) &&
+          value.status === "resolved" &&
+          typeof value.value === "number" &&
+          Number.isSafeInteger(value.value) &&
+          value.value > 0
+        )
+          total = Math.max(total ?? 0, value.value);
       }
+      let from = 1,
+        to = total ?? pages.at(-1)!.page;
+      if (o.page) from = to = integer(o.page, 1);
       if (o.pages) {
         if (!/^\d+-\d+$/.test(o.pages)) throw usage(t("页范围需要 N-M"));
-        const [a, b] = o.pages.split("-").map((x) => integer(x, 1));
-        if (a > b) throw usage(t("无效页范围"));
-        selected = pages.filter((x) => x.page >= a && x.page <= b);
+        [from, to] = o.pages.split("-").map((x) => integer(x, 1));
+        if (from > to) throw usage(t("无效页范围"));
       }
-      if (!selected.length) throw usage(t("页码超出范围"));
+      if (total !== null && to > total) throw usage(t("页码超出范围"));
+      const selected = pages.filter((x) => x.page >= from && x.page <= to);
+      const coverage = [...new Set(selected.map((x) => x.page))];
+      // Compact ranges avoid allocating an unbounded array for a large request.
+      const missing: { from: number; to: number }[] = [];
+      let next = from;
+      for (const page of coverage) {
+        if (page > next) missing.push({ from: next, to: page - 1 });
+        next = page + 1;
+      }
+      if (next <= to) missing.push({ from: next, to });
+      const snapshot = createHash("sha256")
+        .update(JSON.stringify([task!.operationId, total, pages]))
+        .digest("hex");
+      if (pinned && pinned.snapshot !== snapshot)
+        throw usage(t("无效或范围不符的 cursor"));
+      if (!selected.length)
+        fail("PREVIEW_NOT_AVAILABLE", t("请求页面暂无预览"));
       if (
         !o.revision &&
+        !pinned &&
         (await file(ctx, "id:" + row.id)).currentRevisionId !== revisionId
       )
         fail("PREVIEW_OUTDATED", t("预览版本已变化"));
+      const batch = listing(
+        selected,
+        o,
+        JSON.stringify({
+          v: 1,
+          binding,
+          revision: revisionId,
+          snapshot,
+        }),
+      );
+      if (missing.length && !ctx.opts.json)
+        process.stderr.write(
+          t("请求的预览存在缺页：{0}", [JSON.stringify(missing)]) + "\n",
+        );
       return {
         file_id: row.id,
         path: row.path,
         revision: revisionId,
-        status: "ready",
+        status: missing.length ? "partial" : "ready",
+        requested: { from, to },
+        coverage,
+        missing,
+        total_pages: total,
         viewer_url: null,
-        ...listing(
-          selected,
-          o,
-          JSON.stringify([
-            await ctx.apiUrl(),
-            spaceId,
-            row.id,
-            revisionId,
-            task!.operationId,
-            o.page,
-            o.pages,
-          ]),
-        ),
-        pages: listing(
-          selected,
-          o,
-          JSON.stringify([
-            await ctx.apiUrl(),
-            spaceId,
-            row.id,
-            revisionId,
-            task!.operationId,
-            o.page,
-            o.pages,
-          ]),
-        ).items,
+        ...batch,
+        pages: batch.items,
       };
     },
     (c) =>
@@ -1784,7 +1857,9 @@ export function commands(root: Command, register: Register) {
                 "OUTPUT_TARGET_CHANGED",
                 t("等待期间输出目录已变化，请核实输出目标"),
                 6,
-                { job_id: handle },
+                {
+                  job_id: handle,
+                },
               );
             outputDir = current;
           }

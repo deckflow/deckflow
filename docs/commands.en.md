@@ -66,6 +66,8 @@ deckflow view /report.pdf --revision REVISION_ID --json
 
 Downloads return `revisionId` and download audit/request IDs. Text and preview results return `revision`; preview retrieval parameters reference that revision. Downloads retain the existing authorization, billing and audit flow. Foreign, expired and inaccessible revisions return the standard error envelope and HTTP status without falling back to current content. A mismatched content response returns `REVISION_MISMATCH`. Historical `view --url` returns `UNSUPPORTED_OPERATION`; artifact descriptions provide access to existing previews without scheduling conversions.
 
+Paginated `view` results include `requested: {from,to}`, `coverage` (available page numbers across the entire requested range), `missing` (inclusive `{from,to}` ranges), and `total_pages` (resolved document metadata or explicit server truncation metadata; null if unknown). Missing pages produce `status: partial`; partial results exit 0 and plain mode also warns on stderr. `--limit` batches available pages without changing coverage or missing ranges. A null `next_cursor` does not prove completeness. A single unavailable page returns `PREVIEW_NOT_AVAILABLE`; out-of-range errors require a known document length. Cursors bind the API, credential, workspace, file, selection, revision and output snapshot. They retain the original revision after the active revision changes, recheck authorization, and reject replaced outputs or changed selections. Reading never downloads originals or starts rendering.
+
 ## Configuration and connectivity diagnostics
 
 ```sh

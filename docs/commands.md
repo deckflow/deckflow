@@ -65,6 +65,8 @@ deckflow view /report.pdf --revision REVISION_ID --json
 
 `get` 的结果包含 `revisionId`、下载审计 ID 和请求 ID；`cat/view` 包含 `revision`，预览产物的 retrieval 参数也绑定该版本。下载继续走统一下载授权、计费和审计接口。版本不属于文件、已失效或不可访问时，返回标准错误信封及 HTTP 状态，不回退到当前版本。内容响应版本不符时返回 `REVISION_MISMATCH`。`view --revision` 不支持 `--url`，返回 `UNSUPPORTED_OPERATION`；可通过产物描述读取已有预览，不触发新转换。
 
+`view` 的分页结果包含 `requested: {from,to}`、全部请求范围的 `coverage`（已有页码）、`missing`（闭区间 `{from,to}` 数组）和 `total_pages`（仅采用已解析的文档页数或服务端截断元数据，未知为 null）。有缺页时返回 `status: partial`，部分可用仍退出 0，普通模式另向 stderr 报告缺口。`--limit` 仅划分可用页面；后续批次仍保留整个选区的覆盖和缺口，`next_cursor: null` 不表示请求完整。单页无图返回 `PREVIEW_NOT_AVAILABLE`；只有已知总页数时才报告越界。游标绑定 API、凭据、工作空间、文件、选区、版本与产物快照；当前版本切换后仍读取原版本并重新校验权限，产物替换或范围变化会拒绝游标。读取不会下载原件或发起渲染。
+
 ## 配置与连接诊断
 
 ```sh

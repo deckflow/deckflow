@@ -4684,3 +4684,173 @@ it.each(["file", "folder"])(
     expect(requests.every((r) => r.method !== "DELETE")).toBe(true);
   },
 );
+
+describe("issue 152: preview coverage and snapshot pagination", () => {
+  let ordinals: number[], active: string, known: boolean, denied: boolean;
+  beforeEach(() => {
+    ordinals = [0, 2];
+    active = "r1";
+    known = true;
+    denied = false;
+    handler = (req, res, path) => {
+      if (denied && path.includes("/revisions/")) return json(res, {}, 403);
+      if (path.endsWith("/content"))
+        return json(res, {
+          mediaType: "application/pdf",
+          revisionId: path.includes("/revisions/r1/") ? "r1" : active,
+        });
+      if (path.includes("/conversions"))
+        return json(res, {
+          items: [
+            {
+              operationId: "op",
+              revisionId: "r1",
+              target: "screenshots",
+              status: "succeeded",
+              outputs: ordinals.map((ordinal) => ({
+                ordinal,
+                artifactId: "a" + ordinal,
+                mediaType: "image/webp",
+              })),
+            },
+          ],
+        });
+      if (path.endsWith("/revisions/r1"))
+        return json(res, {
+          id: "r1",
+          documentMetadata: known
+            ? {
+                report: {
+                  results: {
+                    "pdf.page_count": { status: "resolved", value: 3 },
+                  },
+                },
+              }
+            : undefined,
+        });
+      if (path.includes("/folders")) return json(res, { rows: [], count: 0 });
+      const row = { ...sampleFile, currentRevisionId: active };
+      return json(
+        res,
+        path.endsWith("/files/f1") ? row : { rows: [row], count: 1 },
+      );
+    };
+  });
+  for (const historical of [false, true]) {
+    it(`reports missing first, middle and tail pages (${historical ? "historical" : "current"})`, async () => {
+      const args = [
+        "view",
+        "/" + sampleFile.name,
+        ...(historical ? ["--revision", "r1"] : []),
+      ];
+      for (const missing of [1, 2, 3]) {
+        ordinals = [0, 1, 2].filter((x) => x + 1 !== missing);
+        const data = result(await cli([...args, "--pages", "1-3", "--json"]));
+        expect(data).toMatchObject({
+          status: "partial",
+          requested: { from: 1, to: 3 },
+          coverage: ordinals.map((x) => x + 1),
+          missing: [{ from: missing, to: missing }],
+          total_pages: 3,
+          next_cursor: null,
+          revision: "r1",
+        });
+        expect(data.pages.map((x: { page: number }) => x.page)).toEqual(
+          ordinals.map((x) => x + 1),
+        );
+        for (const page of data.pages)
+          expect(page.retrieval.params.revisionId).toBe("r1");
+        expect(
+          result(await cli([...args, "--page", String(missing), "--json"]), 2)
+            .code,
+        ).toBe("PREVIEW_NOT_AVAILABLE");
+      }
+      expect(
+        result(await cli([...args, "--page", "4", "--json"]), 2).code,
+      ).toBe("INVALID_ARGUMENT");
+      ordinals = [0, 1, 2];
+      expect(
+        result(await cli([...args, "--pages", "1-3", "--json"])),
+      ).toMatchObject({ status: "ready", missing: [] });
+      expect(requests.every((x) => x.method === "GET")).toBe(true);
+      expect(requests.some((x) => /download|artifact/.test(x.path))).toBe(
+        false,
+      );
+    });
+  }
+  it("keeps coverage separate from batches and pins the authorized revision", async () => {
+    for (const group of [
+      [0, 2],
+      [0, 1, 2],
+    ]) {
+      ordinals = group;
+      active = "r1";
+      const args = [
+        "view",
+        "/" + sampleFile.name,
+        "--pages",
+        "1-3",
+        "--limit",
+        "1",
+        "--json",
+      ];
+      let data = result(await cli(args));
+      const observed = [];
+      while (true) {
+        expect(data.coverage).toEqual(group.map((x) => x + 1));
+        expect(data.missing).toEqual(
+          group.length === 3 ? [] : [{ from: 2, to: 2 }],
+        );
+        expect(data.status).toBe(group.length === 3 ? "ready" : "partial");
+        expect(data.revision).toBe("r1");
+        observed.push(data.pages[0].page);
+        if (!data.next_cursor) break;
+        active = "r2";
+        data = result(await cli([...args, "--cursor", data.next_cursor]));
+      }
+      expect(observed).toEqual(group.map((x) => x + 1));
+    }
+  });
+  it("rejects replaced outputs, changed selection, workspace, credential and revoked access", async () => {
+    const args = [
+      "view",
+      "/" + sampleFile.name,
+      "--pages",
+      "1-3",
+      "--limit",
+      "1",
+      "--json",
+    ];
+    const cursor = result(await cli(args)).next_cursor;
+    const more = [...args, "--cursor", cursor];
+    ordinals = [0, 1, 2];
+    expect(result(await cli(more), 2).code).toBe("INVALID_ARGUMENT");
+    ordinals = [0, 2];
+    expect(
+      result(await cli(more, { DECKFLOW_WORKSPACE: "other" }), 2).code,
+    ).toBe("INVALID_ARGUMENT");
+    expect(
+      result(await cli(more, { DECKFLOW_TOKEN: "another-token" }), 2).code,
+    ).toBe("INVALID_ARGUMENT");
+    const changed = more.map((x) => (x === "1-3" ? "1-2" : x));
+    expect(result(await cli(changed), 2).code).toBe("INVALID_ARGUMENT");
+    denied = true;
+    expect((await cli(more)).code).not.toBe(0);
+  });
+  it("does not infer total pages from available images and warns only in plain mode", async () => {
+    known = false;
+    expect(
+      result(
+        await cli(["view", "/" + sampleFile.name, "--page", "4", "--json"]),
+        2,
+      ).code,
+    ).toBe("PREVIEW_NOT_AVAILABLE");
+    const args = ["view", "/" + sampleFile.name, "--pages", "1-3"];
+    const run = await cli([...args, "--json"]);
+    expect(result(run)).toMatchObject({ total_pages: null, status: "partial" });
+    expect(run.stderr).toBe("");
+    const plain = await cli(args);
+    expect(plain.code).toBe(0);
+    expect(plain.stderr).toContain("缺页");
+  });
+});

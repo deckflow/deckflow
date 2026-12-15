@@ -1,4 +1,6 @@
 export default {
+  请求页面暂无预览: "No preview is available for the requested pages",
+  "请求的预览存在缺页：{0}": "Requested preview pages are missing: {0}",
   "服务端专用回收站接口，请升级 DeckBase":
     "Dedicated server trash endpoint; upgrade DeckBase",
   服务端未返回有效的回收站条目: "Server did not return a valid trash entry",
