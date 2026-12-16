@@ -99,7 +99,7 @@ deckflow mkdir /Reports
 deckflow put ./report.pdf /Reports/report.pdf
 deckflow ls /Reports --json
 deckflow get id:FILE_ID ./downloaded-report.pdf
-deckflow view id:FILE_ID --url
+deckflow open id:FILE_ID
 ```
 
 将 `WORKSPACE_ID`、`FILE_ID` 替换为实际 ID。`ws use` 会保存默认工作空间，后续命令可省略 `--ws`。需要临时切换时使用：
@@ -115,10 +115,10 @@ deckflow ls / --ws OTHER_WORKSPACE_ID --json
 - 诊断：`doctor --json` 检查配置、凭据来源、只读 API 和选定空间，不修改本地状态。
 - 对象管理：`ls/info/mkdir/new/put/get/cp/mv/rm`；`cat` 读取已有 UTF-8 文本，`view` 读取已有预览；`get/cat/view` 均支持 `--revision <id>` 读取历史版本。
 - 检索：`find` 查元数据，`grep` 做正则内容匹配，`seek` 做语义检索，`ask` 返回带依据的回答。`search` 的 lexical/hybrid 模式尚未接通。
-- 工作空间：`ws`；文件处理：`ops`；任务查询：`jobs`；版本历史：`version`。
+- 工作空间：`ws`；文件处理：`app`；任务查询：`jobs`；版本历史：`version`。
 - 结构化文件：`pptx/docx` 提供能力查询，深度结构读取和编辑尚未实现。
 
-后端未提供的功能会明确返回 `NOT_IMPLEMENTED` 或 `UNSUPPORTED_OPERATION`。默认软删除尚未支持；永久删除须显式使用 `rm --permanent` 并确认。`ops` 默认返回处理产物，指定 `--output` 才创建受管文件。完整支持范围见命令参考。
+后端未提供的功能会明确返回 `NOT_IMPLEMENTED` 或 `UNSUPPORTED_OPERATION`。用 `trash` 移入废纸篓，永久删除须使用 `trash delete` 并指定 `--yes`。`app` 默认返回处理产物，指定 `--output` 才创建受管文件。完整支持范围见命令参考。
 
 使用 `app` 管理应用任务，`page` 管理分享页，`album` 管理工作区专辑。专辑草稿创建与退订限制、Bash 和 Zsh 补全安装见[命令参考](https://github.com/deckflow/deckflow/blob/main/docs/commands.md)。
 

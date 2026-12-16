@@ -1,8 +1,18 @@
 export default {
+  请查询空间删除进度: "Check workspace deletion status",
+  空间删除被阻止: "Workspace deletion is blocked",
+  获取文档查看器链接: "Get the document viewer URL",
+  "ops 已移除，请使用 deckflow app。":
+    "ops was removed. Use deckflow app instead.",
   撤销空间删除申请: "Cancel workspace deletion",
   查看空间删除进度: "Inspect workspace deletion",
   "确认值必须与空间 ID 一致": "Confirmation must match workspace ID",
   预检或申请删除空间: "Check or request workspace deletion",
+  请求页面暂无预览: "No preview is available for the requested pages",
+  "请求的预览存在缺页：{0}": "Requested preview pages are missing: {0}",
+  "服务端专用回收站接口，请升级 DeckBase":
+    "Dedicated server trash endpoint; upgrade DeckBase",
+  服务端未返回有效的回收站条目: "Server did not return a valid trash entry",
   不支持上传隐藏文件: "Hidden files cannot be uploaded",
   "页数超过套餐额度，无法完整渲染": "The page limit prevents a complete render",
   "rm 已移除，请使用 deckflow trash。":

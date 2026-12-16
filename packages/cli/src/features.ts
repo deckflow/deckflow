@@ -45,6 +45,7 @@ export function featureCommands(root: Command, register: Register) {
       if (["create", "batch"].includes(action)) options.push("input");
       if (["create", "batch", "delivery"].includes(action))
         options.push("idempotencyKey");
+      if (action === "capabilities") command.option("--input-format <format>");
       if (action === "list") options.push("cursor");
     }
     for (const option of options) command.option(fields[option]);
@@ -181,7 +182,7 @@ export function featureCommands(root: Command, register: Register) {
         `  deckflow app capabilities asr-media\n`,
     );
   const actions = {
-    "capabilities <app-id>": t("查看应用能力"),
+    "capabilities [app-id]": t("查看应用能力"),
     "create <app-id> <file>": t("用本地文件创建任务"),
     "batch <app-id>": t("从 JSON 批量提交应用任务"),
     "list <app-id>": t("列出应用任务"),
@@ -192,6 +193,33 @@ export function featureCommands(root: Command, register: Register) {
   for (const [syntax, description] of Object.entries(actions)) {
     const action = syntax.split(" ")[0];
     add(app, syntax, description, async (ctx, [toolId, target], options) => {
+      if (action === "capabilities" && !toolId)
+        return {
+          items: [
+            {
+              action: "convert",
+              supports_page_range: false,
+              supports_idempotency_key: false,
+              input_formats: ["docx", "keynote"],
+              output_formats: ["pdf"],
+            },
+            {
+              action: "render",
+              supports_page_range: false,
+              supports_idempotency_key: false,
+              input_formats: ["pptx", "docx", "pdf", "keynote"],
+              output_formats: ["webp"],
+            },
+          ].filter(
+            (item) =>
+              !options.inputFormat ||
+              item.input_formats.includes(options.inputFormat),
+          ),
+          availability: "unknown",
+          next_cursor: null,
+        };
+      if (options.inputFormat)
+        throw usage("app capabilities --input-format <format>");
       const input = await inputJson(
         typeof options.input === "string" ? options.input : undefined,
       );

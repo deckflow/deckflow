@@ -1,0 +1,135 @@
+import { createHash, randomUUID } from "node:crypto";
+import { dirname, join, extname } from "node:path";
+import { link, mkdir, rm, writeFile } from "node:fs/promises";
+import { CliError, type Context, usage, unsupported } from "./core.js";
+import { t } from "./i18n.mjs";
+
+function dimensions(b: Buffer) {
+  if (
+    b.length >= 30 &&
+    b.toString("ascii", 0, 4) === "RIFF" &&
+    b.toString("ascii", 8, 12) === "WEBP" &&
+    b.readUInt32LE(4) + 8 === b.length
+  ) {
+    switch (b.toString("ascii", 12, 16)) {
+      case "VP8X":
+        return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+      case "VP8L":
+        if (b[20] === 47)
+          return [
+            1 + (b.readUInt32LE(21) & 16383),
+            1 + ((b.readUInt32LE(21) >>> 14) & 16383),
+          ];
+        break;
+      case "VP8 ":
+        if (b.readUIntLE(23, 3) === 0x2a019d)
+          return [b.readUInt16LE(26) & 16383, b.readUInt16LE(28) & 16383];
+    }
+  }
+  throw unsupported("WebP");
+}
+type Page = {
+  page: number;
+  retrieval: {
+    params: {
+      spaceId: string;
+      fileId: string;
+      revisionId?: string | null;
+      operationId: string;
+      artifactId: string;
+      itemId?: string;
+    };
+  };
+};
+export async function savePreviews(
+  ctx: Context,
+  items: Page[],
+  output: string,
+  single: boolean,
+) {
+  if (!output || (single && extname(output).toLowerCase() !== ".webp"))
+    throw usage("--page N --output FILE.webp | --pages N-M --output DIR/");
+  const api = await ctx.client(),
+    completed: string[] = [];
+  for (const item of items) {
+    const path = single
+      ? ctx.path(output)
+      : join(
+          ctx.path(output),
+          "page-" + String(item.page).padStart(4, "0") + ".webp",
+        );
+    const params = item.retrieval.params;
+    if (!params.revisionId) throw unsupported("--revision");
+    if (ctx.opts.dryRun) {
+      Object.assign(item, { planned_path: path });
+      continue;
+    }
+    try {
+      const data = await api("conversion.content", {
+        ...params,
+        revisionId: params.revisionId,
+        deliveryStatus: true,
+      });
+      if (
+        data.revisionId !== params.revisionId ||
+        data.operationId !== params.operationId ||
+        data.artifactId !== params.artifactId
+      )
+        throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
+      if (data.deliveryStatus?.deliverable === false)
+        throw new CliError(
+          data.deliveryStatus.code ?? "PERMISSION_DENIED",
+          t("没有可用预览产物"),
+          5,
+        );
+      if (data.mediaType !== "image/webp") throw unsupported(data.mediaType);
+      const res = await ctx.fetch(data.url, {
+        signal: AbortSignal.timeout(ctx.requestMs),
+      });
+      if (!res.ok) {
+        await res.body?.cancel();
+        throw Object.assign(new Error(t("没有可用预览产物")), {
+          status: res.status,
+        });
+      }
+      const bytes = Buffer.from(await res.arrayBuffer());
+      if (
+        bytes.length !== data.bytes ||
+        createHash("sha256").update(bytes).digest("hex") !== data.sha256
+      )
+        throw new CliError(
+          "DOWNLOAD_INTEGRITY_FAILED",
+          t("下载内容与服务端校验值不一致"),
+          9,
+        );
+      const [width, height] = dimensions(bytes);
+      if (!width || !height || Math.max(width, height) > 1280)
+        throw unsupported("WebP 1280px");
+      if (!single) await mkdir(dirname(path), { recursive: true });
+      const tmp = join(dirname(path), ".deckflow-" + randomUUID() + ".tmp");
+      try {
+        await writeFile(tmp, bytes, { flag: "wx", mode: 0o600 });
+        await link(tmp, path);
+      } finally {
+        await rm(tmp, { force: true });
+      }
+      completed.push(path);
+      Object.assign(item, {
+        local_path: path,
+        width,
+        height,
+        revision: data.revisionId,
+        locator: { page: item.page },
+        mime_type: data.mediaType,
+      });
+    } catch (error) {
+      if (completed.length)
+        throw new CliError("PARTIAL_SAVE", t("批量操作部分成功"), 10, {
+          completed,
+          failed: path,
+          code: (error as { code?: string }).code,
+        });
+      throw error;
+    }
+  }
+}

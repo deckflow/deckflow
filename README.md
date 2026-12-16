@@ -99,7 +99,7 @@ deckflow mkdir /Reports
 deckflow put ./report.pdf /Reports/report.pdf
 deckflow ls /Reports --json
 deckflow get id:FILE_ID ./downloaded-report.pdf
-deckflow view id:FILE_ID --url
+deckflow open id:FILE_ID
 ```
 
 Replace IDs with actual values. `ws use` persists the default workspace. Override it temporarily with `--ws OTHER_WORKSPACE_ID`. Workspace precedence is `--ws` → `DECKFLOW_WORKSPACE` → saved default; missing all three produces `WORKSPACE_REQUIRED`.
@@ -107,10 +107,10 @@ Replace IDs with actual values. `ws use` persists the default workspace. Overrid
 - Diagnostics: `doctor --json` reports configuration, credential source, read API access and selected workspace checks without changing local state.
 - Objects: `ls/info/mkdir/new/put/get/cp/mv/rm`. `cat` reads existing UTF-8 text; `view` reads existing previews. All three read commands (`get/cat/view`) accept `--revision <id>` for historical content.
 - Retrieval: `find` filters metadata, `grep` matches content with RE2, `seek` performs semantic retrieval and `ask` returns grounded answers. Lexical/hybrid `search` is not connected.
-- Workspaces: `ws`; file processing: `ops`; jobs: `jobs`; history: `version`.
+- Workspaces: `ws`; file processing: `app`; jobs: `jobs`; history: `version`.
 - Structured files: `pptx/docx` expose capabilities; deep structure reading and editing are not implemented.
 
-Unavailable backend capabilities return `NOT_IMPLEMENTED` or `UNSUPPORTED_OPERATION`. Soft deletion is unavailable. Permanent deletion requires `rm --permanent` and confirmation. Processing returns artifacts unless `--output` requests managed files.
+Unavailable backend capabilities return `NOT_IMPLEMENTED` or `UNSUPPORTED_OPERATION`. Use `trash` to move items to the trash. Permanent deletion requires `trash delete` and `--yes`. Processing returns artifacts unless `--output` requests managed files.
 
 Use `app` for app jobs, `page` for share pages and `album` for workspace albums. See the [command reference](https://github.com/deckflow/deckflow/blob/main/docs/commands.en.md) for draft creation and unsubscribe limits, and instructions for Bash and Zsh completion.
 

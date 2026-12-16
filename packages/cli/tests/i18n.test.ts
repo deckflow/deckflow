@@ -123,7 +123,7 @@ it("covers every public command help in both languages without creating state", 
     "ask",
     "search",
     "ws",
-    "ops",
+    "app",
     "jobs",
     "version",
     "pptx",
@@ -143,7 +143,8 @@ it("covers every public command help in both languages without creating state", 
       if (lang === "en") {
         expect(result.stdout).not.toMatch(/[\p{Script=Han}]/u);
         const children =
-          result.stdout.split("Commands:\n")[1]?.split("\n") ?? [];
+          result.stdout.split("Commands:\n")[1]?.split("\n\n")[0].split("\n") ??
+          [];
         for (const line of children) {
           const child = /^  ([a-z][a-z-]*)\b/.exec(line)?.[1];
           if (child && child !== "help") {

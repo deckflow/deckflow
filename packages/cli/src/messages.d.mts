@@ -1,4 +1,8 @@
 declare const messages: {
+  请查询空间删除进度: string;
+  空间删除被阻止: string;
+  获取文档查看器链接: string;
+  "ops 已移除，请使用 deckflow app。": string;
   "可用的 app-id：": string;
   图片和视频文字识别: string;
   音频和视频语音转写: string;
@@ -7,6 +11,10 @@ declare const messages: {
   查看空间删除进度: string;
   "确认值必须与空间 ID 一致": string;
   预检或申请删除空间: string;
+  请求页面暂无预览: string;
+  "请求的预览存在缺页：{0}": string;
+  "服务端专用回收站接口，请升级 DeckBase": string;
+  服务端未返回有效的回收站条目: string;
   不支持上传隐藏文件: string;
   "页数超过套餐额度，无法完整渲染": string;
   "rm 已移除，请使用 deckflow trash。": string;

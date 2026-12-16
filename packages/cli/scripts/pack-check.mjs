@@ -3,6 +3,7 @@ import {
   githubName,
   githubRegistry,
 } from "./pack-github.mjs";
+import { createHash } from "node:crypto";
 import { t } from "../src/i18n.mjs";
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -201,7 +202,38 @@ try {
       );
   }
   npmCommand("npm", ["run", "bin:check"]);
-  assert.match(await run(["--lang", "en", "--help"]), /Usage: deckflow/);
+  const rootHelp = await run(["--lang", "en", "--help"]);
+  assert.match(rootHelp, /Usage: deckflow/);
+  assert.match(rootHelp, /\btrash\b/);
+  assert.match(rootHelp, /^\s+open\s/m);
+  assert.doesNotMatch(rootHelp, /^\s+ops\s/m);
+  assert.deepEqual(
+    JSON.parse(await run(["app", "capabilities", "--json"])).data.items.map(
+      (x) => x.action,
+    ),
+    ["convert", "render"],
+  );
+  assert.doesNotMatch(rootHelp, /^\s+rm(?:\s|\[|<)/m);
+  const artifactHash = createHash("sha256")
+    .update(await readFile(join(installed, "dist/cli.js")))
+    .digest("hex");
+  const archiveHash = createHash("sha256")
+    .update(await readFile(archive))
+    .digest("hex");
+  const sourceCommit = execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
+  const sourceDirty = Boolean(
+    execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim(),
+  );
+  console.log(
+    JSON.stringify({
+      source_commit: sourceCommit,
+      source_dirty: sourceDirty,
+      cli_sha256: artifactHash,
+      archive_sha256: archiveHash,
+    }),
+  );
   assert.match(await run(["--lang", "zh", "--help"]), /用法： deckflow/);
   for (const name of [
     "LICENSE",
@@ -214,6 +246,8 @@ try {
   for (const name of ["deckflow.bash", "_deckflow"]) {
     const completion = await readFile(join(installed, "dist", name), "utf8");
     assert.match(completion, /"share"\) choices="[^"]*--ttl[^"]*--off/);
+    assert.match(completion, /"app"\) choices="[^"]*convert[^"]*render/);
+    assert.match(completion, /"view"\) choices="[^"]*--output/);
     assert.match(completion, /"page item"\) choices="[^"]*reorder/);
     assert.doesNotMatch(completion, /"(temp-link|tool|share list)"\)/);
   }
@@ -222,6 +256,24 @@ try {
   );
   assert.equal(check.ok, true);
   assert.equal(check.data.key, "lang");
+  // Exercise the installed archive, not the build directory.
+  execFileSync(
+    process.execPath,
+    [
+      resolve("node_modules/vitest/vitest.mjs"),
+      "run",
+      "tests/cli.test.ts",
+      "-t",
+      "trash|document access and migration|saves authorized|workspace deletion|reports blockers|textutil",
+    ],
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        DECKFLOW_TEST_BINARY: join(installed, "dist/cli.js"),
+      },
+    },
+  );
   await run(["config", "set", "lang", "zh", "--json"]);
   assert.match(await run(["--help"], { DECKFLOW_LANG: "" }), /用法：/);
   await run(["config", "set", "lang", "auto", "--json"]);
