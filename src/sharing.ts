@@ -18,6 +18,7 @@ const migrated = new Map([
 
 // Run before parsing: old flags/extra arguments must not hide migration advice.
 export function checkMigration(command: string, action?: string) {
+  if (command === "ops") throw usage(t("ops 已移除，请使用 deckflow app。"));
   if (command === "rm") throw usage(t("rm 已移除，请使用 deckflow trash。"));
   if (command === "tool") throw usage(t("tool 已移除，请使用 deckflow app。"));
   if (command === "temp-link")

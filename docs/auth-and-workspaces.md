@@ -46,6 +46,8 @@ CLI 监听随机 loopback 端口并校验 state/Host，回调后兑换，不轮�
 
 ## 删除空间
 
-仅当前创始人可以执行。先运行 `deckflow ws rm <workspace>` 预检。检查通过后加 `--confirm <workspace>` 申请删除。若有充值余额或预付期限，须明确传入 `--waive-units <rechargeUnits>` 和相应的 `--waive-plan-end <planEnd>`，表示放弃这些权益。自动续费须先关闭。可用 `--idempotency-key <key>` 重试同一申请。仅当响应为 pending_deletion 时才进入 30 天等待期。
+仅当前创始人可以执行。先运行 `deckflow ws rm <workspace>` 预检。检查通过后加 `--confirm <workspace> --yes` 申请删除。若有充值余额或预付期限，须明确传入 `--waive-units <rechargeUnits>` 和相应的 `--waive-plan-end <planEnd>`，表示放弃这些权益。自动续费须先关闭。可用 `--idempotency-key <key>` 重试同一申请。仅当响应为 pending_deletion 时才进入 30 天等待期。
 
 运行 `deckflow ws deletion-status <workspace>` 查询。在清理开始前可运行 `deckflow ws cancel-deletion <workspace> <request-id>` 撤销。回收站文件自移入起满 30 天独立清理。
+
+预检结果包含 `can_delete`。提交时服务端重新检查阻断项。存在阻断时，CLI 非零退出并返回 `WORKSPACE_DELETE_BLOCKED` 和 `error.details.blockers`。响应未确认待删除申请及期限时，重试前先查询进度。显式 `--ws` 与目标冲突时本地拒绝。

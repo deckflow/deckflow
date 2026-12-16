@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-const binary = resolve("dist/cli.js");
+const binary = resolve(process.env.DECKFLOW_TEST_BINARY || "dist/cli.js");
 const node = process.env.DECKFLOW_TEST_NODE || process.execPath;
 type Handler = (
   req: IncomingMessage,
@@ -150,7 +150,7 @@ describe("v0.3 contract", () => {
       "seek",
       "ask",
       "ws",
-      "ops",
+      "open",
       "jobs",
       "version",
       "pptx",
@@ -170,7 +170,7 @@ describe("v0.3 contract", () => {
       "tool",
       "temp-link",
       "api",
-      "open",
+      "ops",
     ])
       expect(run.stdout).not.toMatch(new RegExp("\\n  " + name + "[ \\[]"));
     expect(requests).toEqual([]);
@@ -247,7 +247,7 @@ describe("v0.3 contract", () => {
   it("registers strict discoverable unsupported capabilities", async () => {
     for (const args of [
       ["search", "hello"],
-      ["ops", "extract", "/x", "--type", "text"],
+      ["app", "extract", "/x", "--type", "text"],
       ["jobs", "cancel", "x"],
       ["pptx", "info", "/x"],
       ["ws", "new", "alpha"],
@@ -422,7 +422,7 @@ describe("v0.3 contract", () => {
     expect(run.stdout + run.stderr).not.toContain("test-token");
   });
   it("returns declared capabilities as standard lists", async () => {
-    const caps = result(await cli(["ops", "capabilities", "--json"]));
+    const caps = result(await cli(["app", "capabilities", "--json"]));
     expect(caps.items).toHaveLength(2);
     expect(caps.availability).toBe("unknown");
     expect(
@@ -705,7 +705,7 @@ describe("processing adapters", () => {
         });
     };
     const task = result(
-      await cli(["ops", "convert", "/示例 file.docx", "--to", "pdf", "--json"]),
+      await cli(["app", "convert", "/示例 file.docx", "--to", "pdf", "--json"]),
     );
     expect(task.job_id).toMatch(/^dfj1\./);
     expect(task.state).toBe("queued");
@@ -751,7 +751,7 @@ describe("processing adapters", () => {
     };
     const done = result(
       await cli([
-        "ops",
+        "app",
         "convert",
         "/示例 file.docx",
         "--to",
@@ -1167,7 +1167,7 @@ describe("issue regressions: operations and preflight", () => {
     expect(
       result(
         await cli([
-          "ops",
+          "app",
           "convert",
           "/draft.docx",
           "--to",
@@ -1182,7 +1182,7 @@ describe("issue regressions: operations and preflight", () => {
     expect(
       result(
         await cli([
-          "ops",
+          "app",
           "render",
           "/draft.docx",
           "--to",
@@ -1203,7 +1203,7 @@ describe("issue regressions: operations and preflight", () => {
       expect(
         result(
           await cli([
-            "ops",
+            "app",
             "render",
             "/draft.docx",
             "--to",
@@ -1222,7 +1222,7 @@ describe("issue regressions: operations and preflight", () => {
       expect(
         result(
           await cli([
-            "ops",
+            "app",
             "convert",
             "/notes.txt",
             "--to",
@@ -1246,7 +1246,7 @@ describe("issue regressions: operations and preflight", () => {
     expect(
       result(
         await cli([
-          "ops",
+          "app",
           "render",
           "/draft.docx",
           "--to",
@@ -1270,7 +1270,7 @@ describe("issue regressions: operations and preflight", () => {
     expect(failed.details.serverCode).toBe("CONVERTER_FAILED");
     const waiting = result(
       await cli([
-        "ops",
+        "app",
         "render",
         "/draft.docx",
         "--to",
@@ -1296,7 +1296,7 @@ describe("issue regressions: operations and preflight", () => {
           })
         : prior(req, res, path, body);
     const immediate = result(
-      await cli(["ops", "render", "/draft.docx", "--to", "webp", "--json"]),
+      await cli(["app", "render", "/draft.docx", "--to", "webp", "--json"]),
       5,
     );
     expect(immediate.code).toBe("JOB_FAILED");
@@ -1318,7 +1318,7 @@ describe("issue regressions: operations and preflight", () => {
         : prior(req, res, path, body);
     const error = result(
       await cli([
-        "ops",
+        "app",
         "render",
         "/draft.docx",
         "--to",
@@ -1800,7 +1800,7 @@ it("issue 103: rejects restore conditions the backend cannot enforce atomically"
 
 it("issue 49: local capabilities never create authentication state", async () => {
   expect(
-    result(await cli(["ops", "capabilities", "--json"], { DECKFLOW_TOKEN: "" }))
+    result(await cli(["app", "capabilities", "--json"], { DECKFLOW_TOKEN: "" }))
       .items.length,
   ).toBeGreaterThan(0);
   await expect(stat(join(temp, ".deckflow"))).rejects.toMatchObject({
@@ -1810,7 +1810,7 @@ it("issue 49: local capabilities never create authentication state", async () =>
 });
 
 it("issue 42: missing subcommands use the unified JSON error contract", async () => {
-  for (const command of ["config", "auth", "ws", "ops", "jobs", "version"]) {
+  for (const command of ["config", "auth", "ws", "app", "jobs", "version"]) {
     const error = result(await cli([command, "--json"]), 2);
     expect(error.code).toBe("INVALID_ARGUMENT");
     expect(error.message).toContain(command + " 需要子命令");
@@ -2295,7 +2295,7 @@ it("issue 48: partial recursive copies retain the failing child HTTP reason", as
 it("issue 53: a closed stdout reader exits cleanly without an EPIPE stack", async () => {
   const run = await new Promise<{ code: number | null; stderr: string }>(
     (done, fail) => {
-      const child = spawn(node, [binary, "ops", "capabilities", "--json"], {
+      const child = spawn(node, [binary, "app", "capabilities", "--json"], {
         env: { ...process.env, HOME: temp },
         stdio: ["ignore", "pipe", "pipe"],
       });
@@ -2331,7 +2331,7 @@ it("issue 95: generated render names remain within the backend Unicode name limi
   expect(
     result(
       await cli([
-        "ops",
+        "app",
         "render",
         "/" + source.name,
         "--to",
@@ -2366,7 +2366,7 @@ it("issue 90: refuses saving into a replaced output directory after waiting", as
   };
   const error = result(
     await cli([
-      "ops",
+      "app",
       "render",
       "/" + sampleFile.name,
       "--to",
@@ -2872,7 +2872,7 @@ it("rejects a truncated render before saving the first page", async () => {
   expect(
     result(
       await cli([
-        "ops",
+        "app",
         "render",
         "/" + sampleFile.name,
         "--to",
@@ -2935,7 +2935,7 @@ it("issue 73: preview and persisted renders enumerate all screenshot pages", asy
   expect(
     result(
       await cli([
-        "ops",
+        "app",
         "render",
         "/" + sampleFile.name,
         "--to",
@@ -2983,7 +2983,7 @@ it("issue 21: render persistence safely replays saved pages and resumes missing 
     });
   };
   const args = [
-    "ops",
+    "app",
     "render",
     "/" + sampleFile.name,
     "--to",
@@ -3016,6 +3016,16 @@ it("trash scopes entry IDs to the current workspace and checks confirmation befo
       expect(JSON.parse(body.toString()).expectedRowVersion).toBe(9);
       return json(res, { id: "job", status: "running" });
     }
+    if (req.method === "POST" && path.endsWith("/trash"))
+      return json(res, {
+        id: "entry",
+        spaceId: "ws",
+        targetId: "f1",
+        targetType: "file",
+        rowVersion: 9,
+        originalPath: "/sample.pdf",
+        trashedAt: new Date().toISOString(),
+      });
     if (path.includes("/trash"))
       return json(res, {
         items: [
@@ -3971,12 +3981,12 @@ describe("issue 32: diagnostics", () => {
 it("issue 129 processing help and capabilities disclose unsupported flags", async () => {
   for (const lang of ["en", "zh"])
     for (const action of ["convert", "render"]) {
-      const help = await cli(["--lang", lang, "ops", action, "--help"]);
+      const help = await cli(["--lang", lang, "app", action, "--help"]);
       expect(help.stdout).toContain(
         lang === "en" ? "Currently unsupported" : "当前不支持",
       );
     }
-  const caps = result(await cli(["ops", "capabilities", "--json"]));
+  const caps = result(await cli(["app", "capabilities", "--json"]));
   for (const item of caps.items) {
     expect(item.supports_page_range).toBe(false);
     expect(item.supports_idempotency_key).toBe(false);
@@ -3988,7 +3998,7 @@ it("issue 129 processing help and capabilities disclose unsupported flags", asyn
     handler = (_, res) =>
       json(res, { ...sampleFile, name: "slides.pptx", format: "pptx" });
     const run = await cli([
-      "ops",
+      "app",
       "render",
       "id:f1",
       "--to",
@@ -4650,9 +4660,27 @@ it("previews workspace deletion by default and requires matching confirmation", 
   const bodies: unknown[] = [];
   handler = (_req, res, _path, body) => {
     if (body.length) bodies.push(JSON.parse(body.toString()));
+    if (_req.method === "POST" && _path.endsWith("/deletion"))
+      return json(res, {
+        spaceId: "ws",
+        state: "pending_deletion",
+        requestId: "req",
+        deadline: "2027-01-15T00:00:00Z",
+        blockers: [],
+      });
     return json(res, { state: "active", blockers: [] });
   };
   result(await cli(["ws", "rm", "ws", "--json"]));
+  for (const flags of [
+    ["--yes"],
+    ["--confirm", "ws"],
+    ["--ws", "other", "--yes", "--confirm", "ws"],
+    ["--confirm", "wrong", "--yes"],
+  ]) {
+    expect(
+      (await cli(["ws", "rm", "ws", ...flags, "--no-input", "--json"])).code,
+    ).toBe(2);
+  }
   const mismatch = await cli([
     "ws",
     "rm",
@@ -4669,6 +4697,7 @@ it("previews workspace deletion by default and requires matching confirmation", 
       "ws",
       "--confirm",
       "ws",
+      "--yes",
       "--waive-units",
       "7000",
       "--idempotency-key",
@@ -4687,5 +4716,441 @@ it("previews workspace deletion by default and requires matching confirmation", 
   expect(bodies).toEqual([
     { requestKey: "once", waiveUnits: "7000" },
     { requestId: "req" },
+  ]);
+});
+
+it.each(["file", "folder"])(
+  "issue 149 trash never falls back to legacy deletion for %s",
+  async (kind) => {
+    let server = "legacy";
+    handler = (req, res, path, body) => {
+      if (req.method === "DELETE")
+        throw Error("Legacy deletion must never be called");
+      if (req.method === "POST") {
+        expect(path).toBe("/api/spaces/ws/trash");
+        if (server === "legacy") return json(res, {}, 404);
+        if (server === "unknown")
+          return json(res, { id: "old_job", status: "queued" });
+        expect(JSON.parse(body.toString())).toMatchObject({
+          targetType: kind,
+          targetId: kind === "file" ? "f1" : "dir",
+          expectedRowVersion: 1,
+        });
+        return json(res, {
+          id: "entry",
+          spaceId: "ws",
+          targetId: kind === "file" ? "f1" : "dir",
+          targetType: kind,
+          originalPath: "/object",
+          trashedAt: new Date().toISOString(),
+        });
+      }
+      if (kind === "file" && path.includes("/folders/f1"))
+        return json(res, {}, 404);
+      if (kind === "folder" && path.includes("/files/dir"))
+        return json(res, {}, 404);
+      if (path.includes("/folders"))
+        return json(
+          res,
+          kind === "folder"
+            ? { id: "dir", name: "object", rowVersion: 1, parentId: null }
+            : { rows: [], count: 0 },
+        );
+      return json(res, { ...sampleFile, rowVersion: 1, folderId: null });
+    };
+    const args = [
+      "trash",
+      kind === "file" ? "id:f1" : "id:dir",
+      "--recursive",
+      "--json",
+    ];
+    expect(result(await cli(args), 2).code).toBe("UNSUPPORTED_OPERATION");
+    server = "unknown";
+    expect(result(await cli(args), 5).code).toBe("INVALID_TRASH_RESPONSE");
+    server = "new";
+    expect(result(await cli(args)).id).toBe("entry");
+    expect(requests.every((r) => r.method !== "DELETE")).toBe(true);
+  },
+);
+
+describe("issue 152: preview coverage and snapshot pagination", () => {
+  let ordinals: number[], active: string, known: boolean, denied: boolean;
+  beforeEach(() => {
+    ordinals = [0, 2];
+    active = "r1";
+    known = true;
+    denied = false;
+    handler = (req, res, path) => {
+      if (denied && path.includes("/revisions/")) return json(res, {}, 403);
+      if (path.endsWith("/content"))
+        return json(res, {
+          mediaType: "application/pdf",
+          revisionId: path.includes("/revisions/r1/") ? "r1" : active,
+        });
+      if (path.includes("/conversions"))
+        return json(res, {
+          items: [
+            {
+              operationId: "op",
+              revisionId: "r1",
+              target: "screenshots",
+              status: "succeeded",
+              outputs: ordinals.map((ordinal) => ({
+                ordinal,
+                artifactId: "a" + ordinal,
+                mediaType: "image/webp",
+              })),
+            },
+          ],
+        });
+      if (path.endsWith("/revisions/r1"))
+        return json(res, {
+          id: "r1",
+          documentMetadata: known
+            ? {
+                report: {
+                  results: {
+                    "pdf.page_count": { status: "resolved", value: 3 },
+                  },
+                },
+              }
+            : undefined,
+        });
+      if (path.includes("/folders")) return json(res, { rows: [], count: 0 });
+      const row = { ...sampleFile, currentRevisionId: active };
+      return json(
+        res,
+        path.endsWith("/files/f1") ? row : { rows: [row], count: 1 },
+      );
+    };
+  });
+  it("saves authorized WebP pages without overwriting existing targets", async () => {
+    const prior = handler;
+    const bytes = Buffer.from(
+      "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA",
+      "base64",
+    );
+    handler = (req, res, path, body) => {
+      if (path === "/image") {
+        res.end(bytes);
+        return;
+      }
+      if (path.includes("/outputs/"))
+        return json(res, {
+          operationId: "op",
+          revisionId: "r1",
+          artifactId: path.split("/outputs/")[1].split("/")[0],
+          url: base + "/image",
+          mediaType: "image/webp",
+          bytes: bytes.length,
+          sha256: hash(bytes),
+          deliveryStatus: { deliverable: true },
+        });
+      return prior(req, res, path, body);
+    };
+    const args = [
+      "view",
+      "id:f1",
+      "--revision",
+      "r1",
+      "--page",
+      "1",
+      "--output",
+      "p.webp",
+      "--json",
+    ];
+    expect(result(await cli(args)).pages[0]).toMatchObject({
+      width: 1,
+      height: 1,
+      local_path: expect.stringContaining(join(temp, "p.webp")),
+    });
+    await writeFile(join(temp, "p.webp"), "original");
+    expect((await cli(args)).code).not.toBe(0);
+    expect(await readFile(join(temp, "p.webp"), "utf8")).toBe("original");
+    const group = result(
+      await cli([
+        "view",
+        "id:f1",
+        "--pages",
+        "1-3",
+        "--output",
+        "pages",
+        "--json",
+      ]),
+    );
+    expect(group.coverage).toEqual([1, 3]);
+    expect(await readFile(join(temp, "pages", "page-0003.webp"))).toEqual(
+      bytes,
+    );
+  });
+  for (const historical of [false, true]) {
+    it(`reports missing first, middle and tail pages (${historical ? "historical" : "current"})`, async () => {
+      const args = [
+        "view",
+        "/" + sampleFile.name,
+        ...(historical ? ["--revision", "r1"] : []),
+      ];
+      for (const missing of [1, 2, 3]) {
+        ordinals = [0, 1, 2].filter((x) => x + 1 !== missing);
+        const data = result(await cli([...args, "--pages", "1-3", "--json"]));
+        expect(data).toMatchObject({
+          status: "partial",
+          requested: { from: 1, to: 3 },
+          coverage: ordinals.map((x) => x + 1),
+          missing: [{ from: missing, to: missing }],
+          total_pages: 3,
+          next_cursor: null,
+          revision: "r1",
+        });
+        expect(data.pages.map((x: { page: number }) => x.page)).toEqual(
+          ordinals.map((x) => x + 1),
+        );
+        for (const page of data.pages)
+          expect(page.retrieval.params.revisionId).toBe("r1");
+        expect(
+          result(await cli([...args, "--page", String(missing), "--json"]), 2)
+            .code,
+        ).toBe("PREVIEW_NOT_AVAILABLE");
+      }
+      expect(
+        result(await cli([...args, "--page", "4", "--json"]), 2).code,
+      ).toBe("INVALID_ARGUMENT");
+      ordinals = [0, 1, 2];
+      expect(
+        result(await cli([...args, "--pages", "1-3", "--json"])),
+      ).toMatchObject({ status: "ready", missing: [] });
+      expect(requests.every((x) => x.method === "GET")).toBe(true);
+      expect(requests.some((x) => /download|artifact/.test(x.path))).toBe(
+        false,
+      );
+    });
+  }
+  it("keeps coverage separate from batches and pins the authorized revision", async () => {
+    for (const group of [
+      [0, 2],
+      [0, 1, 2],
+    ]) {
+      ordinals = group;
+      active = "r1";
+      const args = [
+        "view",
+        "/" + sampleFile.name,
+        "--pages",
+        "1-3",
+        "--limit",
+        "1",
+        "--json",
+      ];
+      let data = result(await cli(args));
+      const observed = [];
+      while (true) {
+        expect(data.coverage).toEqual(group.map((x) => x + 1));
+        expect(data.missing).toEqual(
+          group.length === 3 ? [] : [{ from: 2, to: 2 }],
+        );
+        expect(data.status).toBe(group.length === 3 ? "ready" : "partial");
+        expect(data.revision).toBe("r1");
+        observed.push(data.pages[0].page);
+        if (!data.next_cursor) break;
+        active = "r2";
+        data = result(await cli([...args, "--cursor", data.next_cursor]));
+      }
+      expect(observed).toEqual(group.map((x) => x + 1));
+    }
+  });
+  it("rejects replaced outputs, changed selection, workspace, credential and revoked access", async () => {
+    const args = [
+      "view",
+      "/" + sampleFile.name,
+      "--pages",
+      "1-3",
+      "--limit",
+      "1",
+      "--json",
+    ];
+    const cursor = result(await cli(args)).next_cursor;
+    const more = [...args, "--cursor", cursor];
+    ordinals = [0, 1, 2];
+    expect(result(await cli(more), 2).code).toBe("INVALID_ARGUMENT");
+    ordinals = [0, 2];
+    expect(
+      result(await cli(more, { DECKFLOW_WORKSPACE: "other" }), 2).code,
+    ).toBe("INVALID_ARGUMENT");
+    expect(
+      result(await cli(more, { DECKFLOW_TOKEN: "another-token" }), 2).code,
+    ).toBe("INVALID_ARGUMENT");
+    const changed = more.map((x) => (x === "1-3" ? "1-2" : x));
+    expect(result(await cli(changed), 2).code).toBe("INVALID_ARGUMENT");
+    denied = true;
+    expect((await cli(more)).code).not.toBe(0);
+  });
+  it("does not infer total pages from available images and warns only in plain mode", async () => {
+    known = false;
+    expect(
+      result(
+        await cli(["view", "/" + sampleFile.name, "--page", "4", "--json"]),
+        2,
+      ).code,
+    ).toBe("PREVIEW_NOT_AVAILABLE");
+    const args = ["view", "/" + sampleFile.name, "--pages", "1-3"];
+    const run = await cli([...args, "--json"]);
+    expect(result(run)).toMatchObject({ total_pages: null, status: "partial" });
+    expect(run.stderr).toBe("");
+    const plain = await cli(args);
+    expect(plain.code).toBe(0);
+    expect(plain.stderr).toContain("缺页");
+  });
+});
+
+describe("document access and migration", () => {
+  const body = "a\r\n\n\tb";
+  beforeEach(() => {
+    handler = (_, res, path) => {
+      if (path === "/raw") {
+        res.end(body);
+        return;
+      }
+      if (path.endsWith("/content"))
+        return json(res, {
+          mediaType: path.includes("/f2/") ? "application/pdf" : "text/plain",
+          revisionId: "r1",
+          url: base + "/raw",
+          bytes: body.length,
+          sha256: hash(body),
+        });
+      if (path.endsWith("/f3")) return json(res, {}, 404);
+      return json(
+        res,
+        path.endsWith("/f2") ? { ...sampleFile, id: "f2" } : sampleFile,
+      );
+    };
+  });
+  it("opens the current document without sharing or silently ignoring locators", async () => {
+    const url = base + "/web/s/ws/files/f1";
+    expect((await cli(["open", "id:f1"])).stdout).toBe(url + "\n");
+    expect(result(await cli(["open", "id:f1", "--json"]))).toMatchObject({
+      document_id: "f1",
+      revision_id: "r1",
+      locator: null,
+      url,
+    });
+    expect((await cli(["open", "id:f1", "--page", "3"])).code).toBe(2);
+    expect(requests.every((x) => x.method === "GET")).toBe(true);
+  });
+  it("checks readability before dry-run and never fetches PDF bytes", async () => {
+    for (const flags of [
+      [],
+      ["--dry-run"],
+      ["--revision", "r1", "--dry-run"],
+    ]) {
+      expect(
+        result(await cli(["cat", "id:f2", ...flags, "--json"]), 2).code,
+      ).toBe("TEXT_NOT_AVAILABLE");
+    }
+    expect(requests.some((r) => r.path === "/raw")).toBe(false);
+  });
+  it("preserves duplicate inputs, failures and line endings", async () => {
+    const partial = await cli(["cat", "id:f1", "id:f3", "id:f1"]);
+    expect(partial.stdout).toBe(body + body);
+    expect(partial.code).toBe(10);
+    expect((await cli(["cat", "id:f1", "--lines", "2-3", "-T"])).stdout).toBe(
+      "\n^Ib",
+    );
+    const page = result(await cli(["cat", "id:f1", "--limit", "1", "--json"]));
+    expect(page.content).toBe("a\r\n");
+    expect(
+      result(
+        await cli(["cat", "id:f1", "--cursor", page.next_cursor, "--json"]),
+      ).content,
+    ).toBe("\n\tb");
+  });
+  it("rejects ops locally with a migration hint", async () => {
+    const old = await cli(["ops", "convert", "id:f1", "--to", "pdf", "--json"]);
+    expect(old.code).toBe(2);
+    expect(old.stdout).toContain("deckflow app");
+    expect(requests).toEqual([]);
+  });
+  it("previews a fully confirmed deletion without committing", async () => {
+    result(
+      await cli([
+        "ws",
+        "rm",
+        "ws",
+        "--confirm",
+        "ws",
+        "--yes",
+        "--dry-run",
+        "--json",
+      ]),
+    );
+    expect(requests.map((r) => r.method)).toEqual(["GET"]);
+  });
+});
+
+it("reports blockers added after preflight without retrying or accepting an ambiguous response", async () => {
+  const blockers = [
+    { code: "RUNNING_TASKS", count: 1, category: "jobs", advice: "wait" },
+  ];
+  handler = (req, res) =>
+    json(res, {
+      spaceId: "ws",
+      state: "active",
+      blockers: req.method === "GET" ? [] : blockers,
+    });
+  const args = ["ws", "rm", "ws", "--json"];
+  expect(result(await cli(args)).can_delete).toBe(true);
+  const apply = [...args, "--confirm", "ws", "--yes"];
+  expect(result(await cli(apply), 4)).toMatchObject({
+    code: "WORKSPACE_DELETE_BLOCKED",
+    details: { blockers },
+  });
+  expect(requests.map((r) => r.method)).toEqual(["GET", "POST"]);
+  handler = (_, res) => json(res, { state: "active", blockers: [] });
+  expect(result(await cli(apply), 4).code).toBe("WORKSPACE_DELETE_UNCONFIRMED");
+});
+it("preserves the converter failure for the textutil case and submits the same target for control DOCX", async () => {
+  const targets: unknown[] = [];
+  handler = (req, res, path, body) => {
+    if (req.method === "POST") {
+      targets.push(JSON.parse(body.toString()));
+      return json(
+        res,
+        {
+          operationId: "op",
+          outputs: [],
+          ...(path.includes("/f1/")
+            ? {
+                status: "failed",
+                errorCode: "slaveConversionFailed",
+                retryable: true,
+              }
+            : { status: "queued" }),
+        },
+        202,
+      );
+    }
+    const id = path.split("/").at(-1);
+    return json(res, {
+      ...sampleFile,
+      id,
+      name: id === "f1" ? "conversion-source.docx" : "conversion-control.docx",
+    });
+  };
+  const args = (id: string) => [
+    "app",
+    "convert",
+    "id:" + id,
+    "--to",
+    "pdf",
+    "--json",
+  ];
+  expect(result(await cli(args("f1")), 5)).toMatchObject({
+    code: "JOB_FAILED",
+    details: { serverCode: "slaveConversionFailed", retryable: true },
+  });
+  expect(result(await cli(args("f2"))).state).toBe("queued");
+  expect(targets).toEqual([
+    { target: "pdf", options: {} },
+    { target: "pdf", options: {} },
   ]);
 });

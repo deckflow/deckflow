@@ -6,31 +6,32 @@ All commands support `--json`; consult each command's `--help`. Remote objects a
 
 Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to select a language. These sources take precedence in that order; `auto` selects the system language. See [language configuration](../README.md#language).
 
-| Command           | Behavior                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
-| auth              | Browser callback login; --mode apikey/token, --no-browser, --token-stdin; status/logout                          |
-| config            | list/get/set; apiUrl, webUrl, space and lang                                                                     |
-| ls / info         | Mixed listings, recursion, metadata and opaque revision identifiers                                              |
-| mkdir             | Create directory; --parents creates ancestors                                                                    |
-| new               | Empty text, --content text or --from-stdin bytes; explicit MIME currently accepts only text/plain                |
-| put / get         | Raw upload/download; --force overwrites; remote overwrite appends a revision of the same type and retains the ID |
-| cp                | Files and recursive directories; existing destinations cannot be overwritten                                     |
-| mv                | Rename in place or move with the same name; simultaneous move and rename is unsupported                          |
-| trash             | TARGET [--recursive] / ls / restore id:ID / delete id:ID --yes / empty --yes                                     |
-| cat               | Existing UTF-8 original content only; no automatic extraction or AI interpretation                               |
-| view              | Existing selected-revision previews; artifact retrieval descriptors; --url prints only the viewer link           |
-| find              | Metadata name glob, type and creation date filters                                                               |
-| grep / seek / ask | RE2 content matching, semantic retrieval and grounded answers                                                    |
-| search            | Lexical/hybrid endpoints unavailable; NOT_IMPLEMENTED                                                            |
-| ws                | ls/info/use, usage/quota/balance/members, invite/remove/role, edit --name                                        |
-| ops               | capabilities, convert --to pdf, render --to webp; --output creates managed files                                 |
-| jobs              | status/result accept portable dfj1 handles; ls/cancel unsupported                                                |
-| version           | ls and restore --to REVISION_ID; restoring creates a new revision                                                |
-| share             | Create or disable temporary links for a document                                                                 |
-| page              | Manage pages, documents, sections and their order                                                                |
-| album             | Manage workspace albums and subscriptions. See SDK limits below.                                                 |
-| app               | Run apps, inspect jobs and retrieve results                                                                      |
-| pptx / docx       | capabilities; structural info unimplemented                                                                      |
+| Command             | Behavior                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| auth                | Browser callback login; --mode apikey/token, --no-browser, --token-stdin; status/logout                          |
+| config              | list/get/set; apiUrl, webUrl, space and lang                                                                     |
+| ls / info           | Mixed listings, recursion, metadata and opaque revision identifiers                                              |
+| mkdir               | Create directory; --parents creates ancestors                                                                    |
+| new                 | Empty text, --content text or --from-stdin bytes; explicit MIME currently accepts only text/plain                |
+| put / get           | Raw upload/download; --force overwrites; remote overwrite appends a revision of the same type and retains the ID |
+| cp                  | Files and recursive directories; existing destinations cannot be overwritten                                     |
+| mv                  | Rename in place or move with the same name; simultaneous move and rename is unsupported                          |
+| trash               | TARGET [--recursive] / ls / restore id:ID / delete id:ID --yes / empty --yes                                     |
+| cat                 | Existing UTF-8 original content only; no automatic extraction or AI interpretation                               |
+| open                | Print the current document URL without launching a browser                                                       |
+| view                | Existing selected-revision previews; artifact retrieval descriptors; --url prints only the viewer link           |
+| find                | Metadata name glob, type and creation date filters                                                               |
+| grep / seek / ask   | RE2 content matching, semantic retrieval and grounded answers                                                    |
+| search              | Lexical/hybrid endpoints unavailable; NOT_IMPLEMENTED                                                            |
+| ws                  | ls/info/use, usage/quota/balance/members, invite/remove/role, edit --name                                        |
+| app                 | capabilities, convert --to pdf, render --to webp; --output creates managed files                                 |
+| jobs                | status/result accept portable dfj1 handles; ls/cancel unsupported                                                |
+| version             | ls and restore --to REVISION_ID; restoring creates a new revision                                                |
+| share               | Create or disable temporary links for a document                                                                 |
+| page                | Manage pages, documents, sections and their order                                                                |
+| album               | Manage workspace albums and subscriptions. See SDK limits below.                                                 |
+| app create/list/get | Run apps, inspect jobs and retrieve results                                                                      |
+| pptx / docx         | capabilities; structural info unimplemented                                                                      |
 
 `ws new/rm/stats`, workspace descriptions, answer sessions and whole-file extract/resize/crop/trim/transcribe/thumbnail are strict placeholders. Public roles are manager and teammate. Member management uses user IDs; email resolution is unsupported.
 
@@ -40,7 +41,7 @@ deckflow mkdir /Reports --parents
 deckflow put ./report.pdf /Reports/report.pdf
 deckflow get /Reports/report.pdf ./downloaded.pdf
 deckflow view /Reports/report.pdf --json
-deckflow ops convert /Reports/report.docx --to pdf --output /Reports/export.pdf --yes
+deckflow app convert /Reports/report.docx --to pdf --output /Reports/export.pdf --yes
 ```
 
 Listings default to 50 entries; `--limit` accepts 1–100. Continue with `--cursor`. Cursors are bound to scope and filters. Offset adaptation does not provide snapshot consistency; large directory traversals read all accessible metadata.
@@ -66,6 +67,8 @@ deckflow view /report.pdf --revision REVISION_ID --json
 
 Downloads return `revisionId` and download audit/request IDs. Text and preview results return `revision`; preview retrieval parameters reference that revision. Downloads retain the existing authorization, billing and audit flow. Foreign, expired and inaccessible revisions return the standard error envelope and HTTP status without falling back to current content. A mismatched content response returns `REVISION_MISMATCH`. Historical `view --url` returns `UNSUPPORTED_OPERATION`; artifact descriptions provide access to existing previews without scheduling conversions.
 
+Paginated `view` results include `requested: {from,to}`, `coverage` (available page numbers across the entire requested range), `missing` (inclusive `{from,to}` ranges), and `total_pages` (resolved document metadata or explicit server truncation metadata; null if unknown). Missing pages produce `status: partial`; partial results exit 0 and plain mode also warns on stderr. `--limit` batches available pages without changing coverage or missing ranges. A null `next_cursor` does not prove completeness. A single unavailable page returns `PREVIEW_NOT_AVAILABLE`; out-of-range errors require a known document length. Cursors bind the API, credential, workspace, file, selection, revision and output snapshot. They retain the original revision after the active revision changes, recheck authorization, and reject replaced outputs or changed selections. Reading never downloads originals or starts rendering.
+
 ## Configuration and connectivity diagnostics
 
 ```sh
@@ -79,7 +82,7 @@ Stable check IDs are `config`, `api_url`, `credentials`, `identity_api`, `worksp
 
 If identity returns 401/403/404 while workspace listing succeeds, the identity check becomes an `IDENTITY_ROUTE_RESTRICTED` warning. Unsupported routes report `NOT_IMPLEMENTED`. Endpoint, authentication, permission, workspace and backend failures have distinct codes. Remote checks with unmet dependencies report `DEPENDENCY_FAILED`. Probes only call read APIs, never change configuration, create authentication files or request download grants, and omit tokens, signed URLs and server error bodies.
 
-For `ops convert/render`, `--pages` and `--idempotency-key` remain accepted for compatibility but are unsupported and return `UNSUPPORTED_OPERATION`. Both `supports_page_range` and `supports_idempotency_key` are false in `ops capabilities`. `view --page` selects an existing preview; `ops render` processes the whole file.
+For `app convert/render`, `--pages` and `--idempotency-key` remain accepted for compatibility but are unsupported and return `UNSUPPORTED_OPERATION`. Both `supports_page_range` and `supports_idempotency_key` are false in `app capabilities`. `view --page` selects an existing preview; `app render` processes the whole file.
 
 ## Temporary document sharing
 
@@ -151,10 +154,10 @@ For a global npm installation, use the lines for your shell. For a local build, 
 
 ```sh
 # Bash
-source "$(npm root -g)/@deckflow/deckflow-cli/dist/deckflow.bash"
+source "$(npm root -g)/deckflow/dist/deckflow.bash"
 
 # Zsh
-fpath=("$(npm root -g)/@deckflow/deckflow-cli/dist" $fpath)
+fpath=("$(npm root -g)/deckflow/dist" $fpath)
 autoload -Uz compinit && compinit
 ```
 
@@ -166,4 +169,21 @@ Available app IDs: `ocr-media` (text recognition from images and videos) and `as
 
 Task credentials are stored locally with private permissions. Use the same `DECKFLOW_JOB_TOKEN` when submitting and accessing a task from another machine, together with the original account. Create, batch and delivery accept `--idempotency-key`; repeat uncertain requests with the same key and unchanged inputs. Delivery returns expiring download URLs and remaining delivery count. Ordinary output and JSON never include task tokens.
 
-`ws invite <account> [--role teammate|manager]` adds a registered account immediately by user ID, email or mobile number. The default role is teammate. A truncated preview causes `ops render` and `jobs result` to fail with `RENDER_INCOMPLETE` before any pages are saved.
+`ws invite <account> [--role teammate|manager]` adds a registered account immediately by user ID, email or mobile number. The default role is teammate. A truncated preview causes `app render` and `jobs result` to fail with `RENDER_INCOMPLETE` before any pages are saved.
+
+Move-to-trash uses dedicated `POST /spaces/:spaceId/trash`. Unsupported or unknown servers stop with an upgrade hint; the CLI never falls back to file/folder DELETE. Deploy the corresponding DeckBase `trash.add` endpoint first.
+
+## Reading and saving existing content
+
+`open FILE` prints a document URL. JSON includes the observed revision, but the link follows the current document. The viewer does not support pinned revisions or in-document locations. Such requests fail explicitly. The legacy `view FILE --url` still works.
+
+`cat` reads original UTF-8 text. Pass multiple files to concatenate them in order. A failed input leaves the other text intact and exits 10. Use `--line N` or `--lines N-M` for one file (one-based, inclusive). Use `-n`, `-b`, `-s`, `-E`, `-T` or `-A` for line numbers, nonblank numbering, blank suppression and visible whitespace. Text and Markdown preserve the source. `--format json --json` parses JSON into data.content. Use `--limit 1..100 --json` and `--cursor` to page by line. Preflight checks the representation without fetching the body. There is no implicit Parse or conversion.
+
+`view` saves existing WebP previews up to 1280 px on the long side. Use a .webp file with --page and a directory for batches. Each batch saves only the returned pages, named page-0001.webp and so on. Existing files are never replaced. Check missing, coverage and next_cursor for gaps and continuation.
+
+```sh
+deckflow open id:FILE_ID
+deckflow cat /notes.txt --lines 2-5 -n
+deckflow view /slides.pptx --revision R1 --page 2 --output ./p2.webp
+deckflow view /slides.pptx --pages 1-3 --output ./pages/ --json
+```

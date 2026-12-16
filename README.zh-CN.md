@@ -2,29 +2,18 @@
 
 [English](README.md) | **简体中文**
 
-`deckflow` 是面向开发者、Agent 和 CI 的 DeckBase 文件命令行客户端，提供文件与目录管理、内容检索、已有文本与视觉预览读取、文件处理任务和版本管理。当前源码包版本为 `0.5.0`。
+`deckflow` 是面向开发者、Agent 和 CI 的 DeckBase 文件命令行客户端，提供文件与目录管理、内容检索、已有文本与视觉预览读取、文件处理任务和版本管理。当前源码包版本为 `0.2.0`。
 
 ## 安装
 
 安装和运行需要 Node.js 18.17.0 或更高版本。公共 npm 是首选安装渠道：
 
 ```sh
-npm install -g @deckflow/deckflow-cli --registry=https://registry.npmjs.org
+npm install -g deckflow --registry=https://registry.npmjs.org
 deckflow --version
 ```
 
-如曾为 `@deckflow` 配置 GitHub Packages scope registry，使用公共 npm 前先移除该 scope 配置。旧包用户先参阅[迁移说明](docs/migration-v03.md)。也可以用 `npm install -g ./deckflow-deckflow-cli-0.5.0.tgz` 安装本地构建包。安装包自带 SDK 运行时代码。
-
-GitHub Packages 是独立的可选发布渠道。使用该渠道时，将下面两行添加到用户级 `.npmrc`，通过环境变量提供有包读取权限的 GitHub PAT classic，再执行安装命令：
-
-```ini
-@deckflow:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}
-```
-
-```sh
-npm install -g @deckflow/deckflow-cli
-```
+如曾为 `@deckflow` 配置 GitHub Packages scope registry，使用公共 npm 前先移除该 scope 配置。旧包用户先参阅[迁移说明](docs/migration-v03.md)。也可以用 `npm install -g ./deckflow-0.2.0.tgz` 安装本地构建包。安装包自带 SDK 运行时代码。
 
 ## 界面语言
 
@@ -51,7 +40,7 @@ deckflow mkdir /Reports
 deckflow put ./report.pdf /Reports/report.pdf
 deckflow ls /Reports --json
 deckflow get id:FILE_ID ./downloaded-report.pdf
-deckflow view id:FILE_ID --url
+deckflow open id:FILE_ID
 ```
 
 将 `WORKSPACE_ID`、`FILE_ID` 替换为实际 ID。`ws use` 会保存默认工作空间，后续命令可省略 `--ws`。需要临时切换时使用：
@@ -67,10 +56,10 @@ deckflow ls / --ws OTHER_WORKSPACE_ID --json
 - 诊断：`doctor --json` 检查配置、凭据来源、只读 API 和选定空间，不修改本地状态。
 - 对象管理：`ls/info/mkdir/new/put/get/cp/mv/trash`；`cat` 读取已有 UTF-8 文本，`view` 读取已有预览；`get/cat/view` 均支持 `--revision <id>` 读取历史版本。
 - 检索：`find` 查元数据，`grep` 做正则内容匹配，`seek` 做语义检索，`ask` 返回带依据的回答。`search` 的 lexical/hybrid 模式尚未接通。
-- 工作空间：`ws`；文件处理：`ops`；任务查询：`jobs`；版本历史：`version`。
+- 工作空间：`ws`；文件处理：`app`；任务查询：`jobs`；版本历史：`version`。
 - 结构化文件：`pptx/docx` 提供能力查询，深度结构读取和编辑尚未实现。
 
-后端未提供的功能会明确返回 `NOT_IMPLEMENTED` 或 `UNSUPPORTED_OPERATION`。使用 `trash TARGET` 移入回收站，保留 30 天。`trash ls` 列出条目，`trash restore id:ID` 恢复，`trash delete id:ID --yes` 永久删除，`trash empty --yes` 清空。`ops` 默认返回处理产物，指定 `--output` 才创建受管文件。完整支持范围见命令参考。
+后端未提供的功能会明确返回 `NOT_IMPLEMENTED` 或 `UNSUPPORTED_OPERATION`。使用 `trash TARGET` 移入回收站，保留 30 天。`trash ls` 列出条目，`trash restore id:ID` 恢复，`trash delete id:ID --yes` 永久删除，`trash empty --yes` 清空。`app` 默认返回处理产物，指定 `--output` 才创建受管文件。完整支持范围见命令参考。
 
 使用 `app` 管理应用任务，`page` 管理分享页，`album` 管理工作区专辑。专辑草稿创建与退订限制、Bash 和 Zsh 补全安装见[命令参考](docs/commands.md)。
 
@@ -124,7 +113,7 @@ pnpm release          # 公开发布到 registry.npmjs.org
 pnpm release --github # 发布到 npm.pkg.github.com
 ```
 
-`pnpm release` 成功发布后会自动创建与 `package.json` 版本一致的本地 tag（如 `v0.5.0`），不会自动推送；tag 已存在时会在发布前报错。`--github` 不创建 tag。任一命令可加 `--dry-run` 预览目标和安装包，且不会创建 tag。发布前运行 `pnpm ci:check`，检查翻译、格式、类型、测试和安装包。
+`pnpm release` 成功发布后会自动创建与 `package.json` 版本一致的本地 tag（如 `v0.2.0`），不会自动推送；tag 已存在时会在发布前报错。`--github` 不创建 tag。任一命令可加 `--dry-run` 预览目标和安装包，且不会创建 tag。发布前运行 `pnpm ci:check`，检查翻译、格式、类型、测试和安装包。
 
 GitHub Actions 工作流暂已移除；推送分支或版本 tag 不会自动构建或发布，请使用上述本地发布命令。
 

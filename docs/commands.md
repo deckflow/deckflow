@@ -6,30 +6,31 @@
 
 所有命令支持 `--json`；详情见各命令 `--help`。对象接受绝对工作空间路径或 `id:<id>`，本地路径可用于传输和应用输入文件。相对远端路径不受支持。
 
-| 命令              | 行为                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------- |
-| auth              | login 通过浏览器回调登录，--mode apikey/token、--no-browser、--token-stdin；status / logout |
-| ls / info         | 混合列表、递归、元数据与不透明版本标识                                                      |
-| mkdir             | 创建目录，`--parents` 允许创建父目录                                                        |
-| new               | 空文本、`--content` 文本或 `--from-stdin` 字节；显式 MIME 当前仅支持 text/plain             |
-| put / get         | 原始字节上传下载；`--force` 覆盖，远端覆盖追加同类型版本并保留 ID                           |
-| cp                | 文件与递归目录复制；目标存在时拒绝覆盖                                                      |
-| mv                | 同目录改名或保持名称跨目录移动；同时移动改名不支持                                          |
-| trash             | TARGET [--recursive] / ls / restore id:ID / delete id:ID --yes / empty --yes                |
-| cat               | 仅现成 UTF-8 原文，无自动提取或 AI 理解                                                     |
-| view              | 所选 revision 的已有预览；返回 artifact 获取描述；`--url` 只输出 viewer 链接                |
-| find              | 元数据名称 glob、类型、创建日期过滤                                                         |
-| grep / seek / ask | RE2 内容匹配、语义检索、带真实依据的问答                                                    |
-| search            | lexical/hybrid 模式缺接口，返回 NOT_IMPLEMENTED                                             |
-| ws                | ls/info/use、usage/quota/balance/members、invite/remove/role、edit --name                   |
-| ops               | capabilities、convert --to pdf、render --to webp；指定 --output 才创建受管文件              |
-| jobs              | status/result 接受返回的 dfj1 句柄，可跨机器查询；ls/cancel 不支持                          |
-| version           | ls、restore --to REVISION_ID；恢复创建新版本                                                |
-| share             | 创建文档临时链接或批量关闭                                                                  |
-| page              | 管理分享页、文档、分区与排序                                                                |
-| album             | 管理工作区专辑和订阅，接口限制见下文                                                        |
-| app               | 运行应用、查询任务与领取结果                                                                |
-| pptx / docx       | capabilities；结构 info 尚未实现                                                            |
+| 命令                | 行为                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| auth                | login 通过浏览器回调登录，--mode apikey/token、--no-browser、--token-stdin；status / logout |
+| ls / info           | 混合列表、递归、元数据与不透明版本标识                                                      |
+| mkdir               | 创建目录，`--parents` 允许创建父目录                                                        |
+| new                 | 空文本、`--content` 文本或 `--from-stdin` 字节；显式 MIME 当前仅支持 text/plain             |
+| put / get           | 原始字节上传下载；`--force` 覆盖，远端覆盖追加同类型版本并保留 ID                           |
+| cp                  | 文件与递归目录复制；目标存在时拒绝覆盖                                                      |
+| mv                  | 同目录改名或保持名称跨目录移动；同时移动改名不支持                                          |
+| trash               | TARGET [--recursive] / ls / restore id:ID / delete id:ID --yes / empty --yes                |
+| cat                 | 仅现成 UTF-8 原文，无自动提取或 AI 理解                                                     |
+| open                | 输出当前文档地址，不启动浏览器                                                              |
+| view                | 所选 revision 的已有预览；返回 artifact 获取描述；`--url` 只输出 viewer 链接                |
+| find                | 元数据名称 glob、类型、创建日期过滤                                                         |
+| grep / seek / ask   | RE2 内容匹配、语义检索、带真实依据的问答                                                    |
+| search              | lexical/hybrid 模式缺接口，返回 NOT_IMPLEMENTED                                             |
+| ws                  | ls/info/use、usage/quota/balance/members、invite/remove/role、edit --name                   |
+| app                 | capabilities、convert --to pdf、render --to webp；指定 --output 才创建受管文件              |
+| jobs                | status/result 接受返回的 dfj1 句柄，可跨机器查询；ls/cancel 不支持                          |
+| version             | ls、restore --to REVISION_ID；恢复创建新版本                                                |
+| share               | 创建文档临时链接或批量关闭                                                                  |
+| page                | 管理分享页、文档、分区与排序                                                                |
+| album               | 管理工作区专辑和订阅，接口限制见下文                                                        |
+| app create/list/get | 运行应用、查询任务与领取结果                                                                |
+| pptx / docx         | capabilities；结构 info 尚未实现                                                            |
 
 `ws new/rm/stats`、空间描述编辑、问答会话、整文件 extract/resize/crop/trim/transcribe/thumbnail 提供严格占位。公开角色值为 manager、teammate；成员管理目前使用用户 ID，不支持邮箱解析。
 
@@ -39,7 +40,7 @@ deckflow mkdir /Reports --parents
 deckflow put ./report.pdf /Reports/report.pdf
 deckflow get /Reports/report.pdf ./downloaded.pdf
 deckflow view /Reports/report.pdf --json
-deckflow ops convert /Reports/report.docx --to pdf --output /Reports/export.pdf --yes
+deckflow app convert /Reports/report.docx --to pdf --output /Reports/export.pdf --yes
 ```
 
 列表默认 50 条，`--limit` 范围 1–100，使用 `--cursor` 继续。游标绑定范围与过滤条件；offset 适配不提供快照一致性，大型目录遍历会读取全部可访问元数据。
@@ -65,6 +66,8 @@ deckflow view /report.pdf --revision REVISION_ID --json
 
 `get` 的结果包含 `revisionId`、下载审计 ID 和请求 ID；`cat/view` 包含 `revision`，预览产物的 retrieval 参数也绑定该版本。下载继续走统一下载授权、计费和审计接口。版本不属于文件、已失效或不可访问时，返回标准错误信封及 HTTP 状态，不回退到当前版本。内容响应版本不符时返回 `REVISION_MISMATCH`。`view --revision` 不支持 `--url`，返回 `UNSUPPORTED_OPERATION`；可通过产物描述读取已有预览，不触发新转换。
 
+`view` 的分页结果包含 `requested: {from,to}`、全部请求范围的 `coverage`（已有页码）、`missing`（闭区间 `{from,to}` 数组）和 `total_pages`（仅采用已解析的文档页数或服务端截断元数据，未知为 null）。有缺页时返回 `status: partial`，部分可用仍退出 0，普通模式另向 stderr 报告缺口。`--limit` 仅划分可用页面；后续批次仍保留整个选区的覆盖和缺口，`next_cursor: null` 不表示请求完整。单页无图返回 `PREVIEW_NOT_AVAILABLE`；只有已知总页数时才报告越界。游标绑定 API、凭据、工作空间、文件、选区、版本与产物快照；当前版本切换后仍读取原版本并重新校验权限，产物替换或范围变化会拒绝游标。读取不会下载原件或发起渲染。
+
 ## 配置与连接诊断
 
 ```sh
@@ -78,7 +81,7 @@ deckflow doctor --ws WORKSPACE_ID --timeout 5 --json
 
 身份接口返回 401/403/404、但空间列表可读时，标记 `IDENTITY_ROUTE_RESTRICTED` 警告，避免误判全部凭据失效；其他检查继续执行。接口不支持返回 `NOT_IMPLEMENTED`；地址错误、认证失败、权限拒绝、缺少空间及后端不可用各有独立机器码。依赖缺失的远端检查标记 `DEPENDENCY_FAILED`。探测仅调用只读 API，不修改配置、不创建认证文件、不请求下载授权，不输出 Token、签名 URL 或服务端错误正文。
 
-`ops convert/render` 的 `--pages` 与 `--idempotency-key` 仅保留兼容解析，当前不支持，传入仍返回 `UNSUPPORTED_OPERATION`。`ops capabilities` 的 `supports_page_range` 和 `supports_idempotency_key` 均为 false。`view --page` 选择已有预览；`ops render` 始终渲染整份文件。
+`app convert/render` 的 `--pages` 与 `--idempotency-key` 仅保留兼容解析，当前不支持，传入仍返回 `UNSUPPORTED_OPERATION`。`app capabilities` 的 `supports_page_range` 和 `supports_idempotency_key` 均为 false。`view --page` 选择已有预览；`app render` 始终渲染整份文件。
 
 ## 文档临时分享
 
@@ -150,10 +153,10 @@ deckflow album delete ALBUM_ID
 
 ```sh
 # Bash
-source "$(npm root -g)/@deckflow/deckflow-cli/dist/deckflow.bash"
+source "$(npm root -g)/deckflow/dist/deckflow.bash"
 
 # Zsh
-fpath=("$(npm root -g)/@deckflow/deckflow-cli/dist" $fpath)
+fpath=("$(npm root -g)/deckflow/dist" $fpath)
 autoload -Uz compinit && compinit
 ```
 
@@ -165,4 +168,21 @@ autoload -Uz compinit && compinit
 
 任务令牌保存在本机私有文件中。跨机器使用时，提交和后续访问均提供同一个 `DECKFLOW_JOB_TOKEN`，并使用原账号。创建、批量创建和领取均支持 `--idempotency-key`；响应不明时使用同一键和原参数重试。delivery 返回有期限的下载地址和剩余领取次数。任务令牌不会进入普通结果、JSON 或错误日志。
 
-`ws invite <account> [--role teammate|manager]` 按用户 ID、邮箱或手机号直接添加已注册账号，默认角色为 teammate。若预览已截断，`ops render` 和 `jobs result` 在保存页面前返回 `RENDER_INCOMPLETE`。
+`ws invite <account> [--role teammate|manager]` 按用户 ID、邮箱或手机号直接添加已注册账号，默认角色为 teammate。若预览已截断，`app render` 和 `jobs result` 在保存页面前返回 `RENDER_INCOMPLETE`。
+
+普通移入通过独立 `POST /spaces/:spaceId/trash`；旧版或未知服务不支持时提示升级并停止，不回退到文件/目录 DELETE。需配套部署 DeckBase 的 `trash.add` 接口。
+
+## 读取与保存已有内容
+
+`open FILE` 输出文档 URL。JSON 包含查询时的版本，链接始终指向当前文档。查看器尚不支持固定版本或文档内定位，此类请求会明确报错。兼容入口 `view FILE --url` 仍可用。
+
+`cat` 读取 UTF-8 原文，多文件按参数顺序拼接。部分失败时保留成功内容并退出 10。单文件可用 `--line N` 或 `--lines N-M` 选行，从 1 开始，包含两端。使用 `-n`、`-b`、`-s`、`-E`、`-T`、`-A` 编号、仅编号非空行、压缩空行或显示空白符。text 和 markdown 保留原文，`--format json --json` 将 JSON 解析到 data.content。用 `--limit 1..100 --json` 和 `--cursor` 按行分页。预检只检查表示，不读取正文，也不会自动解析或转换。
+
+`view` 可保存长边不超过 1280 像素的已有 WebP 预览。--page 指定单个 .webp 文件，批量保存指定目录。仅保存本批次，按 page-0001.webp 等命名，不覆盖已有文件。检查 missing、coverage 和 next_cursor 了解缺页与续页情况。
+
+```sh
+deckflow open id:FILE_ID
+deckflow cat /notes.txt --lines 2-5 -n
+deckflow view /slides.pptx --revision R1 --page 2 --output ./p2.webp
+deckflow view /slides.pptx --pages 1-3 --output ./pages/ --json
+```

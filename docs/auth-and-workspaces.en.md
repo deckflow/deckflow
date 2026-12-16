@@ -36,6 +36,8 @@ The CLI validates state and Host on a random loopback callback and exchanges aft
 
 ## Delete a workspace
 
-Only the current owner can run these commands. Run `deckflow ws rm <workspace>` to preview blockers. Add `--confirm <workspace>` to request deletion. Disable auto-renewal first. To explicitly forfeit paid credits or remaining plan time, pass the corresponding `--waive-units <rechargeUnits>` or `--waive-plan-end <planEnd>` from the preview. Reuse `--idempotency-key <key>` on retry. Check for pending_deletion before assuming the 30-day wait has started.
+Only the current owner can run these commands. Run `deckflow ws rm <workspace>` to preview blockers. Add `--confirm <workspace> --yes` to request deletion. Disable auto-renewal first. To explicitly forfeit paid credits or remaining plan time, pass the corresponding `--waive-units <rechargeUnits>` or `--waive-plan-end <planEnd>` from the preview. Reuse `--idempotency-key <key>` on retry. Check for pending_deletion before assuming the 30-day wait has started.
 
 Use `deckflow ws deletion-status <workspace>` to check progress and `deckflow ws cancel-deletion <workspace> <request-id>` to undo before cleanup starts. Trash expires separately 30 days after removal.
+
+A preflight returns `can_delete`. The server rechecks before accepting a request. If blockers appear, the CLI returns `WORKSPACE_DELETE_BLOCKED` and `error.details.blockers` with a nonzero exit code. If the response does not confirm the pending request and deadline, check status before retrying. A conflicting explicit `--ws` is rejected locally.

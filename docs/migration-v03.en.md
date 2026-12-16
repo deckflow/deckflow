@@ -6,11 +6,11 @@ The command contract changes directly, without legacy business aliases. Login cr
 
 ## Migrating from the old npm package
 
-Both `@deckflow/cli` and `@deckflow/deckflow-cli` provide the global `deckflow` command. Installing over the old package in the same global prefix may produce `EEXIST`. Uninstall it first:
+The legacy packages `@deckflow/cli` and `@deckflow/deckflow-cli` and the new package `deckflow` provide the global `deckflow` command. Installing over the old package in the same global prefix may produce `EEXIST`. Uninstall it first:
 
 ```sh
-npm uninstall -g @deckflow/cli
-npm install -g @deckflow/deckflow-cli --registry=https://registry.npmjs.org
+npm uninstall -g @deckflow/cli @deckflow/deckflow-cli
+npm install -g deckflow --registry=https://registry.npmjs.org
 deckflow --version
 ```
 
@@ -24,14 +24,14 @@ Use the same Node/npm environment and global prefix. Do not delete `~/.deckflow/
 | folder create                  | mkdir PATH                              |
 | file move/update --name        | mv SOURCE DEST                          |
 | file delete, folder delete     | trash TARGET                            |
-| file convert                   | ops convert; no managed file by default |
+| file convert                   | app convert; no managed file by default |
 | revision list/restore          | version ls/restore                      |
 | usage                          | ws usage/quota/balance                  |
-| open file                      | view FILE --url                         |
+| open file                      | open FILE                               |
 
 Legacy api/action commands are removed. `--space` becomes `--ws`; `DECKFLOW_SPACE` becomes `DECKFLOW_WORKSPACE`; timeout accepts integer seconds. JSON failures except for `share` move from stderr to stdout with an ok/error/meta envelope. Old exit mappings no longer apply.
 
-Future backend work: trash; atomic overwrite and simultaneous move/rename; cross-file/folder unique names; workspace slugs, creation, deletion and statistics; lexical/hybrid controls; answer sessions; complete cached text APIs; job listing/cancellation; media processing and structured Office APIs.
+Trash still requires cross-client deployment, restoration fidelity and 30-day cleanup verification. Other backend follow-ups: atomic overwrite and simultaneous move/rename; cross-file/folder unique names; workspace slugs, creation, deletion and statistics; lexical/hybrid controls; answer sessions; complete cached text APIs; job listing/cancellation; media processing and structured Office APIs.
 
 SDK source generation currently has an upstream embed.query type issue. Local adaptation uses existing dist-sdk; the method manifest is generated from installed SDK runtime/declaration intersections. After upgrades run contracts/typecheck/test/pack:check. Never skip typechecking when publishing.
 
@@ -49,3 +49,16 @@ Old commands exit with a migration hint. Move scripts before upgrading. Use `id:
 | `share open/delete/item`                                                   | `page open/delete/item`                    |
 
 Manage individual links on the web. **Never replace a single-link deletion with `share DOC --off`.** It closes every active link to that document, including web links. See the [command reference](commands.en.md) for album support and shell completion.
+
+Run `pnpm ci:check` before release. Package validation checks the packed command tree (trash present, legacy rm absent) and records the source commit, dirty state, CLI SHA-256 and archive SHA-256. A dirty build is not proof of reproducibility from that commit.
+
+### Reproducing the legacy package
+
+The local CLI tag `v0.5.0` (`09764f16492325db7b0dda982bd1b88d190cbb24`) and DeckBase `33e9119fb2c9577ea976f77a87008c36c957935e` reproduce the published `@deckflow/deckflow-cli@0.5.0` archive byte for byte. Build the SDK from that DeckBase revision, install the locked CLI dependencies against that SDK, then run `pnpm build` and `pnpm pack` with Node 24.14.1, pnpm 11.21.0 and esbuild 0.28.2. The tag was local at verification time.
+
+- `deckflow-deckflow-cli-0.5.0.tgz` SHA-256 `1cc47d7c8174822873dc856a5f407e0d0aef1e908abf02bc0326f82ed26d0298`
+- `dist/cli.js` SHA-256 `6fe94b1a43f9ac18e30226ad20723e1e3fda06f81c604077a32f7d15b19d59f6`
+
+## Command migration
+
+Replace `ops convert`, `ops render` and `ops capabilities` with `app convert`, `app render` and `app capabilities`. Supplying an app ID still queries that app. Use `open FILE` for document links. For workspace deletion, add `--yes` to scripts using `ws rm ID --confirm ID`. Either flag alone fails. Neither flag means read-only preflight.
