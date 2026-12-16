@@ -167,7 +167,19 @@ export function featureCommands(root: Command, register: Register) {
       },
     );
   }
-  const app = root.command("app").description(t("管理应用任务"));
+  const app = root
+    .command("app")
+    .description(t("管理应用任务"))
+    .addHelpText(
+      "after",
+      () =>
+        `\n${t("可用的 app-id：")}\n` +
+        `  ocr-media  ${t("图片和视频文字识别")}\n` +
+        `  asr-media  ${t("音频和视频语音转写")}\n\n` +
+        `${t("使用 deckflow app capabilities <app-id> 查看支持的格式和参数。")}\n` +
+        `  deckflow app capabilities ocr-media\n` +
+        `  deckflow app capabilities asr-media\n`,
+    );
   const actions = {
     "capabilities <app-id>": t("查看应用能力"),
     "create <app-id> <file>": t("用本地文件创建任务"),

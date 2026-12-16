@@ -4572,6 +4572,32 @@ describe("workspace albums", () => {
   });
 });
 
+it("discovers app IDs and capability examples from help without authentication", async () => {
+  for (const [lang, heading, ocr, asr] of [
+    ["zh", "可用的 app-id：", "图片和视频文字识别", "音频和视频语音转写"],
+    [
+      "en",
+      "Available app IDs:",
+      "Text recognition from images and videos",
+      "Speech transcription from audio and videos",
+    ],
+  ]) {
+    const run = await cli(["app", "--help", "--lang", lang], {
+      DECKFLOW_TOKEN: "",
+    });
+    expect(run.code).toBe(0);
+    for (const text of [
+      heading,
+      ocr,
+      asr,
+      "deckflow app capabilities ocr-media",
+      "deckflow app capabilities asr-media",
+    ])
+      expect(run.stdout).toContain(text);
+  }
+  expect(requests).toHaveLength(0);
+});
+
 it("keeps the app SDK contract for capabilities, batch, list, delivery and format requests", async () => {
   const prefix = "/api/tools/ocr";
   const token = "private-job-token";

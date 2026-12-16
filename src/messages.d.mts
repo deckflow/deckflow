@@ -1,4 +1,8 @@
 declare const messages: {
+  "可用的 app-id：": string;
+  图片和视频文字识别: string;
+  音频和视频语音转写: string;
+  "使用 deckflow app capabilities <app-id> 查看支持的格式和参数。": string;
   撤销空间删除申请: string;
   查看空间删除进度: string;
   "确认值必须与空间 ID 一致": string;
