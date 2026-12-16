@@ -160,6 +160,8 @@ autoload -Uz compinit && compinit
 
 ## Apps
 
+Available app IDs: `ocr-media` (text recognition from images and videos) and `asr-media` (speech transcription from audio and videos). Run `deckflow app --help` to see this list; use `deckflow app capabilities ocr-media` or `deckflow app capabilities asr-media` to inspect supported formats and parameters.
+
 `app capabilities/create/batch/list/get/delivery/format-interest <app-id>` exposes all seven service operations. Create takes a local file. Batch takes `--input` JSON with a `jobs` array of `{ "file": "local-path", "params": {} }`. Get and delivery take a job ID. List accepts `--cursor`. Format-interest takes an extension such as `.xyz` and sends feedback only when explicitly invoked.
 
 Task credentials are stored locally with private permissions. Use the same `DECKFLOW_JOB_TOKEN` when submitting and accessing a task from another machine, together with the original account. Create, batch and delivery accept `--idempotency-key`; repeat uncertain requests with the same key and unchanged inputs. Delivery returns expiring download URLs and remaining delivery count. Ordinary output and JSON never include task tokens.

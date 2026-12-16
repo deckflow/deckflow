@@ -22,6 +22,11 @@ export default {
   编辑条目标题或策略: "Edit the item title or policy",
   "按条目 ID 移除文档或分区": "Remove a document or section by item ID",
   "按完整的 itemIds 数组排序": "Reorder items using the full itemIds array",
+  "可用的 app-id：": "Available app IDs:",
+  图片和视频文字识别: "Text recognition from images and videos",
+  音频和视频语音转写: "Speech transcription from audio and videos",
+  "使用 deckflow app capabilities <app-id> 查看支持的格式和参数。":
+    "Run deckflow app capabilities <app-id> to see supported formats and parameters.",
   查看应用能力: "Show app capabilities",
   用本地文件创建任务: "Start a job with a local file",
   "从 JSON 批量提交应用任务": "Submit app jobs from JSON",
