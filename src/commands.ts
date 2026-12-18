@@ -211,11 +211,14 @@ export function commands(root: Command, register: Register) {
     const api = await ctx.client(token, apiUrl);
     try {
       const user = await api("user.self", { _full: "no" });
-      return { id: user.id, name: user.name };
+      return {
+        user: { id: user.id, name: user.name },
+        preferredSpaceId: user.preferredSpaceId,
+      };
     } catch (error) {
       if ((error as { status?: number }).status !== 403) throw error;
       await api("my.spaces", {});
-      return null;
+      return { user: null, preferredSpaceId: null };
     }
   };
   const credentialExpiry = async (
@@ -280,16 +283,21 @@ export function commands(root: Command, register: Register) {
           t("请通过 --with-token 从标准输入提供有效 Token 或 API Key"),
           3,
         );
-      const user = await identity(ctx, token, apiUrl);
-      await ctx.saveToken(apiUrl, token, {
-        id:
-          user?.id ||
-          "credential-" +
-            createHash("sha256").update(token).digest("hex").slice(0, 16),
-        name: user?.name,
-        expiredAt: await credentialExpiry(ctx, token, apiUrl),
-        kind: token.startsWith("dbk_") ? "apikey" : "token",
-      });
+      const { user, preferredSpaceId } = await identity(ctx, token, apiUrl);
+      await ctx.saveToken(
+        apiUrl,
+        token,
+        {
+          id:
+            user?.id ||
+            "credential-" +
+              createHash("sha256").update(token).digest("hex").slice(0, 16),
+          name: user?.name,
+          expiredAt: await credentialExpiry(ctx, token, apiUrl),
+          kind: token.startsWith("dbk_") ? "apikey" : "token",
+        },
+        preferredSpaceId,
+      );
       return {
         authenticated: true,
         user,
@@ -371,7 +379,7 @@ export function commands(root: Command, register: Register) {
     (c) => c.option("--user <id>", t("账号 ID 或唯一名称")),
   );
   add(auth, "status", t("验证当前身份"), async (ctx) => {
-    const user = await identity(ctx);
+    const { user } = await identity(ctx);
     const local = ctx.env.DECKFLOW_TOKEN ? undefined : await ctx.localAccount();
     return {
       authenticated: true,
@@ -423,7 +431,7 @@ export function commands(root: Command, register: Register) {
     apiUrl: await ctx.apiUrl(),
     webUrl: ctx.env.DECKFLOW_WEB_URL || (await ctx.config()).webUrl || null,
     space: await ctx.spaceInfo(),
-    user: await identity(ctx),
+    user: (await identity(ctx)).user,
   }));
 
   const space = group("space", t("管理工作空间"));
@@ -497,7 +505,6 @@ export function commands(root: Command, register: Register) {
           .option("--folder <path-or-id>")
           .option("--recursive")
           .option("--create-folders")
-          .option("--ttl-days <days>")
           .option("--resume <operation-id>"),
     );
     add(

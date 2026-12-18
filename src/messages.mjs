@@ -32,13 +32,48 @@ export default {
   编辑条目标题或策略: "Edit the item title or policy",
   "按条目 ID 移除文档或分区": "Remove a document or section by item ID",
   "按完整的 itemIds 数组排序": "Reorder items using the full itemIds array",
+  "未能读取首选工作空间，保留本地配置。\n":
+    "Could not read the preferred workspace. Keeping the local setting.\n",
+  "文档库已移除有效期，请重新上传文件":
+    "Library files no longer expire. Start a new upload.",
+  用本地文件或网页地址创建任务: "Start a job with local files or a web URL",
+  删除应用任务及产物: "Delete an app job and its outputs",
+  "将 DOCX 或 PPTX 转为 PDF": "Convert DOCX or PPTX to PDF",
+  "将文档渲染为图片或 PDF": "Render documents as images or PDF",
+  "拆分 PDF 或 PPTX": "Split PDF or PPTX files",
+  "按顺序合并 PDF 或 PPTX": "Merge PDF or PPTX files in order",
+  压缩文档: "Compress documents",
+  "提取文档文字、表格或图片": "Extract text, tables or images from documents",
+  "识别 PDF 文字或生成可搜索的 PDF":
+    "Recognize text in a PDF or create a searchable PDF",
+  "转换图片、音频或视频格式": "Convert image, audio or video formats",
+  "压缩图片、音频或视频": "Compress images, audio or video",
+  缩放图片或视频: "Resize images or videos",
+  "将 Office 文档转为 HTML": "Convert Office documents to HTML",
+  "将 HTML 文件或 ZIP 包转为 PPTX":
+    "Convert HTML files or a ZIP archive to PPTX",
+  "将网页渲染为图片或 PDF": "Render web pages as images or PDF",
+  提取网页正文或选定内容: "Clip an article or a selection from a web page",
+  "params 必须是 JSON 对象": "params must be a JSON object",
+  "请提供一个公开的 HTTP 或 HTTPS 网页地址":
+    "Provide one public HTTP or HTTPS URL",
+  "合并需要 2 到 30 个同格式的 PDF 或 PPTX 文件":
+    "Provide 2 to 30 files, either all PDF or all PPTX",
+  "请提供 1 到 30 个 HTML 文件或一个 ZIP 包":
+    "Provide 1 to 30 HTML files or one ZIP archive",
+  此应用每次只接受一个文件: "This app accepts one file per job",
+  "jobs 必须包含 2 到 30 个任务": "jobs must contain 2 to 30 jobs",
+  请提供常规文件: "Provide a regular file",
+  "请将应用参数放入 --input 的 params 对象":
+    "Put app options in the params object in --input",
+  "SDK 缺少 tool.delete，请重新构建 DeckBase SDK 并安装依赖":
+    "The SDK is missing tool.delete. Rebuild the DeckBase SDK and reinstall dependencies.",
   "可用的 app-id：": "Available app IDs:",
   图片和视频文字识别: "Text recognition from images and videos",
   音频和视频语音转写: "Speech transcription from audio and videos",
   "使用 deckflow app capabilities <app-id> 查看支持的格式和参数。":
     "Run deckflow app capabilities <app-id> to see supported formats and parameters.",
   查看应用能力: "Show app capabilities",
-  用本地文件创建任务: "Start a job with a local file",
   "从 JSON 批量提交应用任务": "Submit app jobs from JSON",
   列出应用任务: "List app jobs",
   查看应用任务: "Inspect an app job",
@@ -480,8 +515,6 @@ export default {
   "--create-folders 仅用于递归上传":
     "--create-folders is only available for recursive uploads",
   没有可上传的常规文件: "No regular files to upload",
-  "--ttl-days 必须换算为至少 10800 个整秒":
-    "--ttl-days must represent at least 10800 whole seconds",
   无法确定工作空间地区的上传限制:
     "Cannot determine upload limits for the workspace region",
   区域分片配置无效: "Invalid regional multipart configuration",

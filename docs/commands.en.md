@@ -163,9 +163,32 @@ autoload -Uz compinit && compinit
 
 ## Apps
 
-Available app IDs: `ocr-media` (text recognition from images and videos) and `asr-media` (speech transcription from audio and videos). Run `deckflow app --help` to see this list; use `deckflow app capabilities ocr-media` or `deckflow app capabilities asr-media` to inspect supported formats and parameters.
+Run `deckflow app --help` for app descriptions. The offline command `deckflow app capabilities --json` lists `app_ids` alongside workspace conversion and rendering capabilities in `items`. Use `deckflow app capabilities <app-id> --json` to check server availability (`enabled`), formats, parameters, batch support and pricing.
 
-`app capabilities/create/batch/list/get/delivery/format-interest <app-id>` exposes all seven service operations. Create takes a local file. Batch takes `--input` JSON with a `jobs` array of `{ "file": "local-path", "params": {} }`. Get and delivery take a job ID. List accepts `--cursor`. Format-interest takes an extension such as `.xyz` and sends feedback only when explicitly invoked.
+| Type                       | App IDs                                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Documents                  | `convert-docs`, `render-docs`, `split-docs`, `merge-docs`, `compress-docs`, `extract-docs`, `pdf-ocr` |
+| Media                      | `convert-media`, `compress-media`, `resize-media`, `ocr-media`, `asr-media`                           |
+| Office and HTML            | `office-to-html`, `html-to-office`                                                                    |
+| Web rendering and clipping | `render-web`, `clip-web`                                                                              |
+
+`app create` takes one local file by default. Merge accepts 2 to 30 PDFs or 2 to 30 PPTX files in command-line order. `html-to-office` accepts 1 to 30 HTML files or a single ZIP archive. Both web apps take one public HTTP or HTTPS URL that the server loads. Pass a JSON object containing `params` via `--input FILE` or `--input -`. Submissions may incur charges. Replace `--yes` with `--dry-run` to preview.
+
+```sh
+deckflow app capabilities resize-media --json
+printf '%s\n' '{"params":{"width":800,"height":600}}' | deckflow app create resize-media photo.jpg --input - --yes
+deckflow app create merge-docs cover.pdf report.pdf --yes
+deckflow app create html-to-office slides.zip --yes
+deckflow app create clip-web https://example.org/article --yes
+deckflow app list merge-docs --json
+deckflow app get merge-docs JOB_ID
+deckflow app delivery merge-docs JOB_ID --yes
+deckflow app delete merge-docs JOB_ID --yes
+```
+
+Run `app batch <app-id> --input jobs.json --yes` for 2 to 30 independent jobs with `compress-docs`, `compress-media` or `ocr-media`. A document compression example is `{"jobs":[{"file":"a.pdf"},{"file":"b.docx","params":{"quality":"small"}}]}`.
+
+Use `--cursor` with `list`. Read the job IDs from `data.job_id` or `data.job_ids` to inspect jobs and retrieve results. Deleting a job removes its outputs and cancels it if queued. Jobs in progress cannot be deleted. The server does not support deletion for `ocr-media` or `asr-media`. Use `app format-interest <app-id> .xyz --yes` to request a format in the server's `observed` list.
 
 Task credentials are stored locally with private permissions. Use the same `DECKFLOW_JOB_TOKEN` when submitting and accessing a task from another machine, together with the original account. Create, batch and delivery accept `--idempotency-key`; repeat uncertain requests with the same key and unchanged inputs. Delivery returns expiring download URLs and remaining delivery count. Ordinary output and JSON never include task tokens.
 

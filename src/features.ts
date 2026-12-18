@@ -1,18 +1,8 @@
 import { t } from "./i18n.mjs";
 import { documentFile, shareCommand, shareDocument } from "./sharing.js";
 import { Command } from "commander";
-import { randomBytes, randomUUID, createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import lockfile from "proper-lockfile";
-import {
-  Context,
-  inputJson,
-  readJson,
-  saveJson,
-  usage,
-  registerSecret,
-} from "./core.js";
+import { apps, runTask, submitApp } from "./apps.js";
+import { Context, inputJson, usage } from "./core.js";
 import type { Method, Params } from "@deckflow/deckbase-sdk";
 
 type Options = Record<string, string | undefined>;
@@ -47,6 +37,17 @@ export function featureCommands(root: Command, register: Register) {
         options.push("idempotencyKey");
       if (action === "capabilities") command.option("--input-format <format>");
       if (action === "list") options.push("cursor");
+      if (action === "create")
+        command.addHelpText(
+          "after",
+          [
+            "",
+            "  deckflow app create merge-docs cover.pdf report.pdf --dry-run",
+            "  deckflow app create html-to-office slides.zip --dry-run",
+            "  deckflow app create render-web https://example.org --dry-run",
+            `  echo '{"params":{"width":800,"height":600}}' | deckflow app create resize-media photo.jpg --input - --dry-run`,
+          ].join("\n"),
+        );
     }
     for (const option of options) command.option(fields[option]);
     register(command, run);
@@ -175,24 +176,29 @@ export function featureCommands(root: Command, register: Register) {
       "after",
       () =>
         `\n${t("可用的 app-id：")}\n` +
-        `  ocr-media  ${t("图片和视频文字识别")}\n` +
-        `  asr-media  ${t("音频和视频语音转写")}\n\n` +
+        Object.entries(apps)
+          .map(([id, description]) => `  ${id.padEnd(16)} ${t(description)}`)
+          .join("\n") +
+        "\n\n" +
         `${t("使用 deckflow app capabilities <app-id> 查看支持的格式和参数。")}\n` +
         `  deckflow app capabilities ocr-media\n` +
         `  deckflow app capabilities asr-media\n`,
     );
   const actions = {
     "capabilities [app-id]": t("查看应用能力"),
-    "create <app-id> <file>": t("用本地文件创建任务"),
+    "create <app-id> <file-or-url...>": t("用本地文件或网页地址创建任务"),
     "batch <app-id>": t("从 JSON 批量提交应用任务"),
     "list <app-id>": t("列出应用任务"),
     "get <app-id> <job-id>": t("查看应用任务"),
+    "delete <app-id> <job-id>": t("删除应用任务及产物"),
     "delivery <app-id> <job-id>": t("领取应用任务结果"),
     "format-interest <app-id> <extension>": t("提交文件格式需求"),
   };
   for (const [syntax, description] of Object.entries(actions)) {
     const action = syntax.split(" ")[0];
-    add(app, syntax, description, async (ctx, [toolId, target], options) => {
+    add(app, syntax, description, async (ctx, args, options) => {
+      const [toolId, ...targets] = args.flat();
+      const [target] = targets;
       if (action === "capabilities" && !toolId)
         return {
           items: [
@@ -215,128 +221,45 @@ export function featureCommands(root: Command, register: Register) {
               !options.inputFormat ||
               item.input_formats.includes(options.inputFormat),
           ),
+          app_ids: Object.keys(apps),
           availability: "unknown",
           next_cursor: null,
         };
       if (options.inputFormat)
         throw usage("app capabilities --input-format <format>");
-      const input = await inputJson(
-        typeof options.input === "string" ? options.input : undefined,
-      );
-      const api = await ctx.client();
-      const method =
-        `tool.${({ get: "detail", "format-interest": "formatInterest" } as Record<string, string>)[action] || action}` as Method;
-      const params: Record<string, unknown> = { ...input, toolId };
-      if (["create", "batch", "list"].includes(action))
-        params.spaceId = await ctx.space();
-      if (["get", "delivery"].includes(action)) params.jobId = target;
-      if (
-        ["get", "delivery", "create", "format-interest"].includes(action) &&
-        !target
-      )
-        throw usage(t("缺少目标参数"));
-      if (action === "list" && options.cursor) params.cursor = options.cursor;
-      if (action === "format-interest")
-        Object.assign(params, {
+      if (action === "create" || action === "batch")
+        return submitApp(ctx, action, toolId, targets, options);
+      if (action === "capabilities")
+        return (await ctx.client())("tool.capabilities", { toolId });
+      if (action === "list")
+        return (await ctx.client())("tool.list", {
+          toolId,
+          spaceId: await ctx.space(),
+          cursor: options.cursor,
+        });
+      if (!target?.trim()) throw usage(t("缺少目标参数"));
+      if (action === "format-interest") {
+        const params = {
+          toolId,
           event: "unsupported_format_selected",
           extension: target,
-        });
-      const write = ["create", "batch", "delivery", "format-interest"].includes(
-        action,
-      );
-      if (write) {
-        const preview = await ctx.confirm(
-          method,
-          { toolId, target },
-          action === "create" || action === "batch",
+        } as const;
+        return (
+          (await ctx.confirm("tool.formatInterest", params)) ??
+          (await ctx.client())("tool.formatInterest", params)
         );
-        if (preview) return preview;
       }
-      if (!["create", "batch", "get", "delivery"].includes(action))
-        return api(method, params as Params<typeof method>);
-      const scope = createHash("sha256")
-        .update(
-          JSON.stringify([await ctx.apiUrl(), await ctx.taskCredentialScope()]),
-        )
-        .digest("hex");
-      const path = join(ctx.stateDir, "tool-jobs", scope + ".json");
-      const { mkdir } = await import("node:fs/promises");
-      await mkdir(join(ctx.stateDir, "tool-jobs"), {
-        recursive: true,
-        mode: 0o700,
-      });
-      const release = await lockfile.lock(path, {
-        realpath: false,
-        retries: 10,
-      });
-      try {
-        const state =
-          (await readJson<Record<string, { token: string; key: string }>>(
-            path,
-          )) || {};
-        const key = options.idempotencyKey || randomUUID();
-        const entry =
-          state[["create", "batch"].includes(action) ? key : target];
-        const token =
-          process.env.DECKFLOW_JOB_TOKEN ||
-          entry?.token ||
-          (action === "create" || action === "batch"
-            ? randomBytes(32).toString("base64url")
-            : "");
-        if (!token) throw usage(t("请使用原任务令牌设置 DECKFLOW_JOB_TOKEN"));
-        registerSecret(token);
-        const headers = { "Job-Access-Token": token, "Idempotency-Key": key };
-        let files: { file: Blob; filename: string }[] | undefined;
-        if (action === "create" || action === "batch") {
-          state[key] = { token, key };
-          await saveJson(path, state);
-          const jobs =
-            action === "batch"
-              ? (input.jobs as { file: string; params?: unknown }[])
-              : [{ file: target, params: input.params }];
-          if (!Array.isArray(jobs) || !jobs.length)
-            throw usage(t("jobs 必须包含本地文件路径"));
-          files = await Promise.all(
-            jobs.map(async (job) => ({
-              file: new Blob([await readFile(ctx.path(job.file!))]),
-              filename: job.file!.split("/").at(-1)!,
-            })),
-          );
-          const payload = (job: { params?: unknown }) => ({
-            input_mode: "upload_files",
-            inputs: { source: [0] },
-            params: job.params || {},
-          });
-          if (action === "batch")
-            params.jobs = jobs.map((job) => ({
-              payload: payload(job),
-              file_count: 1,
-            }));
-          else Object.assign(params, payload(jobs[0]));
-        }
-        const result = await api(
-          method,
-          params as Params<typeof method>,
-          undefined,
-          headers,
-          files,
-        ).catch((error: unknown) => {
-          if (error instanceof Error)
-            Object.assign(error, { operation: { idempotency_key: key } });
-          throw error;
-        });
-        if (action === "create" || action === "batch") {
-          const data = (
-            result as { data: { job_id?: string; job_ids?: string[] } }
-          ).data;
-          for (const id of data.job_ids || [data.job_id!])
-            state[id] = { token, key };
-          await saveJson(path, state);
-        }
-        return result;
-      } finally {
-        await release();
-      }
+      const method =
+        action === "get"
+          ? "tool.detail"
+          : action === "delete"
+            ? "tool.delete"
+            : "tool.delivery";
+      return runTask(
+        ctx,
+        { method, params: { toolId, jobId: target } },
+        options.idempotencyKey,
+      );
     });
   }
 }

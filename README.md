@@ -34,8 +34,7 @@ Precedence: `--lang` → `DECKFLOW_LANG` → saved `lang` → system language. `
 deckflow config set apiUrl https://deckbase.example.com/api
 deckflow config set webUrl https://deckbase.example.com
 deckflow auth login
-deckflow ws ls
-deckflow ws use WORKSPACE_ID
+deckflow config get space
 deckflow mkdir /Reports
 deckflow put ./report.pdf /Reports/report.pdf
 deckflow ls /Reports --json
@@ -43,7 +42,7 @@ deckflow get id:FILE_ID ./downloaded-report.pdf
 deckflow open id:FILE_ID
 ```
 
-Replace IDs with actual values. `ws use` persists the default workspace. Override it temporarily with `--ws OTHER_WORKSPACE_ID`. Workspace precedence is `--ws` → `DECKFLOW_WORKSPACE` → saved default; missing all three produces `WORKSPACE_REQUIRED`.
+Replace `FILE_ID` with the actual ID. Login saves the workspace selected on the authorization page as the default `space`. If none is set, run `deckflow ws ls` and `deckflow ws use WORKSPACE_ID`. Override it temporarily with `--ws OTHER_WORKSPACE_ID`. Workspace precedence is `--ws` → `DECKFLOW_WORKSPACE` → saved default; missing all three produces `WORKSPACE_REQUIRED`.
 
 - Diagnostics: `doctor --json` reports configuration, credential source, read API access and selected workspace checks without changing local state.
 - Objects: `ls/info/mkdir/new/put/get/cp/mv/trash`. `cat` reads existing UTF-8 text; `view` reads existing previews. All three read commands (`get/cat/view`) accept `--revision <id>` for historical content.
@@ -56,6 +55,8 @@ Unavailable backend capabilities return `NOT_IMPLEMENTED` or `UNSUPPORTED_OPERAT
 Use `app` for app jobs, `page` for share pages and `album` for workspace albums. See the [command reference](docs/commands.en.md) for draft creation and unsubscribe limits, and instructions for Bash and Zsh completion.
 
 ```sh
+deckflow app capabilities merge-docs
+deckflow app create merge-docs cover.pdf report.pdf --yes
 deckflow share /Reports/report.pdf --ttl 3h
 deckflow page create "AI Research"
 deckflow album ls
@@ -72,7 +73,7 @@ Browser login defaults to a dedicated workspace read/write CLI token, valid for 
 
 ## Development
 
-Place DeckBase at `../deckbase`. Development uses Node.js 24, TypeScript 7.0.2 and pnpm 11.21.0. The DeckBase SDK version must include browser callback APIs. Deploy the DeckBase API and WebUI before publishing the CLI.
+Place DeckBase at `../deckbase`. Development uses Node.js 24, TypeScript 7.0.2 and pnpm 11.21.0. Use the DeckBase SDK with browser callback APIs, `user.self.preferredSpaceId` and `tool.delete` (tested with 0.5.1). Deploy the DeckBase API and WebUI before publishing the CLI.
 
 ```sh
 pnpm --dir ../deckbase install --frozen-lockfile

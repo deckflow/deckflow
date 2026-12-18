@@ -4,17 +4,20 @@
 
 语言偏好同样保存在用户配置中，登录和退出不会清除。无需登录即可使用 `config set lang en|zh|auto`；`--lang` 和 `DECKFLOW_LANG` 可临时覆盖。本地授权回调页跟随 CLI，授权网站使用独立网页语言设置。
 
-沿用 `~/.deckflow/credentials`，权限 0600；凭据绑定 API 地址，保留现有用户默认空间。API Key 不会出现在正常诊断中。
+沿用 `~/.deckflow/credentials`，权限 0600；凭据绑定 API 地址。API Key 不会出现在正常诊断中。
 
 ```sh
 deckflow config set apiUrl https://deckbase.example.com/api
 deckflow config set webUrl https://deckbase.example.com
 deckflow auth login
+deckflow config get space
 deckflow ws ls
 deckflow ws use WORKSPACE_ID
 ```
 
-`--ws` 是可选参数。先运行 `deckflow ws use WORKSPACE_ID` 保存默认值，后续可直接运行 `deckflow ls /`、`deckflow put ./file.txt /file.txt` 等命令。只有需要临时切换空间时才传 `--ws`；显式参数不会修改已保存的默认值。没有参数、环境值或默认配置时才返回 `WORKSPACE_REQUIRED`。
+浏览器登录或导入凭据时，CLI 会读取该凭据的 `preferredSpaceId`。非空值会更新用户默认工作空间 `space`，未设置时保留原值。使用 `deckflow config get space` 查看保存的值。
+
+`--ws` 是可选参数。也可运行 `deckflow ws use WORKSPACE_ID` 保存默认值，后续可直接运行 `deckflow ls /`、`deckflow put ./file.txt /file.txt` 等命令。只有需要临时切换空间时才传 `--ws`；显式参数不会修改已保存的默认值。没有参数、环境值或默认配置时才返回 `WORKSPACE_REQUIRED`。
 
 优先级：`--ws` → `DECKFLOW_WORKSPACE` → 用户默认空间。旧 `--space`、`DECKFLOW_SPACE`、`.deckflow.json` 和 `space use --local` 已移除。显示名称不作为 slug；当前接口以稳定空间 ID 使用。
 

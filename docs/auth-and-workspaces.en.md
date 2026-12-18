@@ -2,17 +2,20 @@
 
 [中文](auth-and-workspaces.md) | **English**
 
-Credentials remain at `~/.deckflow/credentials`, mode 0600, bound to the API endpoint. Existing default workspaces are preserved. API keys do not appear in normal diagnostics. The same user configuration stores `lang`; login/logout retain it.
+Credentials remain at `~/.deckflow/credentials`, mode 0600, bound to the API endpoint. API keys do not appear in normal diagnostics. The same user configuration stores `lang`; login/logout retain it.
 
 ```sh
 deckflow config set apiUrl https://deckbase.example.com/api
 deckflow config set webUrl https://deckbase.example.com
 deckflow auth login
+deckflow config get space
 deckflow ws ls
 deckflow ws use WORKSPACE_ID
 ```
 
-`--ws` is optional after saving a default with `ws use`. A temporary override does not modify saved settings. Missing every source produces `WORKSPACE_REQUIRED`. Precedence: `--ws` → `DECKFLOW_WORKSPACE` → user default. Legacy `--space`, `DECKFLOW_SPACE`, `.deckflow.json` and `space use --local` are removed. Display names are not slugs; APIs use stable workspace IDs.
+Browser login and credential imports read the credential’s `preferredSpaceId`. A nonempty value updates the user default workspace (`space`). Otherwise the existing setting stays in place. Run `deckflow config get space` to see the saved value.
+
+`--ws` is optional once a default exists. You can change the default with `ws use`. A temporary override does not modify saved settings. Missing every source produces `WORKSPACE_REQUIRED`. Precedence: `--ws` → `DECKFLOW_WORKSPACE` → user default. Legacy `--space`, `DECKFLOW_SPACE`, `.deckflow.json` and `space use --local` are removed. Display names are not slugs; APIs use stable workspace IDs.
 
 ## Browser login, accounts and migration
 

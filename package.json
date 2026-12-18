@@ -1,6 +1,6 @@
 {
   "name": "deckflow",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "DeckFlow command line client for DeckBase",
   "license": "MIT",

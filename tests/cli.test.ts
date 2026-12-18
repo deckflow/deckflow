@@ -432,6 +432,24 @@ describe("v0.3 contract", () => {
 });
 
 describe("transfer regressions", () => {
+  it("does not resume an expiring library upload as a permanent file", async () => {
+    const id = "c18567e3-b37a-4a22-bf73-03d6f2953aac";
+    const dir = join(temp, "deckflow", "operations");
+    await mkdir(dir, { recursive: true });
+    await writeFile(
+      join(dir, id + ".json"),
+      JSON.stringify({
+        kind: "upload",
+        endpoint: base + "/api",
+        spaceId: "ws",
+        ttlSeconds: 86400,
+      }),
+    );
+    const run = await cli(["put", "a.pdf", "/a.pdf", "--resume", id, "--json"]);
+    expect(result(run, 2).message).toContain("已移除有效期");
+    expect(requests).toEqual([]);
+  });
+
   it("streams empty and Unicode files through signed storage and commits idempotently", async () => {
     await writeFile(join(temp, "空 文件.pdf"), "");
     let committed = false;
@@ -3273,7 +3291,7 @@ it("issue 5: get uses the metered download grant and keeps integrity and quota e
 
 describe("browser callback authorization", () => {
   for (const mode of [undefined, "token"])
-    it(`saves ${mode ?? "default API key"} only after the local callback`, async () => {
+    it(`saves the CLI token and handles a ${mode ? "null" : "selected"} workspace after the local callback`, async () => {
       const credentials = join(temp, ".deckflow", "credentials");
       await mkdir(join(temp, ".deckflow"), { recursive: true });
       await writeFile(
@@ -3288,6 +3306,14 @@ describe("browser callback authorization", () => {
       let callbackUrl = "";
       let callbackTask: Promise<void> | undefined;
       handler = (req, res, path, body) => {
+        if (path === "/api/user?_full=no") {
+          expect(req.headers.authorization).toBe("Bearer cli_new-secret");
+          expect(exchanges).toBe(1);
+          return json(res, {
+            id: "user1",
+            preferredSpaceId: mode ? null : "selected_space",
+          });
+        }
         expect(req.headers.authorization).toBeUndefined();
         const data = JSON.parse(body.toString());
         if (path === "/api/cli/authorizations") {
@@ -3352,8 +3378,11 @@ describe("browser callback authorization", () => {
       expect(JSON.parse(await readFile(credentials, "utf8"))).toMatchObject({
         token: "cli_new-secret",
         tokenApiRoot: base + "/api",
-        spaceId: "saved-space",
+        spaceId: mode ? "saved-space" : "selected_space",
       });
+      expect(
+        result(await cli(["config", "get", "space", "--json"])).value,
+      ).toBe(mode ? "saved-space" : "selected_space");
       expect((await stat(credentials)).mode & 0o777).toBe(0o600);
       await expect(fetch(callbackUrl)).rejects.toThrow();
     });
@@ -3488,6 +3517,30 @@ describe("browser callback authorization", () => {
     await callbackTask;
     expect(result(run).authenticated).toBe(true);
     expect(exchanges).toBe(2);
+  });
+
+  it("imports a key's default workspace and preserves it for older credentials", async () => {
+    handler = (req, res, path) => {
+      expect(path).toBe("/api/user?_full=no");
+      const selected = req.headers.authorization === "Bearer dbk_first";
+      return json(
+        res,
+        selected ? { id: "a", preferredSpaceId: "from_key" } : { id: "b" },
+      );
+    };
+    const env = { DECKFLOW_TOKEN: "", DECKFLOW_WORKSPACE: "" };
+    for (const token of ["dbk_first", "dbk_legacy"]) {
+      const run = await cli(
+        ["auth", "login", "--with-token", "--json"],
+        env,
+        temp,
+        token,
+      );
+      result(run);
+      expect(JSON.parse(run.stdout).meta.workspace_id).toBe("from_key");
+      expect(run.stdout + run.stderr).not.toContain(token);
+    }
+    expect(requests).toHaveLength(2);
   });
 
   it("validates mode options before creating an authorization", async () => {
@@ -4616,7 +4669,7 @@ it("keeps the app SDK contract for capabilities, batch, list, delivery and forma
     if (url === prefix + "/jobs/batch") {
       expect(req.headers["job-access-token"]).toBe(token);
       expect(body.toString()).toContain("sample-upload");
-      return json(res, { data: { job_ids: ["j1"] } });
+      return json(res, { data: { job_ids: ["j1", "j2"] } });
     }
     if (url === prefix + "/jobs/j1/delivery") {
       expect(req.headers["job-access-token"]).toBe(token);
@@ -4649,7 +4702,7 @@ it("keeps the app SDK contract for capabilities, batch, list, delivery and forma
       ["app", ...args, "--yes", "--json"],
       args[0] === "batch" ? { DECKFLOW_JOB_TOKEN: token } : {},
       temp,
-      '{"jobs":[{"file":"a.png"}]}',
+      '{"jobs":[{"file":"a.png"},{"file":"a.png"}]}',
     );
     result(run);
     expect(run.stdout + run.stderr).not.toContain(token);
@@ -5153,4 +5206,227 @@ it("preserves the converter failure for the textutil case and submits the same t
     { target: "pdf", options: {} },
     { target: "pdf", options: {} },
   ]);
+});
+
+describe("DeckBase app jobs", () => {
+  const uploads = [
+    ["convert-docs", ["report.docx"], { target: "pdf" }],
+    ["render-docs", ["slides.pptx"], { pages: "1-2" }],
+    ["split-docs", ["a.pdf"], { mode: "per-page" }],
+    ["merge-docs", ["z.pdf", "a.pdf"], { bookmarks: false }],
+    ["compress-docs", ["a.pdf"], { quality: "small" }],
+    ["extract-docs", ["a.xlsx"], { target: "tables" }],
+    ["pdf-ocr", ["scan.pdf"], { language: "zh-hans" }],
+    ["convert-media", ["a.png"], { target: "webp" }],
+    ["compress-media", ["a.mp4"], { quality: "detail" }],
+    ["resize-media", ["a.jpg"], { width: 800, height: 600 }],
+    ["office-to-html", ["a.pptx"], { packaging: "zip" }],
+    ["html-to-office", ["2.html", "1.htm"], { office_format: "pptx" }],
+    ["html-to-office", ["site.ZIP"], {}],
+  ] as const;
+
+  it("lists the full catalog offline alongside the workspace conversion capabilities", async () => {
+    const caps = result(
+      await cli(["app", "capabilities", "--json"], { DECKFLOW_TOKEN: "" }),
+    );
+    const ids = new Set([
+      ...uploads.map(([id]) => id),
+      "clip-web",
+      "render-web",
+      "ocr-media",
+      "asr-media",
+    ]);
+    expect(caps.app_ids.sort()).toEqual([...ids].sort());
+    expect(requests).toEqual([]);
+  });
+
+  it("reports missing files before submitting or saving a task token", async () => {
+    const run = await cli([
+      "app",
+      "create",
+      "convert-docs",
+      "missing.docx",
+      "--yes",
+      "--json",
+    ]);
+    expect(result(run, 2).code).toBe("ENOENT");
+    expect(requests).toEqual([]);
+    expect(await readdir(join(temp, "deckflow", "tool-jobs"))).toEqual([]);
+  });
+
+  it("rejects misplaced options instead of submitting a job with defaults", async () => {
+    const run = await cli(
+      [
+        "app",
+        "create",
+        "render-web",
+        "https://example.org",
+        "--input",
+        "-",
+        "--yes",
+        "--json",
+      ],
+      {},
+      temp,
+      '{"format":"pdf"}',
+    );
+    expect(result(run, 2).code).toBe("INVALID_ARGUMENT");
+    expect(requests).toEqual([]);
+  });
+
+  it.each(uploads)(
+    "creates %s from ordered local files",
+    async (id, files, params) => {
+      for (const file of files)
+        await writeFile(join(temp, file), "bytes-" + file);
+      handler = async (req, res, path, body) => {
+        expect(path).toBe("/api/tools/" + id + "/jobs");
+        expect(req.method).toBe("POST");
+        const form = await new Response(new Uint8Array(body), {
+          headers: { "content-type": req.headers["content-type"]! },
+        }).formData();
+        const zip = files[0] === "site.ZIP";
+        expect(JSON.parse(String(form.get("payload")))).toEqual({
+          spaceId: "chosen",
+          input_mode: zip ? "upload_zip" : "upload_files",
+          inputs: zip
+            ? { package: 0 }
+            : { source: files.map((_, index) => index) },
+          params,
+        });
+        expect(
+          await Promise.all(
+            form
+              .getAll("files")
+              .map(async (file) =>
+                typeof file === "string"
+                  ? file
+                  : [file.name, await file.text()],
+              ),
+          ),
+        ).toEqual(files.map((file) => [file, "bytes-" + file]));
+        return json(res, { data: { job_id: "new", status: "queued" } }, 202);
+      };
+      const run = await cli(
+        [
+          "app",
+          "create",
+          id,
+          ...files,
+          "--input",
+          "-",
+          "--ws",
+          "chosen",
+          "--yes",
+          "--json",
+        ],
+        {},
+        temp,
+        JSON.stringify({ params }),
+      );
+      expect(result(run).data.job_id).toBe("new");
+      expect(requests).toHaveLength(1);
+    },
+  );
+
+  it.each(["clip-web", "render-web"])(
+    "submits %s as JSON and reuses the task token for deletion",
+    async (id) => {
+      const url = "https://example.org/page?lang=en#section";
+      const params =
+        id === "clip-web"
+          ? { scope: "selection", selector: "main" }
+          : { capture: "full" };
+      let token: string | undefined;
+      handler = (req, res, path, body) => {
+        if (req.method === "POST") {
+          expect(path).toBe("/api/tools/" + id + "/jobs");
+          expect(req.headers["content-type"]).toBe("application/json");
+          expect(JSON.parse(body.toString())).toEqual({
+            spaceId: "ws",
+            input_mode: "url",
+            inputs: { url },
+            params,
+          });
+          token = String(req.headers["job-access-token"]);
+          expect(token).toMatch(/^[\w-]{43}$/);
+          return json(res, { data: { job_id: "j3", status: "queued" } }, 202);
+        }
+        expect(req.method).toBe("DELETE");
+        expect(path).toBe("/api/tools/" + id + "/jobs/j3");
+        expect(req.headers["job-access-token"]).toBe(token);
+        res.writeHead(204).end();
+      };
+      result(
+        await cli(
+          ["app", "create", id, url, "--input", "-", "--yes", "--json"],
+          {},
+          temp,
+          JSON.stringify({ params }),
+        ),
+      );
+      const args = ["app", "delete", id, "j3", "--json"];
+      expect(result(await cli([...args, "--dry-run"]))).toMatchObject({
+        operation: "tool.delete",
+        dryRun: true,
+      });
+      expect(result(await cli([...args, "--no-input"]), 2).code).toBe(
+        "INVALID_ARGUMENT",
+      );
+      expect(requests).toHaveLength(1);
+      const run = await cli([...args, "--yes"]);
+      expect(result(run)).toBeNull();
+      expect(run.stdout + run.stderr).not.toContain(token);
+      expect(requests).toHaveLength(2);
+    },
+  );
+
+  it("submits independent compression jobs with per-file parameters", async () => {
+    const jobs = [
+      { file: "a.pdf", params: { quality: "small" } },
+      { file: "b.docx", params: { quality: "detail" } },
+    ];
+    for (const { file } of jobs) await writeFile(join(temp, file), file);
+    handler = async (req, res, path, body) => {
+      expect(path).toBe("/api/tools/compress-docs/jobs/batch");
+      const form = await new Response(new Uint8Array(body), {
+        headers: { "content-type": req.headers["content-type"]! },
+      }).formData();
+      expect(form.getAll("files")).toHaveLength(2);
+      expect(JSON.parse(String(form.get("payload")))).toEqual({
+        spaceId: "ws",
+        jobs: jobs.map(({ params }) => ({
+          file_count: 1,
+          payload: {
+            input_mode: "upload_files",
+            inputs: { source: [0] },
+            params,
+          },
+        })),
+      });
+      return json(res, { data: { job_ids: ["one", "two"] } }, 202);
+    };
+    result(
+      await cli(
+        ["app", "batch", "compress-docs", "--input", "-", "--yes", "--json"],
+        {},
+        temp,
+        JSON.stringify({ jobs }),
+      ),
+    );
+  });
+
+  it.each([
+    ["merge-docs", "only.pdf"],
+    ["merge-docs", "a.pdf", "b.pptx"],
+    ["html-to-office", "a.html", "b.zip"],
+    ["clip-web", "local.html"],
+    ["render-web", "https://user:pass@example.org/"],
+    ["resize-media", "a.jpg", "b.jpg"],
+  ])("rejects invalid %s inputs before upload", async (...args) => {
+    expect(
+      result(await cli(["app", "create", ...args, "--yes", "--json"]), 2).code,
+    ).toBe("INVALID_ARGUMENT");
+    expect(requests).toEqual([]);
+  });
 });

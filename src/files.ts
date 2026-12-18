@@ -281,7 +281,6 @@ async function transfer(
     sha256,
     fileId,
     folderId,
-    ttlSeconds,
     spaceId,
     expectedCurrentRevisionId,
   } = state;
@@ -420,7 +419,6 @@ async function transfer(
       spaceId,
       folderId,
       name,
-      ttlSeconds,
       source: { type: "upload", uploadId: session.id },
       idempotencyKey: id + ":commit",
     }),
@@ -463,7 +461,6 @@ export type UploadOptions = {
   idempotencyKey?: string;
   recursive?: boolean;
   createFolders?: boolean;
-  ttlDays?: string;
   resume?: string;
   expectedCurrentRevisionId?: string | null;
 };
@@ -519,16 +516,11 @@ export async function upload(
   const spaceId = await ctx.space();
   const api = await ctx.client();
   if (opts.resume) {
-    if (
-      local ||
-      fileId ||
-      opts.folder ||
-      opts.recursive ||
-      opts.createFolders ||
-      opts.ttlDays
-    )
+    if (local || fileId || opts.folder || opts.recursive || opts.createFolders)
       throw usage(t("--resume 不能与其他上传参数合用"));
     const state = await loadOperation(ctx, opts.resume, "upload");
+    if (state.ttlSeconds !== undefined)
+      throw usage(t("文档库已移除有效期，请重新上传文件"));
     if (ctx.opts.dryRun) {
       const current = await fingerprint(state.path);
       if (current.bytes !== state.bytes || current.sha256 !== state.sha256)
@@ -563,15 +555,6 @@ export async function upload(
     throw usage(t("不支持上传隐藏文件"));
   const paths = directory ? await manifest(root) : [root];
   if (!paths.length) throw usage(t("没有可上传的常规文件"));
-  const ttlSeconds =
-    opts.ttlDays !== undefined ? Number(opts.ttlDays) * 86400 : undefined;
-  if (
-    ttlSeconds !== undefined &&
-    (!/^\d+(?:\.\d+)?$/.test(opts.ttlDays!) ||
-      !Number.isSafeInteger(ttlSeconds) ||
-      ttlSeconds < 10800)
-  )
-    throw usage(t("--ttl-days 必须换算为至少 10800 个整秒"));
   const planFolders =
     directory && opts.createFolders && opts.folder?.startsWith("/");
   const folderId =
@@ -680,7 +663,6 @@ export async function upload(
         ...content,
         folderId: folders.get(sub),
         fileId,
-        ttlSeconds,
         expectedCurrentRevisionId,
         maxParts,
       };

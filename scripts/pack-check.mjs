@@ -199,6 +199,10 @@ try {
     const completion = await readFile(join(installed, "dist", name), "utf8");
     assert.match(completion, /"share"\) choices="[^"]*--ttl[^"]*--off/);
     assert.match(completion, /"app"\) choices="[^"]*convert[^"]*render/);
+    assert.match(
+      completion,
+      /"app create".*"app delete".*merge-docs.*clip-web/,
+    );
     assert.match(completion, /"view"\) choices="[^"]*--output/);
     assert.match(completion, /"page item"\) choices="[^"]*reorder/);
     assert.doesNotMatch(completion, /"(temp-link|tool|share list)"\)/);

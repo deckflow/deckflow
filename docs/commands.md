@@ -162,9 +162,32 @@ autoload -Uz compinit && compinit
 
 ## 应用
 
-可用的 `app-id`：`ocr-media`（图片和视频文字识别）、`asr-media`（音频和视频语音转写）。运行 `deckflow app --help` 可查看此列表；使用 `deckflow app capabilities ocr-media` 或 `deckflow app capabilities asr-media` 查看支持的格式和参数。
+`deckflow app --help` 列出应用及用途。`deckflow app capabilities --json` 可离线读取 `app_ids`，原有的工作空间转换和渲染能力仍在 `items` 中。用 `deckflow app capabilities <app-id> --json` 查询当前服务端的 `enabled`、输入格式、参数、批量支持和价格。
 
-`app capabilities/create/batch/list/get/delivery/format-interest <app-id>` 提供七个主服务工具入口。create 接收一个本地文件；batch 通过 `--input` 接收 JSON，jobs 数组每项为 `{ "file": "本地路径", "params": {} }`。get、delivery 接收任务 ID，list 支持服务端 `--cursor`。format-interest 接收 `.xyz` 这样的扩展名，仅在显式调用时反馈格式需求。
+| 类型                | app-id                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| 文档处理            | `convert-docs`、`render-docs`、`split-docs`、`merge-docs`、`compress-docs`、`extract-docs`、`pdf-ocr` |
+| 媒体处理            | `convert-media`、`compress-media`、`resize-media`、`ocr-media`、`asr-media`                           |
+| Office 与 HTML 互转 | `office-to-html`、`html-to-office`                                                                    |
+| 网页渲染和剪藏      | `render-web`、`clip-web`                                                                              |
+
+`app create` 默认接收一个本地文件。合并按命令行顺序接收 2 到 30 个同格式的 PDF 或 PPTX。`html-to-office` 接收 1 到 30 个 HTML 文件或单个 ZIP 包。两个网页应用接收一个公开的 HTTP 或 HTTPS 地址，由服务端访问。通过 `--input 文件名` 或 `--input -` 传入包含 `params` 的 JSON 对象。提交任务可能扣费，可将 `--yes` 换成 `--dry-run` 预览。
+
+```sh
+deckflow app capabilities resize-media --json
+printf '%s\n' '{"params":{"width":800,"height":600}}' | deckflow app create resize-media photo.jpg --input - --yes
+deckflow app create merge-docs cover.pdf report.pdf --yes
+deckflow app create html-to-office slides.zip --yes
+deckflow app create clip-web https://example.org/article --yes
+deckflow app list merge-docs --json
+deckflow app get merge-docs JOB_ID
+deckflow app delivery merge-docs JOB_ID --yes
+deckflow app delete merge-docs JOB_ID --yes
+```
+
+`app batch <app-id> --input jobs.json --yes` 提交 2 到 30 个独立任务，适用于 `compress-docs`、`compress-media` 和 `ocr-media`。例如文档压缩可传入 `{"jobs":[{"file":"a.pdf"},{"file":"b.docx","params":{"quality":"small"}}]}`。
+
+`list` 支持 `--cursor`。使用创建结果中的 `data.job_id` 或 `data.job_ids` 查询和领取任务。删除会清理任务及产物，排队中的任务会取消，处理中的任务暂时不能删除。`ocr-media` 和 `asr-media` 不支持删除。`app format-interest <app-id> .xyz --yes` 可反馈服务端列入 `observed` 的格式需求。
 
 任务令牌保存在本机私有文件中。跨机器使用时，提交和后续访问均提供同一个 `DECKFLOW_JOB_TOKEN`，并使用原账号。创建、批量创建和领取均支持 `--idempotency-key`；响应不明时使用同一键和原参数重试。delivery 返回有期限的下载地址和剩余领取次数。任务令牌不会进入普通结果、JSON 或错误日志。
 

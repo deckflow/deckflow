@@ -34,8 +34,7 @@ deckflow --lang en --help
 deckflow config set apiUrl https://deckbase.example.com/api
 deckflow config set webUrl https://deckbase.example.com
 deckflow auth login
-deckflow ws ls
-deckflow ws use WORKSPACE_ID
+deckflow config get space
 deckflow mkdir /Reports
 deckflow put ./report.pdf /Reports/report.pdf
 deckflow ls /Reports --json
@@ -43,7 +42,7 @@ deckflow get id:FILE_ID ./downloaded-report.pdf
 deckflow open id:FILE_ID
 ```
 
-将 `WORKSPACE_ID`、`FILE_ID` 替换为实际 ID。`ws use` 会保存默认工作空间，后续命令可省略 `--ws`。需要临时切换时使用：
+授权页选定的工作空间会保存为默认 `space`。如果没有默认值，运行 `deckflow ws ls` 和 `deckflow ws use WORKSPACE_ID` 手动设置。将 `FILE_ID` 替换为实际 ID。需要临时切换时使用：
 
 ```sh
 deckflow ls / --ws OTHER_WORKSPACE_ID --json
@@ -64,6 +63,8 @@ deckflow ls / --ws OTHER_WORKSPACE_ID --json
 使用 `app` 管理应用任务，`page` 管理分享页，`album` 管理工作区专辑。专辑草稿创建与退订限制、Bash 和 Zsh 补全安装见[命令参考](docs/commands.md)。
 
 ```sh
+deckflow app capabilities merge-docs
+deckflow app create merge-docs cover.pdf report.pdf --yes
 deckflow share /Reports/report.pdf --ttl 3h
 deckflow page create "AI Research"
 deckflow album ls
@@ -80,7 +81,7 @@ deckflow album ls
 
 ## 本地开发
 
-将 DeckBase 放在相邻的 `../deckbase`。构建和测试使用 Node.js 24、TypeScript 7.0.2 和 pnpm 11.21.0。所选 DeckBase SDK 版本须包含浏览器回调接口。先发布 DeckBase 的 API 与 WebUI，再发布 CLI。
+将 DeckBase 放在相邻的 `../deckbase`。构建和测试使用 Node.js 24、TypeScript 7.0.2 和 pnpm 11.21.0。DeckBase SDK 须包含浏览器回调接口、`user.self` 返回的 `preferredSpaceId` 和 `tool.delete`，已使用 0.5.1 验证。先发布 DeckBase 的 API 与 WebUI，再发布 CLI。
 
 ```sh
 pnpm --dir ../deckbase install --frozen-lockfile

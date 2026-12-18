@@ -244,12 +244,32 @@ export async function browserLogin(
             t("服务端返回了无效的授权凭据"),
             3,
           );
+        let preferredSpaceId: string | null | undefined;
         try {
-          await ctx.saveToken(apiUrl, result.credential, {
-            id: result.userId,
-            expiredAt: result.expiredAt,
-            kind: result.mode,
-          });
+          const api = await ctx.client(result.credential, apiUrl);
+          const user = await api(
+            "user.self",
+            { _full: "no" },
+            controller.signal,
+          );
+          if (user.id === result.userId)
+            preferredSpaceId = user.preferredSpaceId;
+        } catch {
+          if (!controller.signal.aborted)
+            process.stderr.write(t("未能读取首选工作空间，保留本地配置。\n"));
+        }
+        try {
+          controller.signal.throwIfAborted();
+          await ctx.saveToken(
+            apiUrl,
+            result.credential,
+            {
+              id: result.userId,
+              expiredAt: result.expiredAt,
+              kind: result.mode,
+            },
+            preferredSpaceId,
+          );
         } catch {
           if (result.mode === "token")
             await ctx
