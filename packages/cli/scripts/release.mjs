@@ -9,9 +9,12 @@ import { parseArgs } from "node:util";
 const { values } = parseArgs({
   options: {
     github: { type: "boolean" },
+    npm: { type: "boolean" },
     "dry-run": { type: "boolean" },
   },
 });
+if (values.github && values.npm)
+  throw Error(t("--github 和 --npm 不能同时使用"));
 const cwd = fileURLToPath(new URL("../", import.meta.url));
 const { name, version } = JSON.parse(
   readFileSync(join(cwd, "package.json"), "utf8"),

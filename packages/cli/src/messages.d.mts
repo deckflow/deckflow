@@ -415,6 +415,7 @@ declare const messages: {
   转换并创建独立文件: string;
   "转换任务没有唯一 PDF 产物": string;
   预期生成一个发布安装包: string;
+  "--github 和 --npm 不能同时使用": string;
   "预期一个与 package.json 版本一致的安装包": string;
   "发布 tag 必须与 package.json 版本一致": string;
   "需要 --install 或 --publish": string;
