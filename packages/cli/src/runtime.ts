@@ -1197,7 +1197,7 @@ export function commands(root: Command, register: Register) {
           throw usage(t("永久删除必须指定 --yes"));
         const spaceId = await ctx.space(),
           api = await ctx.client();
-        const entries: import("@deckflow/deckbase-sdk").Result<"trash.list">["items"] =
+        const entries: import("@deckflow/sdk").Result<"trash.list">["items"] =
           [];
         let cursor: string | undefined;
         do {

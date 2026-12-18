@@ -447,6 +447,7 @@ export class Context {
     url: string,
     token: string,
     metadata?: Omit<LocalAccount, "token">,
+    preferredSpaceId?: string | null,
   ) {
     const account: LocalAccount = {
       ...metadata,
@@ -486,6 +487,8 @@ export class Context {
       data.activeAccounts[url] = account.id;
       data.tokenApiRoot = url;
       data.token = token;
+      if (typeof preferredSpaceId === "string" && preferredSpaceId.trim())
+        data[configFields.space.storedAs] = preferredSpaceId.trim();
     });
   }
   async accountList() {

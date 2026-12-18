@@ -522,6 +522,8 @@ export async function upload(
     if (local || fileId || opts.folder || opts.recursive || opts.createFolders)
       throw usage(t("--resume 不能与其他上传参数合用"));
     const state = await loadOperation(ctx, opts.resume, "upload");
+    if (state.ttlSeconds !== undefined)
+      throw usage(t("文档库已移除有效期，请重新上传文件"));
     if (ctx.opts.dryRun) {
       const current = await fingerprint(state.path);
       if (current.bytes !== state.bytes || current.sha256 !== state.sha256)
