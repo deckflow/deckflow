@@ -404,7 +404,7 @@ function jobData(id: string) {
 export function rootCommand(version: string) {
   return new Command()
     .name("deckflow")
-    .description(t("DeckBase 云端文件命令行客户端"))
+    .description(t("deckflow 云端文件命令行客户端"))
     .version(version)
     .option("--lang <en|zh|auto>", t("选择语言：en、zh 或 auto"))
     .option("--ws <id>", t("可选：覆盖默认工作空间；使用 ws ls 获取 ID"))
@@ -1256,7 +1256,7 @@ export function commands(root: Command, register: Register) {
         if (
           [404, 405, 501].includes((error as { status?: number }).status ?? 0)
         )
-          throw unsupported(t("服务端专用回收站接口，请升级 DeckBase"));
+          throw unsupported(t("服务端专用回收站接口，请升级 deckflow"));
         throw error;
       });
       if (

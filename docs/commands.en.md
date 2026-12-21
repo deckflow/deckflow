@@ -194,7 +194,7 @@ Task credentials are stored locally with private permissions. Use the same `DECK
 
 `ws invite <account> [--role teammate|manager]` adds a registered account immediately by user ID, email or mobile number. The default role is teammate. A truncated preview causes `app render` and `jobs result` to fail with `RENDER_INCOMPLETE` before any pages are saved.
 
-Move-to-trash uses dedicated `POST /spaces/:spaceId/trash`. Unsupported or unknown servers stop with an upgrade hint; the CLI never falls back to file/folder DELETE. Deploy the corresponding DeckBase `trash.add` endpoint first.
+Move-to-trash uses dedicated `POST /spaces/:spaceId/trash`. Unsupported or unknown servers stop with an upgrade hint; the CLI never falls back to file/folder DELETE. Deploy the corresponding deckflow `trash.add` endpoint first.
 
 ## Reading and saving existing content
 

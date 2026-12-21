@@ -5261,7 +5261,7 @@ it("preserves the converter failure for the textutil case and submits the same t
   ]);
 });
 
-describe("DeckBase app jobs", () => {
+describe("deckflow app jobs", () => {
   const uploads = [
     ["convert-docs", ["report.docx"], { target: "pdf" }],
     ["render-docs", ["slides.pptx"], { pages: "1-2" }],

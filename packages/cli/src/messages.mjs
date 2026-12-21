@@ -10,8 +10,8 @@ export default {
   预检或申请删除空间: "Check or request workspace deletion",
   请求页面暂无预览: "No preview is available for the requested pages",
   "请求的预览存在缺页：{0}": "Requested preview pages are missing: {0}",
-  "服务端专用回收站接口，请升级 DeckBase":
-    "Dedicated server trash endpoint; upgrade DeckBase",
+  "服务端专用回收站接口，请升级 deckflow":
+    "Dedicated server trash endpoint; upgrade deckflow",
   服务端未返回有效的回收站条目: "Server did not return a valid trash entry",
   不支持上传隐藏文件: "Hidden files cannot be uploaded",
   "页数超过套餐额度，无法完整渲染": "The page limit prevents a complete render",
@@ -66,8 +66,8 @@ export default {
   请提供常规文件: "Provide a regular file",
   "请将应用参数放入 --input 的 params 对象":
     "Put app options in the params object in --input",
-  "SDK 缺少 tool.delete，请重新构建 DeckBase SDK 并安装依赖":
-    "The SDK is missing tool.delete. Rebuild the DeckBase SDK and reinstall dependencies.",
+  "SDK 缺少 tool.delete，请重新构建 deckflow SDK 并安装依赖":
+    "The SDK is missing tool.delete. Rebuild the deckflow SDK and reinstall dependencies.",
   "可用的 app-id：": "Available app IDs:",
   图片和视频文字识别: "Text recognition from images and videos",
   音频和视频语音转写: "Speech transcription from audio and videos",
@@ -195,8 +195,8 @@ export default {
     "Active account is missing from account configuration",
   "账号不存在或名称不唯一；请用 auth accounts 查看账号 ID":
     "Account not found or ambiguous; use auth accounts to list account IDs",
-  "当前服务端使用共享浏览器会话 Token；请升级 DeckBase 以支持 CLI 专用授权。":
-    "This server shares browser session tokens. Upgrade DeckBase to support dedicated CLI authorization.",
+  "当前服务端使用共享浏览器会话 Token；请升级 deckflow 以支持 CLI 专用授权。":
+    "This server shares browser session tokens. Upgrade deckflow to support dedicated CLI authorization.",
   "认证已过期、被撤销或无效；请运行 deckflow auth login 重新认证。":
     "Authentication expired, revoked or invalid. Run deckflow auth login to authenticate again.",
   "账号序号：": "Account number:",
@@ -205,12 +205,12 @@ export default {
   "请通过 --with-token 从标准输入提供有效 Token 或 API Key":
     "Provide a valid token or API key on standard input with --with-token",
 
-  "DeckBase 云端文件命令行客户端": "DeckBase cloud file command line client",
+  "deckflow 云端文件命令行客户端": "deckflow cloud file command line client",
   管理本地配置: "Manage local configuration",
   列出用户配置: "List user configuration",
   读取配置: "Read configuration",
   保存配置: "Save configuration",
-  "管理 DeckBase 身份": "Manage DeckBase authentication",
+  "管理 deckflow 身份": "Manage deckflow authentication",
   "通过浏览器授权登录，或导入 API Key / Token":
     "Authorize in a browser or import an API key / token",
   验证当前身份: "Verify current identity",
@@ -239,10 +239,10 @@ export default {
   "空间 ID 可从 deckflow ws ls 获取，保存时会验证当前凭据的访问权限。":
     "Obtain workspace IDs with deckflow ws ls. Access is verified before saving.",
   "示例：": "Examples:",
-  "DeckBase API 的基础地址，用于 CLI 发起 API 请求。":
-    "DeckBase API base URL for CLI requests.",
-  "DeckBase 网页的基础地址，用于生成 deckflow view 的资源链接。":
-    "DeckBase web base URL for resource links.",
+  "deckflow API 的基础地址，用于 CLI 发起 API 请求。":
+    "deckflow API base URL for CLI requests.",
+  "deckflow 网页的基础地址，用于生成 deckflow view 的资源链接。":
+    "deckflow web base URL for resource links.",
   "用户级默认工作空间。": "User-level default workspace.",
   "语言：en、zh 或 auto。": "Language: en, zh or auto.",
   "语言必须是 en、zh 或 auto": "Language must be en, zh or auto",
@@ -285,19 +285,19 @@ export default {
   "此操作需要 --yes 或 --dry-run": "This operation requires --yes or --dry-run",
   "，费用未知": ", cost unknown",
   "{0} {1}{2}。继续？[y/N] ": "{0} {1}{2}. Continue? [y/N] ",
-  "未知 DeckBase SDK 方法": "Unknown DeckBase SDK method",
+  "未知 deckflow SDK 方法": "Unknown deckflow SDK method",
   "{0}：当前后端不支持": "{0}: not supported by the current backend",
   "--timeout 必须为正整数秒": "--timeout must be a positive integer in seconds",
   搜索索引模型配置不匹配: "Search index model configuration mismatch",
-  "DeckBase 拒绝了请求参数": "DeckBase rejected the request parameters",
-  "DeckBase 认证失败": "DeckBase authentication failed",
-  "DeckBase 拒绝访问": "DeckBase denied access",
+  "deckflow 拒绝了请求参数": "deckflow rejected the request parameters",
+  "deckflow 认证失败": "deckflow authentication failed",
+  "deckflow 拒绝访问": "deckflow denied access",
   资源不存在或不可访问: "Resource does not exist or is inaccessible",
   "资源状态冲突，请重新读取":
     "Resource state conflict; read the resource again",
-  "DeckBase 额度或计费限制": "DeckBase quota or billing restriction",
-  "DeckBase 请求过于频繁": "DeckBase rate limit exceeded",
-  "DeckBase 请求失败": "DeckBase request failed",
+  "deckflow 额度或计费限制": "deckflow quota or billing restriction",
+  "deckflow 请求过于频繁": "deckflow rate limit exceeded",
+  "deckflow 请求失败": "deckflow request failed",
   网络请求失败或等待超时: "Network request failed or timed out",
   目标已存在: "Destination already exists",
   无法访问本地文件或目录: "Cannot access local file or directory",
@@ -609,7 +609,7 @@ export default {
   查询文件创建任务: "Read file creation job",
   查询转换任务: "Read conversion job",
   用历史版本创建新的当前版本: "Create a new current revision from history",
-  "直接调用 DeckBase SDK 方法": "Call a DeckBase SDK method directly",
+  "直接调用 deckflow SDK 方法": "Call a deckflow SDK method directly",
   禁用分享页: "Disable share page",
   移动文件: "Move file",
   移动文件夹: "Move folder",
