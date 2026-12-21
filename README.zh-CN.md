@@ -39,9 +39,7 @@ deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --lim
 | 在终端或 CI 中查询文件           | [CLI 自动化](https://github.com/deckflow/deckflow/blob/main/docs/automation.md)                                         | 使用 `--no-input --json`，检查退出码和 `ok`。                                                 |
 | 在应用中浏览文件、上传和接收事件 | [`@deckflow/sdk`](https://github.com/deckflow/deckflow/blob/main/packages/sdk/README-zh-CN.md)                          | 提供服务地址和授权。长期密钥仅存放在服务端。                                                  |
 | 让 Agent 查找文件                | [任务清单](https://github.com/deckflow/deckflow/blob/main/skills/README.md)                                             | 需要工作空间读取权限，可通过 `npx skills add deckflow/deckflow --list` 查看任务。             |
-| 通过远程 MCP 操作演示文稿        | [连接指南](https://docs.deckflow.com/platform/mcp/overview) · [工具集](https://github.com/deckflow/deckflow/tree/main/packages/mcp) | 将 HTTP 客户端连接到 `https://mcp.deckflow.com/v1/pptx`，授权后用 `tools/list` 核对可用工具。 |
-
-远程 MCP 会向云端发送内容。调用前核对权限和费用。工作空间检索使用 CLI 或 SDK。
+| 通过远程 MCP 操作演示文稿        | [远程 MCP](#远程-mcp)                                                                                                    | 选择 HTTP 端点，通过 OAuth 授权，发送文档前用 `tools/list` 核对工具。                        |
 
 ### 可选的 GitHub Packages 渠道
 
@@ -55,6 +53,24 @@ deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --lim
 ```sh
 npm install -g @deckflow/deckflow-cli
 ```
+
+## 远程 MCP
+
+在支持 HTTP 的 MCP 客户端中直接添加一个[服务端点](https://docs.deckflow.com/platform/mcp/overview)，无需安装 npm 包或运行本地服务。工作空间检索使用 CLI 或 SDK。
+
+| 任务 | 服务地址 | 核对工具 |
+| --- | --- | --- |
+| 检查演示文稿 | `https://mcp.deckflow.com/v1/pptx` | `inspect_pptx` |
+| 将 HTML 转为幻灯片 | `https://mcp.deckflow.com/v1/html2pptx` | `html_to_pptx` |
+| 转换文件或识别文字 | `https://mcp.deckflow.com/v1/tools` | `convert_file` 或 `ocr_image` |
+
+在 Claude Code 中可以这样添加演示文稿工具。
+
+```sh
+claude mcp add --transport http deckflow-pptx https://mcp.deckflow.com/v1/pptx
+```
+
+在客户端完成 OAuth 授权，调用 `tools/list` 并确认可以找到 `inspect_pptx`。检查工具列表无需上传文档。若未找到工具，先检查端点和授权。实际处理时会向云端发送内容，并可能消耗额度。提交文件或链接前请确认权限和费用。
 
 ## 界面语言
 

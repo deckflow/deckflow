@@ -39,9 +39,7 @@ An empty page can be a valid result. On failure, check the exit code and `error.
 | Search from a terminal or CI                           | [CLI automation](https://github.com/deckflow/deckflow/blob/main/docs/automation.en.md)                                     | Use `--no-input --json` and check the exit status and `ok`.                                              |
 | Browse files, upload and subscribe to events in an app | [`@deckflow/sdk`](https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start)                                 | Supply the API address and an authorized session. Keep long-lived keys on the server.                    |
 | Ask an agent to find a file                            | [Task skills](https://github.com/deckflow/deckflow/blob/main/skills/README.md)                                             | Grant read access to the workspace. List tasks with `npx skills add deckflow/deckflow --list`.           |
-| Work on presentations through remote MCP               | [MCP setup](https://docs.deckflow.com/platform/mcp/overview) · [Toolsets](https://github.com/deckflow/deckflow/tree/main/packages/mcp) | Connect an HTTP MCP client to `https://mcp.deckflow.com/v1/pptx`, authorize it and inspect `tools/list`. |
-
-Remote MCP sends content to the cloud. Confirm permission and any charges before calling a tool. Use the CLI or SDK for workspace search.
+| Work on presentations through remote MCP               | [Remote MCP](#remote-mcp)                                                                                                  | Choose an HTTP endpoint, authorize with OAuth and check `tools/list` before sharing a document.           |
 
 ### Optional GitHub Packages installation
 
@@ -55,6 +53,24 @@ Only use `@deckflow/deckflow-cli` for the GitHub Packages channel. Both packages
 ```sh
 npm install -g @deckflow/deckflow-cli
 ```
+
+## Remote MCP
+
+Connect an HTTP MCP client directly to one [hosted endpoint](https://docs.deckflow.com/platform/mcp/overview). No npm package or local server is required. For workspace search, use the CLI or SDK.
+
+| Task | Server URL | Tool to check |
+| --- | --- | --- |
+| Inspect a presentation | `https://mcp.deckflow.com/v1/pptx` | `inspect_pptx` |
+| Convert HTML to slides | `https://mcp.deckflow.com/v1/html2pptx` | `html_to_pptx` |
+| Convert files or run OCR | `https://mcp.deckflow.com/v1/tools` | `convert_file` or `ocr_image` |
+
+For example, register the presentation endpoint in Claude Code.
+
+```sh
+claude mcp add --transport http deckflow-pptx https://mcp.deckflow.com/v1/pptx
+```
+
+Complete OAuth in your client. Call `tools/list` and check for `inspect_pptx`. Discovery needs no document. If the tool is missing, verify the endpoint and authorization before continuing. Processing sends content to the cloud and may consume credits. Confirm permission and cost before submitting any file or URL.
 
 ## Language
 

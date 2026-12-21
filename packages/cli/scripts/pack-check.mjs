@@ -183,6 +183,10 @@ try {
       t("README 必须优先使用公共 npm 安装渠道"),
     );
     assert.ok(readme.includes(`npm install -g ${githubName}`));
+    for (const toolset of ["pptx", "html2pptx", "tools"]) {
+      assert.ok(readme.includes(`https://mcp.deckflow.com/v1/${toolset}`));
+    }
+    assert.ok(readme.includes("OAuth") && readme.includes("tools/list"));
     assert.doesNotMatch(
       readme,
       /npm install -g @deckflow\/deckflow-cli --registry=https:\/\/registry\.npmjs\.org/,

@@ -1,6 +1,6 @@
 {
   "name": "deckflow",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "type": "module",
   "description": "Manage DeckBase files from the command line. Search workspace content, share files, run processing jobs and track revisions.",
   "license": "MIT",

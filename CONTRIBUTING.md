@@ -1,6 +1,6 @@
 # Contributing to DeckFlow
 
-Use Node.js 24 with the pnpm version in `packages/cli/package.json`. The CLI in `packages/cli` bundles the local `@deckflow/sdk` from [packages/sdk](packages/sdk). Update the implementation and declarations together. Keep cloud service code and credentials out of this repository. The contracts step generates the method list from SDK declarations and HTTP routes.
+Use Node.js 24 with the pnpm version in the root `package.json`. The CLI in `packages/cli` bundles the local `@deckflow/sdk` from [packages/sdk](packages/sdk). Update the implementation and declarations together. Keep cloud service code and credentials out of this repository. The contracts step generates the method list from SDK declarations and HTTP routes.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -16,7 +16,6 @@ pnpm pack:cli
 - `pnpm pack:cli` builds an archive of the public manifest, `deckflow`. Run `pnpm build` first to refresh the executable and shell completions.
 - `pnpm pack:check` also stages `@deckflow/deckflow-cli` for GitHub Packages in a temporary directory. Both archives must expose the same `deckflow` command and pass a local SDK request.
 - `pnpm install:global` rebuilds the public package and installs it into your active npm prefix. Use an isolated prefix if you already have an installed release.
-
 - The root README and its Chinese translation are the only CLI originals. The CLI prepack and postpack hooks stage these guides, the CLI license and the offline docs. Both CLI archives keep the translation under `docs/README.zh-CN.md` so the registry uses the shared root `README.md`. The SDK ships its own guides. Change tasks in [skills](skills/README.md).
 - Test the SDK in isolation with `node packages/sdk/test/workspace.mjs`. The SDK workflow also installs the tarball and exercises both CommonJS and ESM imports.
 
@@ -30,16 +29,6 @@ For manual release maintenance, `pnpm release --dry-run` previews public npm and
 
 Before any release, review the packaged files, confirm that the target service supports the required API methods and run `pnpm ci:check`. After release, verify the published version with a clean install and the local checks in the [README](README.md).
 
-## Hosted MCP service
+## Remote MCP configuration
 
-The [MCP service](packages/mcp) uses its own npm lockfile. Its Docker build and CI both run in that directory. The package is private to prevent accidental npm publication. The CLI and SDK use the root pnpm workspace.
-
-```sh
-cd packages/mcp
-npm ci
-npm run typecheck
-npm test
-npm run build
-```
-
-The [MCP deployment workflow](.github/workflows/mcp-deploy.yml) runs on an explicit `mcp-vX.Y.Z` tag or a manual dispatch. It reuses the service checks and builds only the service directory. Before a production deploy, check that the repository has access to the `DOCKER_REG`, `DOCKER_USER`, `POWTY_HOST` and `POWTY_USERNAME` Actions variables and the `DOCKER_PWD` and `POWTY_SSH_KEY` secrets. The production environment file stays on the host. Never commit its contents.
+This workspace publishes the `deckflow` CLI and `@deckflow/sdk`. The [remote MCP toolsets](README.md#remote-mcp) run as a separate HTTP service. This repository only documents how clients connect. Keep endpoint URLs, OAuth instructions and tool discovery checks in sync in [English](README.md#remote-mcp) and [Chinese](README.zh-CN.md#远程-mcp). Use synthetic data for documentation tests. Never include credentials or private file URLs in examples.
