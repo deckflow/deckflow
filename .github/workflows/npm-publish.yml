@@ -71,3 +71,9 @@ jobs:
             publish) npm publish "$archive" --registry=https://registry.npmjs.org/ --access public --provenance --ignore-scripts ;;
             *) echo "Unexpected registry response." >&2; exit 1 ;;
           esac
+          # Only retry the read. A successful publish can take time to appear.
+          endpoint="https://registry.npmjs.org/deckflow/${GITHUB_REF_NAME#v}"
+          curl -fsS --retry 8 --retry-max-time 300 --retry-all-errors \
+            --connect-timeout 10 --max-time 25 "$endpoint" -o published.json
+          digest="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          test "$(node -p "require('./published.json').dist.integrity")" = "$digest"

@@ -10,6 +10,7 @@ import {
   lstat,
   mkdtemp,
   readFile,
+  readdir,
   realpath,
   rm,
   writeFile,
@@ -162,8 +163,15 @@ try {
       t("命令链接必须指向待验证安装包"),
     );
   }
-  for (const filename of ["README.md", "README.zh-CN.md"]) {
-    const readme = await readFile(join(installed, filename), "utf8");
+  assert.deepEqual(
+    (await readdir(installed)).filter((file) => /^readme(?:\.|$)/i.test(file)),
+    ["README.md"],
+  );
+  for (const [filename, packedPath] of [
+    ["README.md", "README.md"],
+    ["README.zh-CN.md", "docs/README.zh-CN.md"],
+  ]) {
+    const readme = await readFile(join(installed, packedPath), "utf8");
     assert.equal(
       readme,
       await readFile(new URL("../../../" + filename, import.meta.url), "utf8"),
@@ -192,7 +200,6 @@ try {
   assert.match(await run(["--lang", "en", "--help"]), /Usage: deckflow/);
   assert.match(await run(["--lang", "zh", "--help"]), /用法： deckflow/);
   for (const name of [
-    "README.zh-CN.md",
     "LICENSE",
     "docs/commands.en.md",
     "docs/auth-and-workspaces.en.md",

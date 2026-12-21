@@ -15,6 +15,11 @@ export function stageGithubPackage(root, temp) {
     const from = file === "dist" ? root : join(root, "../..");
     cpSync(join(from, file), join(stage, file), { recursive: true });
   }
+  cpSync(
+    join(root, "../../README.zh-CN.md"),
+    join(stage, "docs/README.zh-CN.md"),
+    { errorOnExist: true, force: false },
+  );
   // This temporary directory already includes its docs and has no workspace.
   delete source.scripts.prepack;
   delete source.scripts.postpack;

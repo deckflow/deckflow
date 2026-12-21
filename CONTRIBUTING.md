@@ -17,7 +17,7 @@ pnpm pack:cli
 - `pnpm pack:check` also stages `@deckflow/deckflow-cli` for GitHub Packages in a temporary directory. Both archives must expose the same `deckflow` command and pass a local SDK request.
 - `pnpm install:global` rebuilds the public package and installs it into your active npm prefix. Use an isolated prefix if you already have an installed release.
 
-- The root README and its Chinese translation are the only CLI originals. The CLI prepack and postpack hooks stage these guides, the CLI license and the offline docs. The SDK ships its own guides. Change tasks in [skills](skills/README.md).
+- The root README and its Chinese translation are the only CLI originals. The CLI prepack and postpack hooks stage these guides, the CLI license and the offline docs. Both CLI archives keep the translation under `docs/README.zh-CN.md` so the registry uses the shared root `README.md`. The SDK ships its own guides. Change tasks in [skills](skills/README.md).
 - Test the SDK in isolation with `node packages/sdk/test/workspace.mjs`. The SDK workflow also installs the tarball and exercises both CommonJS and ESM imports.
 
 ## Releases
