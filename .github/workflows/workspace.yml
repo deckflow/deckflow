@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+          package-manager-cache: false
       - name: Check the skill and its links
         run: |
           grep -Fx 'name: deckflow-find-file' skills/deckflow-find-file/SKILL.md
@@ -24,6 +25,7 @@ jobs:
       - name: Exercise the published CLI without workspace credentials
         run: |
           cd "$(mktemp -d)"
+          echo '{"private":true}' > package.json
           npm install --no-save --ignore-scripts --no-audit --no-fund deckflow@0.3.0
           export PATH="$PWD/node_modules/.bin:$PATH"
           deckflow --version
