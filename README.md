@@ -1,6 +1,18 @@
-# Deckflow MCP Server
+# DeckFlow MCP Server
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server for [Deckflow](https://pw.shuibo.com) atomic file and presentation utilities, available as tools in Claude Desktop, Claude Code, Cursor, and any other MCP client.
+Connect your agent to hosted tools for HTML conversion, presentation operations and file processing. This service processes inputs in the cloud. For a read-only inspection of a local document, use [DeckProbe MCP](https://github.com/deckflow/deckprobe-mcp-server). For workspace lookup, use the [DeckFlow CLI or SDK](https://github.com/deckflow/deckflow).
+
+## Connect a remote client
+
+Use an HTTP MCP client with OAuth. Select the narrowest toolset for the task. You can connect without installing a local npm package.
+
+```sh
+claude mcp add --transport http deckflow-pptx https://mcp.deckflow.com/v1/pptx
+```
+
+Complete authorization in the client, then call `tools/list`. Look for presentation tools plus `get_task` and `download_task_result`. A 401 requires authorization. If tools are missing, check the selected endpoint. Discovery requires no document. Before submitting a file or URL, confirm permission to transfer its contents and check possible processing charges. Save the task ID and check status before repeating a request.
+
+[Endpoint and authentication guide](https://docs.deckflow.com/platform/mcp/overview) · [Chinese guide](docs/usage.zh-CN.md) · [Report a problem](https://github.com/deckflow/deckflow-mcp-server/issues)
 
 ## Features
 
@@ -11,21 +23,23 @@ A [Model Context Protocol](https://modelcontextprotocol.io) server for [Deckflow
 
 14 tools total: 12 atomic capability tools plus `get_task` and `download_task_result`. Long-running generation, revamp, and translation workflows are intentionally not exposed as MCP tools; they belong in agent-side skills or scripts. See [docs/usage.zh-CN.md](./docs/usage.zh-CN.md) for the Chinese usage guide.
 
-## Requirements
+## Running the server from source
 
 - Node.js >= 20
 - A Deckflow **API key** (a **space ID** is optional — when omitted, the server auto-selects your first activated space via `GET /my/spaces`)
 
-## Installation
+### Build
 
 ```bash
 npm install
 npm run build   # outputs dist/entry/stdio.js and dist/entry/http.js
 ```
 
-## Usage
+## Transport options
 
-### stdio mode (local, recommended)
+### stdio mode for a local adapter
+
+Only the adapter runs locally. Calls can upload a local file or pass its URL to DeckFlow for remote processing.
 
 Claude Desktop / Cursor configuration:
 

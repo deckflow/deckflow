@@ -1,0 +1,30 @@
+name: Check MCP server
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Check both transports and the documented tool endpoints
+        run: |
+          test -s dist/entry/stdio.js
+          test -s dist/entry/http.js
+          for toolset in pptx html2pptx tools; do
+            grep -Fq "https://mcp.deckflow.com/v1/$toolset" README.md
+          done

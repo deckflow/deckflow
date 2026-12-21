@@ -1,5 +1,13 @@
 # deckflow-mcp 使用说明
 
+首次使用请直接连接[托管 MCP](https://docs.deckflow.com/platform/mcp/overview)，无需安装 npm 包。以下命令连接演示文稿工具。
+
+```sh
+claude mcp add --transport http deckflow-pptx https://mcp.deckflow.com/v1/pptx
+```
+
+完成授权后先调用 `tools/list`，检查工具集。文件处理可能上传内容并产生费用。本地 stdio 适配器也会请求远程服务。仅需离线探测可用 [DeckProbe MCP](https://github.com/deckflow/deckprobe-mcp-server)。
+
 Deckflow MCP 现在走“精品工具 + 多端点”路线：MCP tools 只暴露秒级到 2 分钟内可闭环的原子能力；生成演示文稿、换新、翻译这类分钟级 workflow 不再作为 tool 注册，后续应由 Agent Skill 或脚本编排。
 
 ## 构建
