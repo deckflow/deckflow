@@ -1,0 +1,42 @@
+{
+  "name": "deckflow-mcp",
+  "version": "0.4.0",
+  "description": "Deckflow MCP server — AI presentation generation, document translation, revamp and 20+ file tools",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deckflow/deckflow-mcp-server.git"
+  },
+  "type": "module",
+  "bin": {
+    "deckflow-mcp": "dist/entry/stdio.js",
+    "deckflow-mcp-http": "dist/entry/http.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration --no-file-parallelism --testTimeout 300000",
+    "smoke": "node --import tsx scripts/smoke.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "cors": "^2.8.6",
+    "express": "^4.21.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.13.0",
+    "tsup": "^8.4.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.0"
+  }
+}
