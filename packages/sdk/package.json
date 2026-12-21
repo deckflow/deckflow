@@ -1,6 +1,6 @@
 {
   "name": "@deckflow/sdk",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Typed JavaScript and TypeScript client for DeckBase workspace files, uploads and real-time events in Node.js and browsers.",
   "homepage": "https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start",
   "repository": {
