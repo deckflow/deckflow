@@ -4,9 +4,11 @@
 
 Credentials remain at `~/.deckflow/credentials`, mode 0600, bound to the API endpoint. Existing default workspaces are preserved. API keys do not appear in normal diagnostics. The same user configuration stores `lang`; login/logout retain it.
 
+Set `DECKFLOW_API_URL` and `DECKFLOW_WEB_URL` to the verified endpoints supplied by your workspace administrator.
+
 ```sh
-deckflow config set apiUrl https://deckbase.example.com/api
-deckflow config set webUrl https://deckbase.example.com
+deckflow config set apiUrl "${DECKFLOW_API_URL:?Set DECKFLOW_API_URL}"
+deckflow config set webUrl "${DECKFLOW_WEB_URL:?Set DECKFLOW_WEB_URL}"
 deckflow auth login
 deckflow ws ls
 deckflow ws use WORKSPACE_ID

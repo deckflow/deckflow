@@ -1,7 +1,7 @@
 import { t } from "./i18n.mjs";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
-import { createClient, type Method, type Params } from "@deckflow/deckbase-sdk";
+import { createClient, type Method, type Params } from "@deckflow/sdk";
 import { setTimeout as delay } from "node:timers/promises";
 import openBrowser from "open";
 import { CliError, Context, usage } from "./core.js";

@@ -1,0 +1,72 @@
+name: Publish DeckFlow CLI to npm
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deckflow-cli-npm-publish
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify tag and public package
+        run: node scripts/npm-release.mjs "$GITHUB_REF_NAME"
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm ci:check
+      - name: Test the exact public archive
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          pnpm pack --pack-destination "$RUNNER_TEMP/release"
+          pnpm pack:check "$RUNNER_TEMP/release/deckflow-${GITHUB_REF_NAME#v}.tgz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deckflow-npm
+          path: ${{ runner.temp }}/release/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          check-latest: true
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: deckflow-npm
+          path: ${{ runner.temp }}/release
+      - name: Verify the archive and publish missing versions with OIDC
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/release/deckflow-${GITHUB_REF_NAME#v}.tgz"
+          plan="$(node scripts/npm-release.mjs "$GITHUB_REF_NAME" "$archive")"
+          case "$plan" in
+            exists) echo "Skipping a version already on npm." ;;
+            publish) npm publish "$archive" --registry=https://registry.npmjs.org/ --access public --provenance --ignore-scripts ;;
+            *) echo "Unexpected registry response." >&2; exit 1 ;;
+          esac

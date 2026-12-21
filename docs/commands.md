@@ -146,14 +146,14 @@ deckflow album delete ALBUM_ID
 
 ## 命令补全
 
-全局 npm 安装后，按使用的 shell 选择对应命令。本地构建时改用仓库中的 `dist` 目录。
+从公共 npm 全局安装后，按使用的 shell 选择对应命令。使用 GitHub Packages 时将 `/deckflow/dist` 改为 `/@deckflow/deckflow-cli/dist`。本地构建时改用仓库中的 `dist` 目录。
 
 ```sh
 # Bash
-source "$(npm root -g)/@deckflow/deckflow-cli/dist/deckflow.bash"
+source "$(npm root -g)/deckflow/dist/deckflow.bash"
 
 # Zsh
-fpath=("$(npm root -g)/@deckflow/deckflow-cli/dist" $fpath)
+fpath=("$(npm root -g)/deckflow/dist" $fpath)
 autoload -Uz compinit && compinit
 ```
 

@@ -6,12 +6,19 @@ The command contract changes directly, without legacy business aliases. Login cr
 
 ## Migrating from the old npm package
 
-Both `@deckflow/cli` and `@deckflow/deckflow-cli` provide the global `deckflow` command. Installing over the old package in the same global prefix may produce `EEXIST`. Uninstall it first:
+The public npm package is `deckflow`. The legacy `@deckflow/cli` and the GitHub Packages build `@deckflow/deckflow-cli` can both own the same command. Check which one is installed first.
 
 ```sh
-npm uninstall -g @deckflow/cli
-npm install -g @deckflow/deckflow-cli --registry=https://registry.npmjs.org
+npm ls -g --depth=0
+```
+
+When switching channels, remove only the previous package, for example `npm uninstall -g @deckflow/cli` or `npm uninstall -g @deckflow/deckflow-cli`. Then install the public package.
+
+```sh
+npm install -g deckflow --registry=https://registry.npmjs.org
 deckflow --version
+deckflow --help
+deckflow --no-input --json config get lang
 ```
 
 Use the same Node/npm environment and global prefix. Do not delete `~/.deckflow/credentials`; uninstalling packages does not require credential cleanup.
@@ -33,7 +40,7 @@ Legacy api/action commands are removed. `--space` becomes `--ws`; `DECKFLOW_SPAC
 
 Future backend work: trash; atomic overwrite and simultaneous move/rename; cross-file/folder unique names; workspace slugs, creation, deletion and statistics; lexical/hybrid controls; answer sessions; complete cached text APIs; job listing/cancellation; media processing and structured Office APIs.
 
-SDK source generation currently has an upstream embed.query type issue. Local adaptation uses existing dist-sdk; the method manifest is generated from installed SDK runtime/declaration intersections. After upgrades run contracts/typecheck/test/pack:check. Never skip typechecking when publishing.
+The build generates the method manifest from the pinned public `@deckflow/sdk` declarations and runtime routes. Run `pnpm ci:check` whenever you change SDK versions.
 
 ## Sharing migration
 

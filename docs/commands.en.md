@@ -147,14 +147,14 @@ deckflow album delete ALBUM_ID
 
 ## Shell completion
 
-For a global npm installation, use the lines for your shell. For a local build, use the repository's `dist` directory instead.
+For a global installation from public npm, use the lines for your shell. For GitHub Packages, replace `/deckflow/dist` with `/@deckflow/deckflow-cli/dist`. For a local build, use the repository's `dist` directory instead.
 
 ```sh
 # Bash
-source "$(npm root -g)/@deckflow/deckflow-cli/dist/deckflow.bash"
+source "$(npm root -g)/deckflow/dist/deckflow.bash"
 
 # Zsh
-fpath=("$(npm root -g)/@deckflow/deckflow-cli/dist" $fpath)
+fpath=("$(npm root -g)/deckflow/dist" $fpath)
 autoload -Uz compinit && compinit
 ```
 

@@ -18,7 +18,7 @@ const { name, version } = JSON.parse(
 );
 const tag = `v${version}`;
 const shouldTag = !values.github && !values["dry-run"];
-const scope = name.split("/")[0];
+
 const registry = values.github
   ? "https://npm.pkg.github.com"
   : "https://registry.npmjs.org";
@@ -28,12 +28,16 @@ const npmCli = join(
   dirname(process.execPath),
   "node_modules/npm/bin/npm-cli.js",
 );
-const runPnpm = (args) =>
+const runPnpm = (args, directory = cwd) =>
   pnpm
-    ? execFileSync(process.execPath, [pnpm, ...args], options)
-    : execFileSync("pnpm", args, options);
+    ? execFileSync(process.execPath, [pnpm, ...args], {
+        ...options,
+        cwd: directory,
+      })
+    : execFileSync("pnpm", args, { ...options, cwd: directory });
 
 runPnpm(["typecheck"]);
+if (name !== "deckflow") throw Error("Expected the public deckflow package.");
 if (
   shouldTag &&
   execFileSync("git", ["tag", "--list", tag], {
@@ -45,20 +49,29 @@ if (
 runPnpm(["build"]);
 const temp = mkdtempSync(join(tmpdir(), "deckflow-release-"));
 try {
-  runPnpm(["pack", "--pack-destination", temp]);
+  const directory = values.github
+    ? (await import("./pack-github.mjs")).stageGithubPackage(cwd, temp)
+    : cwd;
+  runPnpm(["pack", "--pack-destination", temp], directory);
   const files = readdirSync(temp).filter((file) => file.endsWith(".tgz"));
   if (files.length !== 1) throw Error(t("预期生成一个发布安装包"));
+  const archive = join(temp, files[0]);
+  execFileSync(
+    process.execPath,
+    ["scripts/pack-check.mjs", archive, ...(values.github ? ["--github"] : [])],
+    options,
+  );
   const args = [
     "publish",
-    join(temp, files[0]),
+    archive,
     `--registry=${registry}`,
-    `--${scope}:registry=${registry}`,
+    values.github ? `--@deckflow:registry=${registry}` : "--access=public",
   ];
-  if (!values.github) args.push("--access=public");
   if (values["dry-run"]) args.push("--dry-run");
+  const publishOptions = { ...options, cwd: directory };
   if (process.platform === "win32")
-    execFileSync(process.execPath, [npmCli, ...args], options);
-  else execFileSync("npm", args, options);
+    execFileSync(process.execPath, [npmCli, ...args], publishOptions);
+  else execFileSync("npm", args, publishOptions);
   if (shouldTag) execFileSync("git", ["tag", tag], options);
 } finally {
   rmSync(temp, { recursive: true, force: true });

@@ -8,12 +8,19 @@
 
 ## 从旧 npm 包迁移
 
-旧包 `@deckflow/cli` 和新包 `@deckflow/deckflow-cli` 都提供全局命令 `deckflow`。在同一 npm global prefix 中直接安装新包可能报 `EEXIST`；先卸载旧包，再安装新包：
+公共 npm 包名为 `deckflow`。旧包 `@deckflow/cli` 和 GitHub Packages 包 `@deckflow/deckflow-cli` 都可能占用同一个全局命令。先检查安装记录。
 
 ```sh
-npm uninstall -g @deckflow/cli
-npm install -g @deckflow/deckflow-cli --registry=https://registry.npmjs.org
+npm ls -g --depth=0
+```
+
+切换渠道时，只卸载实际占用命令的旧包，例如 `npm uninstall -g @deckflow/cli` 或 `npm uninstall -g @deckflow/deckflow-cli`。然后安装公共 npm 包。
+
+```sh
+npm install -g deckflow --registry=https://registry.npmjs.org
 deckflow --version
+deckflow --help
+deckflow --no-input --json config get lang
 ```
 
 两步应使用同一个 Node/npm 环境及 global prefix。无需删除 `~/.deckflow/credentials`；包卸载和凭据清理是独立操作。
@@ -35,7 +42,7 @@ deckflow --version
 
 后端后续工作：回收站；原子覆盖及移动并改名；跨文件目录名称唯一约束；空间 slug/创建/删除/统计；lexical/hybrid 控制；问答会话；完整缓存文本接口；任务列表及取消；媒体处理和结构化 Office API。
 
-当前 SDK 源生成存在上游 embed.query 类型问题；本地适配使用已有 dist-sdk，方法清单从实际安装 SDK 的运行时和声明交集生成。升级 SDK 时必须重新运行 contracts/typecheck/test/pack:check。不得跳过类型检查发布。
+构建从锁定的公开 `@deckflow/sdk` 的类型声明及运行时代码生成方法清单。升级 SDK 后运行 `pnpm ci:check`。
 
 ## 分享命令迁移
 

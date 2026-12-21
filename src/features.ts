@@ -13,7 +13,7 @@ import {
   usage,
   registerSecret,
 } from "./core.js";
-import type { Method, Params } from "@deckflow/deckbase-sdk";
+import type { Method, Params } from "@deckflow/sdk";
 
 type Options = Record<string, string | undefined>;
 type Run = (ctx: Context, args: string[], options: Options) => Promise<unknown>;

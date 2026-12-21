@@ -2,6 +2,13 @@
 
 [中文](automation.md) | **English**
 
+For the [workspace file search skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md), check the permitted workspace first. Set `DECKFLOW_WORKSPACE` to one authorized ID before the second command.
+
+```sh
+deckflow --no-input --json ws ls
+deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --limit 5
+```
+
 Supply `DECKFLOW_API_URL`, `DECKFLOW_TOKEN`, `DECKFLOW_WORKSPACE` and use `--no-input --json`. Parallel agents should specify `--ws`. Set `DECKFLOW_LANG=en` or pass `--lang en` for deterministic English diagnostics.
 
 JSON results go to stdout with a trailing newline. The exception is a failed `share --json`, which writes its error object to stderr and leaves stdout empty. Diagnostics also go to stderr. Avoid `--verbose` when parsing that stream.

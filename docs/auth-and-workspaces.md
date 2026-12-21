@@ -6,9 +6,11 @@
 
 沿用 `~/.deckflow/credentials`，权限 0600；凭据绑定 API 地址，保留现有用户默认空间。API Key 不会出现在正常诊断中。
 
+将 `DECKFLOW_API_URL` 和 `DECKFLOW_WEB_URL` 设为工作空间管理员提供并经核对的地址。
+
 ```sh
-deckflow config set apiUrl https://deckbase.example.com/api
-deckflow config set webUrl https://deckbase.example.com
+deckflow config set apiUrl "${DECKFLOW_API_URL:?Set DECKFLOW_API_URL}"
+deckflow config set webUrl "${DECKFLOW_WEB_URL:?Set DECKFLOW_WEB_URL}"
 deckflow auth login
 deckflow ws ls
 deckflow ws use WORKSPACE_ID

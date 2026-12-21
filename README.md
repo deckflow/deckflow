@@ -2,20 +2,28 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-`deckflow` is a DeckBase file CLI for developers, agents and CI. It manages files and directories, searches content, reads existing text and visual previews, submits processing jobs and manages revisions. The current package version is `0.4.0`.
+Use the DeckFlow CLI to find a file in a DeckBase workspace, read its preview, or submit it for processing. Scripts can use `--no-input --json` to check the result and track the job.
 
-## Installation
+[DeckFlow](https://github.com/deckflow/deckflow) · [Find a file skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) · [JavaScript and TypeScript SDK](https://github.com/deckflow/sdk) · [npm versions](https://www.npmjs.com/package/deckflow?activeTab=versions) · [Issues](https://github.com/deckflow/deckflow-cli/issues)
 
-Node.js 18.17.0 or later is required. Public npm is the preferred installation channel:
+Workspace operations require an authorized service connection. Searches send query text, uploads send file contents and processing may consume credits. For local work, use [DeckProbe](https://github.com/deckflow/deckprobe) to inspect files or [DeckUse](https://github.com/deckflow/deckuse) to edit Office documents.
+
+## Install from public npm
+
+Use Node.js 18.17 or later. The installer bundles the SDK. Check the installed version and local language setting without signing in.
 
 ```sh
-npm install -g @deckflow/deckflow-cli --registry=https://registry.npmjs.org
+npm install -g deckflow --registry=https://registry.npmjs.org
 deckflow --version
+deckflow --help
+deckflow --no-input --json config get lang
 ```
 
-Remove any existing GitHub Packages scope registry for `@deckflow` before using public npm. Existing users should read the [migration guide](docs/migration-v03.en.md). A local archive can also be installed with `npm install -g ./deckflow-deckflow-cli-0.4.0.tgz`. SDK runtime code is bundled.
+Expect `ok: true` and `data.key` equal to `lang`. Source and registry versions can differ. Consult `deckflow --help` for installed commands. If another package owns the command, follow the [migration guide](docs/migration-v03.en.md).
 
-GitHub Packages is an optional, independent publishing channel. Add the following to your user `.npmrc`, supply a GitHub PAT classic with package read access through the environment, then install:
+### Optional GitHub Packages installation
+
+Only use `@deckflow/deckflow-cli` for the GitHub Packages channel. Both packages provide the same `deckflow` command, so install one per global npm prefix. If you use that channel, configure package read access in your user `.npmrc` and supply the GitHub credential through the environment.
 
 ```ini
 @deckflow:registry=https://npm.pkg.github.com
@@ -41,9 +49,11 @@ Precedence: `--lang` → `DECKFLOW_LANG` → saved `lang` → system language. `
 
 ## Quick start
 
+Set `DECKFLOW_API_URL` and `DECKFLOW_WEB_URL` to the addresses supplied by your workspace administrator. Confirm them before signing in. The example creates a folder and uploads a file. Use an authorized test workspace and a sample PDF.
+
 ```sh
-deckflow config set apiUrl https://deckbase.example.com/api
-deckflow config set webUrl https://deckbase.example.com
+deckflow config set apiUrl "${DECKFLOW_API_URL:?Set DECKFLOW_API_URL}"
+deckflow config set webUrl "${DECKFLOW_WEB_URL:?Set DECKFLOW_WEB_URL}"
 deckflow auth login
 deckflow ws ls
 deckflow ws use WORKSPACE_ID
@@ -83,40 +93,16 @@ Browser login defaults to a dedicated workspace read/write CLI token, valid for 
 
 ## Development
 
-Place DeckBase at `../deckbase`. Development uses Node.js 24, TypeScript 7.0.2 and pnpm 11.21.0. The DeckBase SDK version must include browser callback APIs. Deploy the DeckBase API and WebUI before publishing the CLI.
+Use Node.js 24 and the pnpm version pinned in `package.json`. The build uses the public `@deckflow/sdk` package pinned in the lockfile.
 
 ```sh
-pnpm --dir ../deckbase install --frozen-lockfile
-pnpm --dir ../deckbase build:sdk
-pnpm --dir ../deckbase verify:sdk
 pnpm install --frozen-lockfile
 pnpm ci:check
 node dist/cli.js --help
 pnpm pack
 ```
 
-When upgrading the SDK, rebuild and reinstall dependencies, then run all checks. The method manifest is generated from the intersection of installed SDK declarations and runtime routes, verifying adapter methods and HTTP verbs. Existing `dist-sdk` can be used directly. See the migration guide for the upstream `embed.query` generation limitation.
-
-```sh
-pnpm install:global
-deckflow --version
-deckflow --help
-```
-
-Global installation rebuilds and installs the same archive used for release, then cleans temporary files. Repeat after code changes. Install development dependencies first and ensure the npm global binary directory is on `PATH`.
-
-## Publishing
-
-Update the package version and configure publishing credentials for the target registry. Both commands typecheck, rebuild and pack:
-
-```sh
-pnpm release          # Publish to public npm
-pnpm release --github # Publish to GitHub Packages
-```
-
-After a successful publication, `pnpm release` creates a local tag matching the package version (for example, `v0.4.0`) without pushing it. An existing tag aborts the release before publication. `--github` skips tag creation. Add `--dry-run` to preview publication without creating a tag. Before publishing, run `pnpm ci:check` to check translations, formatting, types, tests and the installable package.
-
-The GitHub Actions workflow has been removed for now. Branch and version tag pushes do not automatically build or publish; use the local publishing commands above.
+[Contributing](https://github.com/deckflow/deckflow-cli/blob/main/CONTRIBUTING.md) covers the two package checks, the [tag workflow](https://github.com/deckflow/deckflow-cli/blob/main/.github/workflows/npm-publish.yml) and manual releases.
 
 ## License
 

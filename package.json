@@ -1,10 +1,13 @@
 {
-  "name": "@deckflow/deckflow-cli",
+  "name": "deckflow",
   "version": "0.5.0",
   "type": "module",
-  "description": "DeckFlow command line client for DeckBase",
+  "description": "Manage DeckBase files from the command line. Search workspace content, share files, run processing jobs and track revisions.",
   "license": "MIT",
-  "repository": "https://github.com/deckflow/deckflow-cli.git",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deckflow/deckflow-cli.git"
+  },
   "bin": {
     "deckflow": "dist/cli.js"
   },
@@ -19,7 +22,8 @@
   },
   "packageManager": "pnpm@11.21.0",
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -35,7 +39,7 @@
     "i18n:check": "node scripts/i18n-check.mjs"
   },
   "devDependencies": {
-    "@deckflow/deckbase-sdk": "file:../deckbase/dist-sdk",
+    "@deckflow/sdk": "0.5.1",
     "@types/node": "22",
     "@types/proper-lockfile": "4.1.4",
     "commander": "13.1.0",
@@ -45,5 +49,18 @@
     "proper-lockfile": "4.1.2",
     "typescript": "7.0.2",
     "vitest": "latest"
-  }
+  },
+  "homepage": "https://github.com/deckflow/deckflow#quick-start",
+  "bugs": {
+    "url": "https://github.com/deckflow/deckflow-cli/issues"
+  },
+  "keywords": [
+    "deckflow",
+    "deckbase",
+    "cli",
+    "workspace",
+    "file-management",
+    "document-search",
+    "version-history"
+  ]
 }

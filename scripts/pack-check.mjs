@@ -1,3 +1,8 @@
+import {
+  stageGithubPackage,
+  githubName,
+  githubRegistry,
+} from "./pack-github.mjs";
 import { t } from "../src/i18n.mjs";
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -5,7 +10,6 @@ import {
   lstat,
   mkdtemp,
   readFile,
-  readdir,
   realpath,
   rm,
   writeFile,
@@ -16,9 +20,14 @@ import assert from "node:assert/strict";
 
 const temp = await mkdtemp(join(tmpdir(), "deckflow-pack-"));
 const pnpm = process.env.npm_execpath;
-const expectedVersion = JSON.parse(
+const source = JSON.parse(
   await readFile(new URL("../package.json", import.meta.url), "utf8"),
-).version;
+);
+assert.equal(source.name, "deckflow");
+const expectedVersion = source.version;
+const github = process.argv[3] === "--github";
+const expectedName = github ? githubName : source.name;
+const installed = join(temp, "node_modules", expectedName);
 function npmCommand(command, args, cwd = temp) {
   // npm and pnpm provide JS entry points when run as package scripts.
   if (command === "pnpm" && pnpm) {
@@ -40,7 +49,7 @@ async function run(args, env = {}) {
       process.execPath,
       [
         process.platform === "win32"
-          ? join(temp, "node_modules/@deckflow/deckflow-cli/dist/cli.js")
+          ? join(installed, "dist/cli.js")
           : join(temp, "node_modules/.bin/deckflow"),
         ...args,
       ],
@@ -75,9 +84,17 @@ try {
   let archive = process.argv[2] && resolve(process.argv[2]);
   if (!archive) {
     npmCommand("pnpm", ["pack", "--pack-destination", temp], process.cwd());
-    archive = join(
-      temp,
-      (await readdir(temp)).find((name) => name.endsWith(".tgz")),
+    archive = join(temp, `deckflow-${expectedVersion}.tgz`);
+    const stage = stageGithubPackage(process.cwd(), temp);
+    npmCommand("pnpm", ["pack", "--pack-destination", temp], stage);
+    execFileSync(
+      process.execPath,
+      [
+        process.argv[1],
+        join(temp, `deckflow-deckflow-cli-${expectedVersion}.tgz`),
+        "--github",
+      ],
+      { stdio: "inherit" },
     );
   }
   await writeFile(
@@ -99,10 +116,17 @@ try {
     "--no-fund",
     archive,
   ]);
-  const installed = join(temp, "node_modules/@deckflow/deckflow-cli");
   const metadata = JSON.parse(
     await readFile(join(installed, "package.json"), "utf8"),
   );
+  assert.equal(metadata.name, expectedName);
+  assert.deepEqual(
+    metadata.publishConfig,
+    github
+      ? { registry: githubRegistry }
+      : { registry: "https://registry.npmjs.org/", access: "public" },
+  );
+  assert.deepEqual(metadata.repository, source.repository);
   assert.equal(
     metadata.version,
     expectedVersion,
@@ -124,7 +148,7 @@ try {
       "/",
     );
     assert.ok(
-      shim.includes("@deckflow/deckflow-cli/dist/cli.js"),
+      shim.includes(`${expectedName}/dist/cli.js`),
       t("命令启动文件必须指向待验证安装包"),
     );
   } else {
@@ -138,19 +162,28 @@ try {
       t("命令链接必须指向待验证安装包"),
     );
   }
-  const readme = await readFile(join(installed, "README.md"), "utf8");
-  assert.ok(
-    readme.includes(
-      `npm install -g ${metadata.name} --registry=https://registry.npmjs.org`,
-    ),
-    t("README 必须优先使用公共 npm 安装渠道"),
-  );
-  for (const match of readme.matchAll(/deckflow-deckflow-cli-([^\s`]+)\.tgz/g))
-    assert.equal(
-      match[1],
-      metadata.version,
-      t("README 安装包版本必须与软件包一致"),
+  for (const filename of ["README.md", "README.zh-CN.md"]) {
+    const readme = await readFile(join(installed, filename), "utf8");
+    assert.ok(
+      readme.includes(
+        "npm install -g deckflow --registry=https://registry.npmjs.org",
+      ),
+      t("README 必须优先使用公共 npm 安装渠道"),
     );
+    assert.ok(readme.includes(`npm install -g ${githubName}`));
+    assert.doesNotMatch(
+      readme,
+      /npm install -g @deckflow\/deckflow-cli --registry=https:\/\/registry\.npmjs\.org/,
+    );
+    for (const match of readme.matchAll(
+      /(?:deckflow-deckflow-cli|deckflow)-([0-9][^\s`]+)\.tgz/g,
+    ))
+      assert.equal(
+        match[1],
+        metadata.version,
+        t("README 安装包版本必须与软件包一致"),
+      );
+  }
   npmCommand("npm", ["run", "bin:check"]);
   assert.match(await run(["--lang", "en", "--help"]), /Usage: deckflow/);
   assert.match(await run(["--lang", "zh", "--help"]), /用法： deckflow/);
@@ -169,6 +202,11 @@ try {
     assert.match(completion, /"page item"\) choices="[^"]*reorder/);
     assert.doesNotMatch(completion, /"(temp-link|tool|share list)"\)/);
   }
+  const check = JSON.parse(
+    await run(["--no-input", "--json", "config", "get", "lang"]),
+  );
+  assert.equal(check.ok, true);
+  assert.equal(check.data.key, "lang");
   await run(["config", "set", "lang", "zh", "--json"]);
   assert.match(await run(["--help"], { DECKFLOW_LANG: "" }), /用法：/);
   await run(["config", "set", "lang", "auto", "--json"]);

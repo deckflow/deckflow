@@ -2,20 +2,28 @@
 
 [English](README.md) | **简体中文**
 
-`deckflow` 是面向开发者、Agent 和 CI 的 DeckBase 文件命令行客户端，提供文件与目录管理、内容检索、已有文本与视觉预览读取、文件处理任务和版本管理。当前源码包版本为 `0.4.0`。
+用 DeckFlow CLI 在 DeckBase 工作空间里查找文件、读取预览或提交处理任务。脚本可以通过 `--no-input --json` 检查结果并追踪任务。
 
-## 安装
+[DeckFlow 主仓库](https://github.com/deckflow/deckflow) · [文件查找 Skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) · [JavaScript 与 TypeScript SDK](https://github.com/deckflow/sdk) · [npm 版本](https://www.npmjs.com/package/deckflow?activeTab=versions) · [反馈问题](https://github.com/deckflow/deckflow-cli/issues)
 
-安装和运行需要 Node.js 18.17.0 或更高版本。公共 npm 是首选安装渠道：
+访问工作空间需要授权，搜索会发送查询内容，上传会发送文件，处理任务可能消耗额度。需要在本地处理时，可用 [DeckProbe](https://github.com/deckflow/deckprobe) 检查文件，用 [DeckUse](https://github.com/deckflow/deckuse) 编辑 Office 文档。
+
+## 从公共 npm 安装
+
+需要 Node.js 18.17 或更高版本。安装包已内置 SDK。以下检查无需登录。
 
 ```sh
-npm install -g @deckflow/deckflow-cli --registry=https://registry.npmjs.org
+npm install -g deckflow --registry=https://registry.npmjs.org
 deckflow --version
+deckflow --help
+deckflow --no-input --json config get lang
 ```
 
-如曾为 `@deckflow` 配置 GitHub Packages scope registry，使用公共 npm 前先移除该 scope 配置。旧包用户先参阅[迁移说明](docs/migration-v03.md)。也可以用 `npm install -g ./deckflow-deckflow-cli-0.4.0.tgz` 安装本地构建包。安装包自带 SDK 运行时代码。
+最后一条命令应返回 `ok: true`，且 `data.key` 为 `lang`。源码与公共 npm 的版本可能不同。请用 `deckflow --help` 核对当前版本支持的命令。若同名命令已被旧包占用，参阅[迁移说明](docs/migration-v03.md)。
 
-GitHub Packages 是独立的可选发布渠道。使用该渠道时，将下面两行添加到用户级 `.npmrc`，通过环境变量提供有包读取权限的 GitHub PAT classic，再执行安装命令：
+### 可选的 GitHub Packages 渠道
+
+仅当使用 GitHub Packages 时才安装 `@deckflow/deckflow-cli`。两个渠道都提供 `deckflow` 命令，同一个全局安装目录只选一个渠道。使用 GitHub Packages 时，在用户级 `.npmrc` 中配置读取权限，通过环境变量注入 GitHub 凭据。
 
 ```ini
 @deckflow:registry=https://npm.pkg.github.com
@@ -41,9 +49,11 @@ deckflow --lang en --help
 
 ## 快速开始
 
+将 `DECKFLOW_API_URL` 和 `DECKFLOW_WEB_URL` 设为工作空间管理员提供的服务地址，登录前请核对。示例会创建文件夹并上传文件，请使用已获授权的测试空间和示例 PDF。
+
 ```sh
-deckflow config set apiUrl https://deckbase.example.com/api
-deckflow config set webUrl https://deckbase.example.com
+deckflow config set apiUrl "${DECKFLOW_API_URL:?Set DECKFLOW_API_URL}"
+deckflow config set webUrl "${DECKFLOW_WEB_URL:?Set DECKFLOW_WEB_URL}"
 deckflow auth login
 deckflow ws ls
 deckflow ws use WORKSPACE_ID
@@ -91,42 +101,16 @@ deckflow album ls
 
 ## 本地开发
 
-将 DeckBase 放在相邻的 `../deckbase`。构建和测试使用 Node.js 24、TypeScript 7.0.2 和 pnpm 11.21.0。所选 DeckBase SDK 版本须包含浏览器回调接口。先发布 DeckBase 的 API 与 WebUI，再发布 CLI。
+使用 Node.js 24 和 `package.json` 中指定的 pnpm 版本。构建使用锁文件固定的公开 `@deckflow/sdk`。
 
 ```sh
-pnpm --dir ../deckbase install --frozen-lockfile
-pnpm --dir ../deckbase build:sdk
-pnpm --dir ../deckbase verify:sdk
 pnpm install --frozen-lockfile
 pnpm ci:check
 node dist/cli.js --help
 pnpm pack
 ```
 
-升级 SDK 时，重新构建 SDK 并安装 CLI 开发依赖后运行检查。CLI 从实际安装 SDK 的类型声明与运行时代码生成方法清单，用于校验适配器使用的接口及其 HTTP 动词。已有 `dist-sdk` 时可直接安装 CLI 依赖并运行检查；若重新生成 SDK 遇到上游 `embed.query` 类型错误，参见迁移说明中的已知限制。
-
-测试本地代码全局安装后的效果：
-
-```sh
-pnpm install:global
-deckflow --version
-deckflow --help
-```
-
-该命令会重新构建，将与发布相同的 `.tgz` 安装包通过 `npm install --global` 安装到当前 npm 全局目录，并清理临时安装包。修改代码后再次运行即可更新全局命令；执行前需安装项目开发依赖，并确保 npm 全局命令目录已加入 `PATH`。
-
-## 本地发布
-
-更新 `package.json` 的版本号，并为目标 registry 配置有发布权限的 npm 凭据。两个命令都会重新构建并打包当前版本。
-
-```sh
-pnpm release          # 公开发布到 registry.npmjs.org
-pnpm release --github # 发布到 npm.pkg.github.com
-```
-
-`pnpm release` 成功发布后会自动创建与 `package.json` 版本一致的本地 tag（如 `v0.4.0`），不会自动推送；tag 已存在时会在发布前报错。`--github` 不创建 tag。任一命令可加 `--dry-run` 预览目标和安装包，且不会创建 tag。发布前运行 `pnpm ci:check`，检查翻译、格式、类型、测试和安装包。
-
-GitHub Actions 工作流暂已移除；推送分支或版本 tag 不会自动构建或发布，请使用上述本地发布命令。
+[贡献指南](https://github.com/deckflow/deckflow-cli/blob/main/CONTRIBUTING.md) 介绍了双渠道验包、[标签发布流程](https://github.com/deckflow/deckflow-cli/blob/main/.github/workflows/npm-publish.yml)及手动发布方式。
 
 ## 许可证
 

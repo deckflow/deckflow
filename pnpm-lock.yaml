@@ -8,9 +8,9 @@ importers:
 
   .:
     devDependencies:
-      '@deckflow/deckbase-sdk':
-        specifier: file:../deckbase/dist-sdk
-        version: file:../deckbase/dist-sdk
+      '@deckflow/sdk':
+        specifier: 0.5.1
+        version: 0.5.1
       '@types/node':
         specifier: '22'
         version: 22.20.5
@@ -41,8 +41,8 @@ importers:
 
 packages:
 
-  '@deckflow/deckbase-sdk@file:../deckbase/dist-sdk':
-    resolution: {directory: ../deckbase/dist-sdk, type: directory}
+  '@deckflow/sdk@0.5.1':
+    resolution: {integrity: sha512-ANGe2hl7KlNZQb5J3+KBvwyvQ0SXtMHQS+G3OULYzV/J+af+x2akdJSGsF6Pm1OZ1y/RSvpQd20UXWtI8WenWA==}
     engines: {node: '>=22.12.0'}
 
   '@esbuild/aix-ppc64@0.28.2':
@@ -790,7 +790,7 @@ packages:
 
 snapshots:
 
-  '@deckflow/deckbase-sdk@file:../deckbase/dist-sdk': {}
+  '@deckflow/sdk@0.5.1': {}
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true

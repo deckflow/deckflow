@@ -1671,7 +1671,7 @@ export function commands(root: Command, register: Register) {
         )("conversion.add", {
           ...p,
           target: action === "convert" ? "pdf" : "screenshots",
-          options: action === "render" ? { resolution: 720 } : {},
+          options: action === "render" ? { resolution: 1280 } : {},
         });
         const handle = jobId({
           ...p,

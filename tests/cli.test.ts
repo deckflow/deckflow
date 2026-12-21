@@ -691,6 +691,32 @@ describe("transfer recovery and integrity", () => {
 });
 
 describe("processing adapters", () => {
+  it("requests the public SDK screenshot resolution for WebP rendering", async () => {
+    handler = (req, res, path, body) => {
+      if (path.includes("/folders")) return json(res, { rows: [], count: 0 });
+      if (path.includes("/conversions") && req.method === "POST") {
+        expect(JSON.parse(body.toString())).toEqual({
+          target: "screenshots",
+          options: { resolution: 1280 },
+        });
+        return json(res, { operationId: "op", status: "queued", outputs: [] });
+      }
+      if (path.includes("/files"))
+        return json(res, { rows: [sampleFile], count: 1 });
+    };
+    const task = result(
+      await cli([
+        "ops",
+        "render",
+        "/" + sampleFile.name,
+        "--to",
+        "webp",
+        "--json",
+      ]),
+    );
+    expect(task.state).toBe("queued");
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
+  });
   it("submits derivatives without creating managed files", async () => {
     handler = (req, res, path, body) => {
       if (path.includes("/folders")) return json(res, { rows: [], count: 0 });
@@ -1873,7 +1899,7 @@ it("issue 67: failed release typechecking prevents packing or publishing", async
   );
   await writeFile(
     join(temp, "package.json"),
-    JSON.stringify({ name: "@deckflow/deckflow-cli" }),
+    JSON.stringify({ name: "deckflow" }),
   );
   const stub = join(temp, "pnpm.mjs");
   await writeFile(
@@ -2478,6 +2504,33 @@ it("issue 65: smoke checks uncertain creation and cleans the committed directory
     "rm",
     "jobs",
   ]);
+});
+
+it("never resumes a legacy limited-retention upload as a permanent file", async () => {
+  const id = "12345678-1234-1234-1234-123456789abc";
+  const path = join(temp, "source");
+  await writeFile(path, "fixture");
+  await mkdir(join(temp, "deckflow", "operations"), { recursive: true });
+  await writeFile(
+    join(temp, "deckflow", "operations", id + ".json"),
+    JSON.stringify({
+      kind: "upload",
+      endpoint: base + "/api",
+      spaceId: "ws",
+      path,
+      bytes: 7,
+      sha256: hash("fixture"),
+      ttlSeconds: 86400,
+      expectedCurrentRevisionId: null,
+      maxParts: 10000,
+    }),
+  );
+  const error = result(
+    await cli(["put", "LOCAL", "DEST", "--resume", id, "--json"]),
+    2,
+  );
+  expect(error.code).toBe("UNSUPPORTED_OPERATION");
+  expect(requests).toEqual([]);
 });
 
 it("issue 62: expired upload sessions require restarting instead of resuming", async () => {

@@ -2,6 +2,13 @@
 
 **中文** | [English](automation.en.md)
 
+按[查找文件的 Skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) 操作时，先查看可用空间。在运行第二条命令之前，设置已授权的 `DECKFLOW_WORKSPACE`。
+
+```sh
+deckflow --no-input --json ws ls
+deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --limit 5
+```
+
 可设置 `DECKFLOW_LANG=en` 或传入 `--lang en` 固定诊断语言。CLI 生成的 message 和重试说明随语言变化；JSON 字段、错误码、协议枚举和服务端原始原因保持固定。
 
 注入 `DECKFLOW_API_URL`、`DECKFLOW_TOKEN`、`DECKFLOW_WORKSPACE`，并使用 `--no-input --json`。并行 Agent 推荐显式使用 `--ws`。

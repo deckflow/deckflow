@@ -3,7 +3,7 @@ import { directory } from "./runtime.js";
 import { t } from "./i18n.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { basename, dirname, join } from "node:path";
-import type { Method, Params } from "@deckflow/deckbase-sdk";
+import type { Method, Params } from "@deckflow/sdk";
 import type { Command } from "commander";
 import openBrowser from "open";
 import { createInterface } from "node:readline/promises";
@@ -497,7 +497,6 @@ export function commands(root: Command, register: Register) {
           .option("--folder <path-or-id>")
           .option("--recursive")
           .option("--create-folders")
-          .option("--ttl-days <days>")
           .option("--resume <operation-id>"),
     );
     add(
@@ -716,8 +715,6 @@ export function commands(root: Command, register: Register) {
         const base = { spaceId, fileId, revisionId };
         const file = await api("file.detail", { spaceId, fileId });
         await api("revision.detail", base);
-        if (o.replacement)
-          await api("revision.detail", { ...base, revisionId: o.replacement });
         const params = {
           ...base,
           expectedCurrentRevisionId: file.currentRevisionId ?? null,
@@ -725,7 +722,7 @@ export function commands(root: Command, register: Register) {
         return (
           (await ctx.confirm(
             action === "restore" ? t("恢复为新版本") : t("删除版本"),
-            { ...params, replacementRevisionId: o.replacement },
+            params,
           )) ??
           (action === "restore"
             ? api("revision.restore", {
@@ -733,20 +730,13 @@ export function commands(root: Command, register: Register) {
                 changeSummary: o.summary,
                 idempotencyKey: randomUUID(),
               })
-            : api("revision.remove", {
-                ...params,
-                replacementRevisionId: o.replacement,
-              }))
+            : api("revision.remove", params))
         );
       },
-      (c) =>
-        c
-          .requiredOption("--file <id>")
-          .option(
-            action === "restore"
-              ? "--summary <text>"
-              : "--replacement <revision-id>",
-          ),
+      (c) => {
+        c.requiredOption("--file <id>");
+        return action === "restore" ? c.option("--summary <text>") : c;
+      },
     );
   }
 

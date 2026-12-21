@@ -4,7 +4,7 @@ import {
   type Method,
   type Params,
   type Result,
-} from "@deckflow/deckbase-sdk";
+} from "@deckflow/sdk";
 import {
   link,
   lstat,
