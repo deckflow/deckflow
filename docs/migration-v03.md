@@ -56,7 +56,7 @@ deckflow --version
 
 ### 复现旧版安装包
 
-本地 CLI 标签 `v0.5.0`（`09764f16492325db7b0dda982bd1b88d190cbb24`）搭配 DeckBase `33e9119fb2c9577ea976f77a87008c36c957935e`，重建的归档与公开的 `@deckflow/deckflow-cli@0.5.0` 逐字节一致。先从该 DeckBase 提交构建 SDK，使用该 SDK 和锁文件安装 CLI 依赖，再执行 `pnpm build` 和 `pnpm pack`。验证环境使用 Node 24.14.1、pnpm 11.21.0 和 esbuild 0.28.2。核验时 GitHub 尚无该标签。
+本地 CLI 标签 `v0.5.0`（`09764f16492325db7b0dda982bd1b88d190cbb24`）搭配 deckflow `33e9119fb2c9577ea976f77a87008c36c957935e`，重建的归档与公开的 `@deckflow/deckflow-cli@0.5.0` 逐字节一致。先从该 deckflow 提交构建 SDK，使用该 SDK 和锁文件安装 CLI 依赖，再执行 `pnpm build` 和 `pnpm pack`。验证环境使用 Node 24.14.1、pnpm 11.21.0 和 esbuild 0.28.2。核验时 GitHub 尚无该标签。
 
 - `deckflow-deckflow-cli-0.5.0.tgz` SHA-256 `1cc47d7c8174822873dc856a5f407e0d0aef1e908abf02bc0326f82ed26d0298`
 - `dist/cli.js` SHA-256 `6fe94b1a43f9ac18e30226ad20723e1e3fda06f81c604077a32f7d15b19d59f6`

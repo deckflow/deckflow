@@ -38,7 +38,7 @@ try {
   created = true;
   const local = join(temp, "验证.txt"),
     target = folder + "/验证.txt",
-    text = "DeckFlow smoke " + randomUUID();
+    text = "deckflow smoke " + randomUUID();
   await writeFile(local, text);
   run(["put", local, target]);
   const first = run(["info", target]);

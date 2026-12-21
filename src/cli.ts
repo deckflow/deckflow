@@ -156,16 +156,16 @@ function failure(error: unknown) {
         ? t("搜索索引模型配置不匹配")
         : (
             {
-              2: t("DeckBase 拒绝了请求参数"),
+              2: t("deckflow 拒绝了请求参数"),
               3: t(
                 "认证已过期、被撤销或无效；请运行 deckflow auth login 重新认证。",
               ),
-              4: t("DeckBase 拒绝访问"),
+              4: t("deckflow 拒绝访问"),
               5: t("资源不存在或不可访问"),
               6: t("资源状态冲突，请重新读取"),
-              7: t("DeckBase 额度或计费限制"),
-              8: t("DeckBase 请求过于频繁"),
-              9: t("DeckBase 请求失败"),
+              7: t("deckflow 额度或计费限制"),
+              8: t("deckflow 请求过于频繁"),
+              9: t("deckflow 请求失败"),
             } as Record<number, string>
           )[exit];
     return {

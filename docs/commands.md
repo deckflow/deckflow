@@ -193,7 +193,7 @@ deckflow app delete merge-docs JOB_ID --yes
 
 `ws invite <account> [--role teammate|manager]` 按用户 ID、邮箱或手机号直接添加已注册账号，默认角色为 teammate。若预览已截断，`app render` 和 `jobs result` 在保存页面前返回 `RENDER_INCOMPLETE`。
 
-普通移入通过独立 `POST /spaces/:spaceId/trash`；旧版或未知服务不支持时提示升级并停止，不回退到文件/目录 DELETE。需配套部署 DeckBase 的 `trash.add` 接口。
+普通移入通过独立 `POST /spaces/:spaceId/trash`；旧版或未知服务不支持时提示升级并停止，不回退到文件/目录 DELETE。需配套部署 deckflow 的 `trash.add` 接口。
 
 ## 读取与保存已有内容
 

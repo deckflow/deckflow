@@ -237,7 +237,7 @@ export function commands(root: Command, register: Register) {
       return null;
     }
   };
-  const auth = group("auth", t("管理 DeckBase 身份"));
+  const auth = group("auth", t("管理 deckflow 身份"));
   add(
     auth,
     "login",
@@ -1189,7 +1189,7 @@ export function commands(root: Command, register: Register) {
   add(
     root,
     "api <sdk-method>",
-    t("直接调用 DeckBase SDK 方法"),
+    t("直接调用 deckflow SDK 方法"),
     async (ctx, [name], o) => {
       const method = methodOf(name);
       const params = await inputJson(o.input);

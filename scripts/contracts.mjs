@@ -17,7 +17,7 @@ const routes = Object.fromEntries(
 if (!routes["file.detail"] || !routes["search.query"])
   throw Error(t("SDK 缺少 v0.3 必需接口"));
 if (routes["tool.delete"] !== "delete")
-  throw Error(t("SDK 缺少 tool.delete，请重新构建 DeckBase SDK 并安装依赖"));
+  throw Error(t("SDK 缺少 tool.delete，请重新构建 deckflow SDK 并安装依赖"));
 writeFileSync(
   new URL("../src/sdk-methods.generated.ts", import.meta.url),
   `import type { Method } from "@deckflow/deckbase-sdk";\nexport const methods = ${JSON.stringify(routes, null, 2)} satisfies Record<Method,string>;\n`,

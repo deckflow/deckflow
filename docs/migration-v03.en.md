@@ -54,7 +54,7 @@ Run `pnpm ci:check` before release. Package validation checks the packed command
 
 ### Reproducing the legacy package
 
-The local CLI tag `v0.5.0` (`09764f16492325db7b0dda982bd1b88d190cbb24`) and DeckBase `33e9119fb2c9577ea976f77a87008c36c957935e` reproduce the published `@deckflow/deckflow-cli@0.5.0` archive byte for byte. Build the SDK from that DeckBase revision, install the locked CLI dependencies against that SDK, then run `pnpm build` and `pnpm pack` with Node 24.14.1, pnpm 11.21.0 and esbuild 0.28.2. The tag was local at verification time.
+The local CLI tag `v0.5.0` (`09764f16492325db7b0dda982bd1b88d190cbb24`) and deckflow `33e9119fb2c9577ea976f77a87008c36c957935e` reproduce the published `@deckflow/deckflow-cli@0.5.0` archive byte for byte. Build the SDK from that deckflow revision, install the locked CLI dependencies against that SDK, then run `pnpm build` and `pnpm pack` with Node 24.14.1, pnpm 11.21.0 and esbuild 0.28.2. The tag was local at verification time.
 
 - `deckflow-deckflow-cli-0.5.0.tgz` SHA-256 `1cc47d7c8174822873dc856a5f407e0d0aef1e908abf02bc0326f82ed26d0298`
 - `dist/cli.js` SHA-256 `6fe94b1a43f9ac18e30226ad20723e1e3fda06f81c604077a32f7d15b19d59f6`

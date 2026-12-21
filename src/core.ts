@@ -70,14 +70,14 @@ export const configFields = {
   apiUrl: {
     storedAs: "apiRoot",
     format: "url",
-    description: "DeckBase API 的基础地址，用于 CLI 发起 API 请求。",
-    example: "https://deckbase.example.com/api",
+    description: "deckflow API 的基础地址，用于 CLI 发起 API 请求。",
+    example: "https://deckflow.example.com/api",
   },
   webUrl: {
     storedAs: "webRoot",
     format: "url",
-    description: "DeckBase 网页的基础地址，用于生成 deckflow view 的资源链接。",
-    example: "https://deckbase.example.com",
+    description: "deckflow 网页的基础地址，用于生成 deckflow view 的资源链接。",
+    example: "https://deckflow.example.com",
   },
   space: {
     storedAs: "spaceId",
@@ -185,7 +185,7 @@ export async function hiddenToken(): Promise<string> {
           value = (value + text).slice(0, 8192);
       }
       input.on("keypress", onKey);
-      process.stderr.write("DeckBase API Key / Token: ");
+      process.stderr.write("deckflow API Key / Token: ");
     });
   } finally {
     input.setRawMode(previous);
@@ -646,7 +646,7 @@ export class Context {
       files?: readonly { file: Blob; filename?: string }[],
     ) => {
       const timeout = AbortSignal.timeout(this.requestMs);
-      if (this.opts.verbose) process.stderr.write(`DeckBase: ${method}\n`);
+      if (this.opts.verbose) process.stderr.write(`deckflow: ${method}\n`);
       const requestSignal = signal
         ? AbortSignal.any([signal, timeout])
         : timeout;
@@ -730,7 +730,7 @@ export async function poll<T>(
   }
 }
 export function methodOf(value: string): Method {
-  if (!Object.hasOwn(methods, value)) throw usage(t("未知 DeckBase SDK 方法"));
+  if (!Object.hasOwn(methods, value)) throw usage(t("未知 deckflow SDK 方法"));
   return value as Method;
 }
 export const isRead = (method: Method) =>

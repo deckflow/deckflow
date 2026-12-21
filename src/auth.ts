@@ -149,7 +149,7 @@ export async function browserLogin(
     const redirectUri = `http://127.0.0.1:${address.port}/callback`;
     process.stderr.write(t("正在创建浏览器授权请求…\n"));
     const request = await call("cliAuth.create", {
-      clientName: "DeckFlow CLI",
+      clientName: "deckflow CLI",
       mode,
       redirectUri,
       state,
@@ -226,7 +226,7 @@ export async function browserLogin(
           throw new CliError(
             "UNSUPPORTED_AUTH_SERVER",
             t(
-              "当前服务端使用共享浏览器会话 Token；请升级 DeckBase 以支持 CLI 专用授权。",
+              "当前服务端使用共享浏览器会话 Token；请升级 deckflow 以支持 CLI 专用授权。",
             ),
             3,
           );

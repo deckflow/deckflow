@@ -2,7 +2,7 @@
   "name": "deckflow",
   "version": "0.3.0",
   "type": "module",
-  "description": "DeckFlow command line client for DeckBase",
+  "description": "deckflow cloud file command line client",
   "license": "MIT",
   "repository": "https://github.com/deckflow/deckflow-cli.git",
   "bin": {

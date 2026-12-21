@@ -1,8 +1,8 @@
-# DeckFlow CLI
+# deckflow CLI
 
 **English** | [简体中文](README.zh-CN.md)
 
-`deckflow` is a DeckBase file CLI for developers, agents and CI. It manages files and directories, searches content, reads existing text and visual previews, submits processing jobs and manages revisions. The current package version is `0.3.0`.
+`deckflow` is a cloud file command line client for developers, agents and CI. It manages files and directories, searches content, reads existing text and visual previews, submits processing jobs and manages revisions. The current package version is `0.3.0`.
 
 ## Installation
 
@@ -26,13 +26,13 @@ deckflow config set lang auto
 deckflow --lang en --help
 ```
 
-Precedence: `--lang` → `DECKFLOW_LANG` → saved `lang` → system language. `auto` at any level selects system detection directly. System detection respects the message locale environment and falls back to the default Intl locale. `C` and `POSIX` use English. Language changes need no server credentials. Commands, option names, error codes and JSON keys are stable. CLI-generated messages are translated; user content and original server reasons are preserved. The local login callback follows the CLI; the DeckBase website retains its own language setting.
+Precedence: `--lang` → `DECKFLOW_LANG` → saved `lang` → system language. `auto` at any level selects system detection directly. System detection respects the message locale environment and falls back to the default Intl locale. `C` and `POSIX` use English. Language changes need no server credentials. Commands, option names, error codes and JSON keys are stable. CLI-generated messages are translated; user content and original server reasons are preserved. The local login callback follows the CLI; the deckflow website retains its own language setting.
 
 ## Quick start
 
 ```sh
-deckflow config set apiUrl https://deckbase.example.com/api
-deckflow config set webUrl https://deckbase.example.com
+deckflow config set apiUrl https://deckflow.example.com/api
+deckflow config set webUrl https://deckflow.example.com
 deckflow auth login
 deckflow config get space
 deckflow mkdir /Reports
@@ -73,7 +73,7 @@ Browser login defaults to a dedicated workspace read/write CLI token, valid for 
 
 ## Development
 
-Place DeckBase at `../deckbase`. Development uses Node.js 24, TypeScript 7.0.2 and pnpm 11.21.0. Use the DeckBase SDK with browser callback APIs, `user.self.preferredSpaceId` and `tool.delete` (tested with 0.5.1). Deploy the DeckBase API and WebUI before publishing the CLI.
+Place deckflow at `../deckbase`. Development uses Node.js 24, TypeScript 7.0.2 and pnpm 11.21.0. Use the deckflow SDK with browser callback APIs, `user.self.preferredSpaceId` and `tool.delete` (tested with 0.5.1). Deploy the deckflow API and WebUI before publishing the CLI.
 
 ```sh
 pnpm --dir ../deckbase install --frozen-lockfile
