@@ -1,10 +1,12 @@
 {
   "name": "deckflow-mcp",
+  "private": true,
   "version": "0.4.0",
-  "description": "Deckflow MCP server — AI presentation generation, document translation, revamp and 20+ file tools",
+  "description": "Hosted MCP tools for DeckFlow presentations, HTML conversion and file processing, with an optional local stdio adapter.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/deckflow/deckflow-mcp-server.git"
+    "url": "git+https://github.com/deckflow/deckflow.git",
+    "directory": "packages/mcp"
   },
   "type": "module",
   "bin": {
@@ -38,5 +40,9 @@
     "tsx": "^4.19.0",
     "typescript": "^5.7.3",
     "vitest": "^3.0.0"
+  },
+  "homepage": "https://github.com/deckflow/deckflow/tree/main/packages/mcp",
+  "bugs": {
+    "url": "https://github.com/deckflow/deckflow/issues"
   }
 }

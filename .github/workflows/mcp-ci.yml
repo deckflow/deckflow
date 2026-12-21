@@ -1,5 +1,6 @@
 name: Check MCP server
 on:
+  workflow_call:
   pull_request:
   push:
     branches: [main]
@@ -9,6 +10,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/mcp
     steps:
       - uses: actions/checkout@v5
         with:
@@ -17,6 +21,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: packages/mcp/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npm test

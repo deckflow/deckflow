@@ -29,3 +29,17 @@ For `@deckflow/sdk` use [sdk-npm-publish.yml](.github/workflows/sdk-npm-publish.
 For manual release maintenance, `pnpm release --dry-run` previews public npm and `pnpm release --github --dry-run` previews GitHub Packages. Removing `--dry-run` publishes the selected archive. A successful manual public release creates a local version tag without pushing it. GitHub Packages uses its own scoped manifest and creates no tag. Select one release path per version.
 
 Before any release, review the packaged files, confirm that the target service supports the required API methods and run `pnpm ci:check`. After release, verify the published version with a clean install and the local checks in the [README](README.md).
+
+## Hosted MCP service
+
+The [MCP service](packages/mcp) uses its own npm lockfile. Its Docker build and CI both run in that directory. The package is private to prevent accidental npm publication. The CLI and SDK use the root pnpm workspace.
+
+```sh
+cd packages/mcp
+npm ci
+npm run typecheck
+npm test
+npm run build
+```
+
+The [MCP deployment workflow](.github/workflows/mcp-deploy.yml) runs on an explicit `mcp-vX.Y.Z` tag or a manual dispatch. It reuses the service checks and builds only the service directory. Before a production deploy, check that the repository has access to the `DOCKER_REG`, `DOCKER_USER`, `POWTY_HOST` and `POWTY_USERNAME` Actions variables and the `DOCKER_PWD` and `POWTY_SSH_KEY` secrets. The production environment file stays on the host. Never commit its contents.

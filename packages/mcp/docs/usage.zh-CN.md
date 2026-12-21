@@ -6,14 +6,15 @@
 claude mcp add --transport http deckflow-pptx https://mcp.deckflow.com/v1/pptx
 ```
 
-完成授权后先调用 `tools/list`，检查工具集。文件处理可能上传内容并产生费用。本地 stdio 适配器也会请求远程服务。仅需离线探测可用 [DeckProbe MCP](https://github.com/deckflow/deckprobe-mcp-server)。
+完成授权后先调用 `tools/list`，检查工具集。文件处理可能上传内容并产生费用。本地 stdio 适配器也会请求远程服务。仅需离线探测可用 [DeckProbe MCP](https://github.com/deckflow/deckprobe/tree/main/packages/mcp)。
 
 Deckflow MCP 现在走“精品工具 + 多端点”路线：MCP tools 只暴露秒级到 2 分钟内可闭环的原子能力；生成演示文稿、换新、翻译这类分钟级 workflow 不再作为 tool 注册，后续应由 Agent Skill 或脚本编排。
 
 ## 构建
 
 ```bash
-npm install
+cd packages/mcp
+npm ci
 npm run build
 ```
 
@@ -24,7 +25,7 @@ npm run build
   "mcpServers": {
     "deckflow": {
       "command": "node",
-      "args": ["/绝对路径/deckflow-mcp/dist/entry/stdio.js"],
+      "args": ["/绝对路径/deckflow/packages/mcp/dist/entry/stdio.js"],
       "env": {
         "DECKFLOW_API_KEY": "<你的 API key>"
       }

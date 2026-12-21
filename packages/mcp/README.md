@@ -1,6 +1,6 @@
 # DeckFlow MCP Server
 
-Connect your agent to hosted tools for HTML conversion, presentation operations and file processing. This service processes inputs in the cloud. For a read-only inspection of a local document, use [DeckProbe MCP](https://github.com/deckflow/deckprobe-mcp-server). For workspace lookup, use the [DeckFlow CLI or SDK](https://github.com/deckflow/deckflow).
+Connect your agent to hosted tools for HTML conversion, presentation operations and file processing. This service processes inputs in the cloud. For a read-only inspection of a local document, use [DeckProbe MCP](https://github.com/deckflow/deckprobe/tree/main/packages/mcp). For workspace lookup, use the [DeckFlow CLI or SDK](https://github.com/deckflow/deckflow).
 
 ## Connect a remote client
 
@@ -12,7 +12,7 @@ claude mcp add --transport http deckflow-pptx https://mcp.deckflow.com/v1/pptx
 
 Complete authorization in the client, then call `tools/list`. Look for presentation tools plus `get_task` and `download_task_result`. A 401 requires authorization. If tools are missing, check the selected endpoint. Discovery requires no document. Before submitting a file or URL, confirm permission to transfer its contents and check possible processing charges. Save the task ID and check status before repeating a request.
 
-[Endpoint and authentication guide](https://docs.deckflow.com/platform/mcp/overview) · [Chinese guide](docs/usage.zh-CN.md) · [Report a problem](https://github.com/deckflow/deckflow-mcp-server/issues)
+[Endpoint and authentication guide](https://docs.deckflow.com/platform/mcp/overview) · [Chinese guide](docs/usage.zh-CN.md) · [Report a problem](https://github.com/deckflow/deckflow/issues)
 
 ## Features
 
@@ -31,7 +31,8 @@ Complete authorization in the client, then call `tools/list`. Look for presentat
 ### Build
 
 ```bash
-npm install
+cd packages/mcp
+npm ci
 npm run build   # outputs dist/entry/stdio.js and dist/entry/http.js
 ```
 
@@ -48,7 +49,7 @@ Claude Desktop / Cursor configuration:
   "mcpServers": {
     "deckflow": {
       "command": "node",
-      "args": ["/absolute/path/to/deckflow-mcp/dist/entry/stdio.js"],
+      "args": ["/absolute/path/to/deckflow/packages/mcp/dist/entry/stdio.js"],
       "env": {
         "DECKFLOW_API_KEY": "<your API key>"
       }
@@ -62,7 +63,7 @@ Claude Code:
 ```bash
 claude mcp add deckflow \
   -e DECKFLOW_API_KEY=<your API key> \
-  -- node /absolute/path/to/deckflow-mcp/dist/entry/stdio.js
+  -- node /absolute/path/to/deckflow/packages/mcp/dist/entry/stdio.js
 ```
 
 Add `DECKFLOW_SPACE_ID=<your space ID>` to pin a specific space; otherwise the first activated space of the account is used.

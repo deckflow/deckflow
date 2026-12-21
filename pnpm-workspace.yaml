@@ -1,4 +1,6 @@
 packages:
   - 'packages/*'
+  # The hosted service builds separately from its npm lockfile and Dockerfile.
+  - '!packages/mcp'
 allowBuilds:
   esbuild: true

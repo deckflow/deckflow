@@ -39,7 +39,7 @@ An empty page can be a valid result. On failure, check the exit code and `error.
 | Search from a terminal or CI                           | [CLI automation](https://github.com/deckflow/deckflow/blob/main/docs/automation.en.md)                                     | Use `--no-input --json` and check the exit status and `ok`.                                              |
 | Browse files, upload and subscribe to events in an app | [`@deckflow/sdk`](https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start)                                 | Supply the API address and an authorized session. Keep long-lived keys on the server.                    |
 | Ask an agent to find a file                            | [Task skills](https://github.com/deckflow/deckflow/blob/main/skills/README.md)                                             | Grant read access to the workspace. List tasks with `npx skills add deckflow/deckflow --list`.           |
-| Work on presentations through remote MCP               | [MCP setup](https://docs.deckflow.com/platform/mcp/overview) · [Toolsets](https://github.com/deckflow/deckflow-mcp-server) | Connect an HTTP MCP client to `https://mcp.deckflow.com/v1/pptx`, authorize it and inspect `tools/list`. |
+| Work on presentations through remote MCP               | [MCP setup](https://docs.deckflow.com/platform/mcp/overview) · [Toolsets](https://github.com/deckflow/deckflow/tree/main/packages/mcp) | Connect an HTTP MCP client to `https://mcp.deckflow.com/v1/pptx`, authorize it and inspect `tools/list`. |
 
 Remote MCP sends content to the cloud. Confirm permission and any charges before calling a tool. Use the CLI or SDK for workspace search.
 

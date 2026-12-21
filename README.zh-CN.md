@@ -39,7 +39,7 @@ deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --lim
 | 在终端或 CI 中查询文件           | [CLI 自动化](https://github.com/deckflow/deckflow/blob/main/docs/automation.md)                                         | 使用 `--no-input --json`，检查退出码和 `ok`。                                                 |
 | 在应用中浏览文件、上传和接收事件 | [`@deckflow/sdk`](https://github.com/deckflow/deckflow/blob/main/packages/sdk/README-zh-CN.md)                          | 提供服务地址和授权。长期密钥仅存放在服务端。                                                  |
 | 让 Agent 查找文件                | [任务清单](https://github.com/deckflow/deckflow/blob/main/skills/README.md)                                             | 需要工作空间读取权限，可通过 `npx skills add deckflow/deckflow --list` 查看任务。             |
-| 通过远程 MCP 操作演示文稿        | [连接指南](https://docs.deckflow.com/platform/mcp/overview) · [工具集](https://github.com/deckflow/deckflow-mcp-server) | 将 HTTP 客户端连接到 `https://mcp.deckflow.com/v1/pptx`，授权后用 `tools/list` 核对可用工具。 |
+| 通过远程 MCP 操作演示文稿        | [连接指南](https://docs.deckflow.com/platform/mcp/overview) · [工具集](https://github.com/deckflow/deckflow/tree/main/packages/mcp) | 将 HTTP 客户端连接到 `https://mcp.deckflow.com/v1/pptx`，授权后用 `tools/list` 核对可用工具。 |
 
 远程 MCP 会向云端发送内容。调用前核对权限和费用。工作空间检索使用 CLI 或 SDK。
 
