@@ -42,7 +42,7 @@ deckflow --no-input --json config get lang
 
 后端后续工作：回收站；原子覆盖及移动并改名；跨文件目录名称唯一约束；空间 slug/创建/删除/统计；lexical/hybrid 控制；问答会话；完整缓存文本接口；任务列表及取消；媒体处理和结构化 Office API。
 
-构建从锁定的公开 `@deckflow/sdk` 的类型声明及运行时代码生成方法清单。升级 SDK 后运行 `pnpm ci:check`。
+构建从主仓内 `@deckflow/sdk` 的类型声明及运行时代码生成方法清单。升级 SDK 后运行 `pnpm ci:check`。
 
 ## 分享命令迁移
 

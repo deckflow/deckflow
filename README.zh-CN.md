@@ -1,14 +1,14 @@
-# DeckFlow CLI
+# DeckFlow
 
-[English](README.md) | **简体中文**
+[English](https://github.com/deckflow/deckflow/blob/main/README.md) | **简体中文**
 
-用 DeckFlow CLI 在 DeckBase 工作空间里查找文件、读取预览或提交处理任务。脚本可以通过 `--no-input --json` 检查结果并追踪任务。
+在云端工作空间查找文件、读取预览、管理版本和跟踪处理任务。在终端或 CI 中使用 DeckFlow CLI，应用中使用 JavaScript 和 TypeScript SDK，Agent 可直接使用任务 Skill。这里维护的是 DeckBase 工作空间的客户端，云端服务单独运行。
 
-[DeckFlow 主仓库](https://github.com/deckflow/deckflow) · [文件查找 Skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) · [JavaScript 与 TypeScript SDK](https://github.com/deckflow/sdk) · [npm 版本](https://www.npmjs.com/package/deckflow?activeTab=versions) · [反馈问题](https://github.com/deckflow/deckflow-cli/issues)
+[CLI 源码](https://github.com/deckflow/deckflow/tree/main/packages/cli) · [文件查找 Skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) · [JavaScript 与 TypeScript SDK](https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start) · [npm 版本](https://www.npmjs.com/package/deckflow?activeTab=versions) · [反馈问题](https://github.com/deckflow/deckflow/issues)
 
 访问工作空间需要授权，搜索会发送查询内容，上传会发送文件，处理任务可能消耗额度。需要在本地处理时，可用 [DeckProbe](https://github.com/deckflow/deckprobe) 检查文件，用 [DeckUse](https://github.com/deckflow/deckuse) 编辑 Office 文档。
 
-## 从公共 npm 安装
+## 快速开始
 
 需要 Node.js 18.17 或更高版本。安装包已内置 SDK。以下检查无需登录。
 
@@ -19,7 +19,29 @@ deckflow --help
 deckflow --no-input --json config get lang
 ```
 
-最后一条命令应返回 `ok: true`，且 `data.key` 为 `lang`。源码与公共 npm 的版本可能不同。请用 `deckflow --help` 核对当前版本支持的命令。若同名命令已被旧包占用，参阅[迁移说明](docs/migration-v03.md)。
+最后一条命令应返回 `ok: true`，且 `data.key` 为 `lang`。源码与公共 npm 的版本可能不同。请用 `deckflow --help` 核对当前版本支持的命令。若同名命令已被旧包占用，参阅[迁移说明](https://github.com/deckflow/deckflow/blob/main/docs/migration-v03.md)。
+
+### 只读查询
+
+按[认证指南](https://github.com/deckflow/deckflow/blob/main/docs/auth-and-workspaces.md)登录。自动化环境通过受保护的环境变量提供 `DECKFLOW_API_URL` 和 `DECKFLOW_TOKEN`。先列出工作空间，再用获授权的 ID 设置 `DECKFLOW_WORKSPACE`，执行第二条命令。
+
+```sh
+deckflow --no-input --json ws ls
+deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --limit 5
+```
+
+结果为空也可能是正常查询。失败时检查退出码和 `error.code`，缺少授权时停止。向 [GitHub Issues](https://github.com/deckflow/deckflow/issues) 反馈时移除凭证、签名链接和私人文件名。
+
+## 选择接入方式
+
+| 任务                             | 入口                                                                                                                    | 使用条件                                                                                      |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 在终端或 CI 中查询文件           | [CLI 自动化](https://github.com/deckflow/deckflow/blob/main/docs/automation.md)                                         | 使用 `--no-input --json`，检查退出码和 `ok`。                                                 |
+| 在应用中浏览文件、上传和接收事件 | [`@deckflow/sdk`](https://github.com/deckflow/deckflow/blob/main/packages/sdk/README-zh-CN.md)                          | 提供服务地址和授权。长期密钥仅存放在服务端。                                                  |
+| 让 Agent 查找文件                | [任务清单](https://github.com/deckflow/deckflow/blob/main/skills/README.md)                                             | 需要工作空间读取权限，可通过 `npx skills add deckflow/deckflow --list` 查看任务。             |
+| 通过远程 MCP 操作演示文稿        | [连接指南](https://docs.deckflow.com/platform/mcp/overview) · [工具集](https://github.com/deckflow/deckflow-mcp-server) | 将 HTTP 客户端连接到 `https://mcp.deckflow.com/v1/pptx`，授权后用 `tools/list` 核对可用工具。 |
+
+远程 MCP 会向云端发送内容。调用前核对权限和费用。工作空间检索使用 CLI 或 SDK。
 
 ### 可选的 GitHub Packages 渠道
 
@@ -47,7 +69,7 @@ deckflow --lang en --help
 
 优先级：`--lang` → `DECKFLOW_LANG` → 已保存的 `lang` → 系统语言。任一层显式设置 `auto` 时直接读取系统语言。系统检测识别 `LANGUAGE`、`LC_ALL`、`LC_MESSAGES`、`LANG`，缺失时读取 Intl 默认 locale；`C/POSIX` 使用英文。语言设置无需登录或配置服务端。命令名、参数名、错误码及 JSON 字段保持固定；CLI 生成的错误说明和提示跟随语言，用户内容及服务端原始原因保持原文。本地授权回调页跟随 CLI，DeckBase 授权网站使用独立网页语言设置。
 
-## 快速开始
+## 登录和上传
 
 将 `DECKFLOW_API_URL` 和 `DECKFLOW_WEB_URL` 设为工作空间管理员提供的服务地址，登录前请核对。示例会创建文件夹并上传文件，请使用已获授权的测试空间和示例 PDF。
 
@@ -82,7 +104,7 @@ deckflow ls / --ws OTHER_WORKSPACE_ID --json
 
 后端未提供的功能会明确返回 `NOT_IMPLEMENTED` 或 `UNSUPPORTED_OPERATION`。默认软删除尚未支持；永久删除须显式使用 `rm --permanent` 并确认。`ops` 默认返回处理产物，指定 `--output` 才创建受管文件。完整支持范围见命令参考。
 
-使用 `app` 管理应用任务，`page` 管理分享页，`album` 管理工作区专辑。专辑草稿创建与退订限制、Bash 和 Zsh 补全安装见[命令参考](docs/commands.md)。
+使用 `app` 管理应用任务，`page` 管理分享页，`album` 管理工作区专辑。专辑草稿创建与退订限制、Bash 和 Zsh 补全安装见[命令参考](https://github.com/deckflow/deckflow/blob/main/docs/commands.md)。
 
 ```sh
 deckflow share /Reports/report.pdf --ttl 3h
@@ -92,26 +114,26 @@ deckflow album ls
 
 使用 `--json` 时，结果写入 stdout。`share --json` 失败时只向 stderr 输出错误对象，stdout 为空。Agent 和 CI 可使用 `--no-input --json`，并通过 `ok`、`error.code` 和退出码判断结果。
 
-`deckflow auth login` 默认通过浏览器一次确认，签发独立的工作空间读写 CLI Token，默认有效期 30 天，可用 `auth logout --revoke` 单独撤销，不复用或退出浏览器会话。显式导入使用 `auth login --with-token`，`--token-stdin` 保留为别名。`DECKFLOW_TOKEN` 仅覆盖当前环境，不会自动保存；登录或切换前应清除该变量。使用 `auth accounts` 与 `auth switch --user ACCOUNT_ID` 管理按 API 实例隔离的账号。参见[认证与迁移说明](docs/auth-and-workspaces.md)。
+`deckflow auth login` 默认通过浏览器一次确认，签发独立的工作空间读写 CLI Token，默认有效期 30 天，可用 `auth logout --revoke` 单独撤销，不复用或退出浏览器会话。显式导入使用 `auth login --with-token`，`--token-stdin` 保留为别名。`DECKFLOW_TOKEN` 仅覆盖当前环境，不会自动保存；登录或切换前应清除该变量。使用 `auth accounts` 与 `auth switch --user ACCOUNT_ID` 管理按 API 实例隔离的账号。参见[认证与迁移说明](https://github.com/deckflow/deckflow/blob/main/docs/auth-and-workspaces.md)。
 
-- [v0.3 迁移说明](docs/migration-v03.md)
-- [命令参考与支持矩阵](docs/commands.md)
-- [认证与工作空间](docs/auth-and-workspaces.md)
-- [Agent 与 CI](docs/automation.md)
+- [v0.3 迁移说明](https://github.com/deckflow/deckflow/blob/main/docs/migration-v03.md)
+- [命令参考与支持矩阵](https://github.com/deckflow/deckflow/blob/main/docs/commands.md)
+- [认证与工作空间](https://github.com/deckflow/deckflow/blob/main/docs/auth-and-workspaces.md)
+- [Agent 与 CI](https://github.com/deckflow/deckflow/blob/main/docs/automation.md)
 
 ## 本地开发
 
-使用 Node.js 24 和 `package.json` 中指定的 pnpm 版本。构建使用锁文件固定的公开 `@deckflow/sdk`。
+使用 Node.js 24 和 `package.json` 中指定的 pnpm 版本。CLI 构建会打入[主仓中的 SDK](https://github.com/deckflow/deckflow/tree/main/packages/sdk)。
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm ci:check
-node dist/cli.js --help
-pnpm pack
+node packages/cli/dist/cli.js --help
+pnpm pack:cli
 ```
 
-[贡献指南](https://github.com/deckflow/deckflow-cli/blob/main/CONTRIBUTING.md) 介绍了双渠道验包、[标签发布流程](https://github.com/deckflow/deckflow-cli/blob/main/.github/workflows/npm-publish.yml)及手动发布方式。
+[贡献指南](https://github.com/deckflow/deckflow/blob/main/CONTRIBUTING.md) 介绍了双渠道验包、[标签发布流程](https://github.com/deckflow/deckflow/blob/main/.github/workflows/npm-publish.yml)及手动发布方式。
 
 ## 许可证
 
-本项目采用 [MIT 许可证](LICENSE)。
+CLI 采用 [MIT 许可证](https://github.com/deckflow/deckflow/blob/main/LICENSE)。[SDK 清单](https://github.com/deckflow/deckflow/blob/main/packages/sdk/package.json) 沿用 `UNLICENSED` 标记。

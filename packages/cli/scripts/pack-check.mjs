@@ -164,6 +164,10 @@ try {
   }
   for (const filename of ["README.md", "README.zh-CN.md"]) {
     const readme = await readFile(join(installed, filename), "utf8");
+    assert.equal(
+      readme,
+      await readFile(new URL("../../../" + filename, import.meta.url), "utf8"),
+    );
     assert.ok(
       readme.includes(
         "npm install -g deckflow --registry=https://registry.npmjs.org",

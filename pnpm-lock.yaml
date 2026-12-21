@@ -6,11 +6,13 @@ settings:
 
 importers:
 
-  .:
+  .: {}
+
+  packages/cli:
     devDependencies:
       '@deckflow/sdk':
-        specifier: 0.5.1
-        version: 0.5.1
+        specifier: workspace:*
+        version: link:../sdk
       '@types/node':
         specifier: '22'
         version: 22.20.5
@@ -39,11 +41,9 @@ importers:
         specifier: latest
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.6(@types/node@22.20.5)(esbuild@0.28.2))
 
-packages:
+  packages/sdk: {}
 
-  '@deckflow/sdk@0.5.1':
-    resolution: {integrity: sha512-ANGe2hl7KlNZQb5J3+KBvwyvQ0SXtMHQS+G3OULYzV/J+af+x2akdJSGsF6Pm1OZ1y/RSvpQd20UXWtI8WenWA==}
-    engines: {node: '>=22.12.0'}
+packages:
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -789,8 +789,6 @@ packages:
     engines: {node: '>=18'}
 
 snapshots:
-
-  '@deckflow/sdk@0.5.1': {}
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true

@@ -1,0 +1,69 @@
+{
+  "name": "deckflow",
+  "version": "0.5.0",
+  "type": "module",
+  "description": "Manage DeckBase files from the command line. Search workspace content, share files, run processing jobs and track revisions.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deckflow/deckflow.git",
+    "directory": "packages/cli"
+  },
+  "bin": {
+    "deckflow": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "install:global": "node scripts/install-global.mjs",
+    "release": "node scripts/release.mjs",
+    "contracts": "node scripts/contracts.mjs",
+    "typecheck": "pnpm contracts && tsc --noEmit",
+    "test": "pnpm build && vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "pack:check": "node scripts/pack-check.mjs",
+    "ci:check": "pnpm i18n:check && pnpm format:check && pnpm typecheck && pnpm test && pnpm pack:check",
+    "i18n:check": "node scripts/i18n-check.mjs",
+    "prepack": "node scripts/package-docs.mjs stage",
+    "postpack": "node scripts/package-docs.mjs clean"
+  },
+  "devDependencies": {
+    "@deckflow/sdk": "workspace:*",
+    "@types/node": "22",
+    "@types/proper-lockfile": "4.1.4",
+    "commander": "13.1.0",
+    "esbuild": "latest",
+    "open": "10.2.0",
+    "prettier": "latest",
+    "proper-lockfile": "4.1.2",
+    "typescript": "7.0.2",
+    "vitest": "latest"
+  },
+  "homepage": "https://github.com/deckflow/deckflow#quick-start",
+  "bugs": {
+    "url": "https://github.com/deckflow/deckflow/issues"
+  },
+  "keywords": [
+    "deckflow",
+    "deckbase",
+    "cli",
+    "workspace",
+    "file-management",
+    "document-search",
+    "version-history"
+  ]
+}

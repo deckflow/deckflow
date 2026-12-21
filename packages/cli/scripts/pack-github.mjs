@@ -11,9 +11,14 @@ export function stageGithubPackage(root, temp) {
   assert.equal(source.name, "deckflow");
   const stage = join(temp, "github");
   mkdirSync(stage);
-  for (const file of ["README.md", ...source.files]) {
-    cpSync(join(root, file), join(stage, file), { recursive: true });
+  for (const file of source.files) {
+    const from = file === "dist" ? root : join(root, "../..");
+    cpSync(join(from, file), join(stage, file), { recursive: true });
   }
+  // This temporary directory already includes its docs and has no workspace.
+  delete source.scripts.prepack;
+  delete source.scripts.postpack;
+  delete source.devDependencies;
   writeFileSync(
     join(stage, "package.json"),
     JSON.stringify(

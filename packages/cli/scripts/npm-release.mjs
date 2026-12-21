@@ -13,8 +13,9 @@ export function validatePackage(tag, manifest = source) {
   assert.equal(manifest.version, source.version);
   assert.equal(
     manifest.repository?.url,
-    "git+https://github.com/deckflow/deckflow-cli.git",
+    "git+https://github.com/deckflow/deckflow.git",
   );
+  assert.equal(manifest.repository?.directory, "packages/cli");
   assert.equal(manifest.bin?.deckflow, "dist/cli.js");
   assert.deepEqual(manifest.publishConfig, {
     registry: "https://registry.npmjs.org/",

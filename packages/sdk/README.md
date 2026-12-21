@@ -1,0 +1,83 @@
+# DeckFlow SDK
+
+**English** · [简体中文](https://github.com/deckflow/deckflow/blob/main/packages/sdk/README-zh-CN.md)
+
+Browse files in a DeckFlow workspace, upload a document or keep a view in sync with server-sent events. Use this client in Node.js or a browser. For a terminal workflow, see the [DeckFlow CLI](https://github.com/deckflow/deckflow#quick-start).
+
+[Workspace guide and skills](https://github.com/deckflow/deckflow) · [Quick start](#quick-start) · [npm releases](https://www.npmjs.com/package/@deckflow/sdk?activeTab=versions)
+
+Requests go to the workspace service. A file upload sends its contents to remote storage. Use a read-only credential for listing files. Processing jobs may incur charges.
+
+`@deckflow/sdk` is a JavaScript and TypeScript client for Deckbase. It generates method names, parameters, and return types from the API contracts. It supports both ESM and CommonJS and has no runtime dependencies.
+
+[Report an issue](https://github.com/deckflow/deckflow/issues/new) · [Browse issues](https://github.com/deckflow/deckflow/issues)
+
+## Installation
+
+```sh
+npm install @deckflow/sdk
+```
+
+Use Node.js 22.12.0 or later. In a browser, you need `fetch` support. For cross-origin requests, the server must allow your application's origin.
+
+If your npm configuration routes the `@deckflow` scope to GitHub Packages, you can select the public npm registry for this installation.
+
+```sh
+npm install @deckflow/sdk --@deckflow:registry=https://registry.npmjs.org/
+```
+
+To install from GitHub Packages, configure credentials with read access first.
+
+```sh
+npm install @deckflow/sdk --@deckflow:registry=https://npm.pkg.github.com/
+```
+
+## Quick start
+
+This example lists files in a space. Replace the example URL with your API base URL, including any path prefix. Pass a session token or API key without the `Bearer` prefix. The client adds it automatically. Keep long-lived API keys out of browser code.
+
+```ts
+import { createClient, type Params, type Result } from "@deckflow/sdk";
+
+export async function listFiles(credential: string, spaceId: string) {
+  const client = createClient("https://api.example.com", credential);
+  const params: Params<"file.list"> = { spaceId, _maxResults: 20 };
+  const page: Result<"file.list"> = await client.call("file.list", params);
+
+  console.log(`Total files: ${page.count}`);
+  for (const file of page.rows) console.log(file.id, file.name);
+  return page;
+}
+```
+
+A successful request returns `count` and `rows`. An empty list is valid. If a call fails, check the HTTP status before retrying. For example, request read access after a 403.
+
+```ts
+try {
+  await listFiles(credential, spaceId);
+} catch (error) {
+  if (error instanceof Error && 'status' in error && error.status === 403) {
+    console.error('Check access to the selected workspace.');
+  } else {
+    throw error;
+  }
+}
+```
+
+`call` infers the parameter and return types from the method name. Use `Method`, `Params<M>`, and `Result<M>` to type your own wrappers, or inspect `DeckbaseApi` for the full API contract. Date and time fields arrive as JSON strings.
+
+## Requests and errors
+
+- Pass a `fetch`-compatible function as the third argument to `createClient` to override the global `fetch`.
+- Use `client.call(method, params, { headers, signal, credentials })` to set request headers, cancel a request, or control when the browser sends cookies.
+- For HTTP errors, the SDK throws an error with `status` and `message`. The error also includes `code` and `data` when the server provides them.
+
+## Uploads and real-time events
+
+- Use `uploadAvatar` with `space.setAvatar` or `spaceUser.setAvatar` for avatars. Use `uploadTool` with `tool.create` or `tool.batch` for tool inputs. Both helpers accept `Blob` and `File` objects and build multipart requests automatically.
+- For regular files, start an upload session to get a signed URL. Upload the file directly to object storage. Once the upload passes verification, pass the `uploadId` to `file.add`.
+- Call `client.subscribeEvents({ signal, onEvent, onState })` to receive server-sent events from `/events`. The client reconnects automatically after a disconnect. Reload the current data on `ready` or `resync`, and refresh affected resources on `invalidate`. To unsubscribe, call `abort()` on the controller that supplied the signal.
+
+## Feedback
+
+Use [GitHub Issues](https://github.com/deckflow/deckflow/issues) to report bugs or request features. For bugs, include the SDK version, runtime environment, a minimal reproduction, and the expected and actual results. Remove tokens, API keys, signed URLs, and private file contents before posting.

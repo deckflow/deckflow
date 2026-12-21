@@ -49,4 +49,4 @@ A processing timeout does not cancel the server job. Retain its handle for statu
 
 `grep` uses server RE2 with budgets of 2000 candidate chunks, 64 MiB and 3 seconds, returning at most 1000 hits. Final coverage and warnings are retained in provenance. `seek` is semantic and does not fall back to lexical retrieval. `ask` may incur charges; replay safely with `--idempotency-key`.
 
-Real smoke tests require a dedicated workspace: set `DECKFLOW_SMOKE_SPACE` and authentication variables, build, then run `node scripts/live-smoke.mjs`. The script permanently deletes its own resources and waits for deletion.
+Real smoke tests require a dedicated workspace: set `DECKFLOW_SMOKE_SPACE` and authentication variables, build, then run `cd packages/cli && node scripts/live-smoke.mjs`. The script permanently deletes its own resources and waits for deletion.

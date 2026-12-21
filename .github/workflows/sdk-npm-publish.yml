@@ -1,0 +1,91 @@
+name: Verify and publish @deckflow/sdk
+on:
+  push:
+    branches: [main]
+    tags: ["sdk-v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node packages/sdk/test/workspace.mjs
+      - name: Pack and install exactly what will be published
+        working-directory: packages/sdk
+        run: |
+          set -euo pipefail
+          test "$(node -p "require('./package.json').name")" = "@deckflow/sdk"
+          dest="$RUNNER_TEMP/package"
+          mkdir -p "$dest"
+          npm pack --ignore-scripts --pack-destination "$dest"
+          source="$PWD"
+          cd "$(mktemp -d)"
+          npm install --no-audit --no-fund --ignore-scripts "$dest"/*.tgz
+          cmp "$source/README.md" node_modules/@deckflow/sdk/README.md
+          cmp "$source/README-zh-CN.md" node_modules/@deckflow/sdk/README-zh-CN.md
+          test -s node_modules/@deckflow/sdk/index.d.ts
+          node --input-type=module -e "import { createClient } from '@deckflow/sdk'; if (typeof createClient !== 'function') process.exit(1)"
+          node -e "if (typeof require('@deckflow/sdk').createClient !== 'function') process.exit(1)"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        with:
+          name: deckflow-sdk
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+          retention-days: 5
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'deckflow/deckflow'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: npm-sdk
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          check-latest: true
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: deckflow-sdk
+      - name: Verify tag and registry state, then publish via npm OIDC
+        run: |
+          set -euo pipefail
+          files=(*.tgz)
+          test "${#files[@]}" = 1
+          archive="${files[0]}"
+          tar -xOzf "$archive" package/package.json > manifest.json
+          name="$(node -p "require('./manifest.json').name")"
+          version="$(node -p "require('./manifest.json').version")"
+          test "$name" = '@deckflow/sdk'
+          test "$(node -p "require('./manifest.json').repository.directory")" = 'packages/sdk'
+          test "$(node -p "require('./manifest.json').repository.url")" = 'git+https://github.com/deckflow/deckflow.git'
+          test "$GITHUB_REF_NAME" = "sdk-v$version"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          endpoint="https://registry.npmjs.org/$name/$version"
+          curl -fsS --retry 2 "https://registry.npmjs.org/$name" -o history.json
+          node -e 'const h = require("./history.json"); if (h.name !== "@deckflow/sdk" || !h.versions?.[h["dist-tags"]?.latest]) process.exit(1)'
+          code="$(curl -sS --retry 2 -o published.json -w '%{http_code}' "$endpoint")"
+          digest="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          if [[ "$code" == 200 ]]; then
+            test "$(node -p "require('./published.json').dist.integrity")" = "$digest"
+            echo "$name@$version already published with this digest."
+            exit 0
+          fi
+          test "$code" = 404
+          node -e 'if (Object.hasOwn(require("./history.json").versions, process.argv[1])) process.exit(1)' "$version"
+          npm publish "$archive" --access public --provenance --ignore-scripts --registry=https://registry.npmjs.org/
+          curl -fsS --retry 5 --retry-all-errors "$endpoint" -o published.json
+          test "$(node -p "require('./published.json').dist.integrity")" = "$digest"

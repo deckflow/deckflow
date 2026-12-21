@@ -1,0 +1,43 @@
+{
+  "name": "@deckflow/sdk",
+  "version": "0.5.1",
+  "description": "Typed JavaScript and TypeScript client for DeckBase workspace files, uploads and real-time events in Node.js and browsers.",
+  "homepage": "https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deckflow/deckflow.git",
+    "directory": "packages/sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/deckflow/deckflow/issues"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "require": "./index.js",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md",
+    "README-zh-CN.md"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "deckflow",
+    "deckbase",
+    "sdk",
+    "typescript",
+    "nodejs",
+    "browser",
+    "file-upload",
+    "server-sent-events"
+  ]
+}

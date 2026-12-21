@@ -24,14 +24,14 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Verify tag and public package
-        run: node scripts/npm-release.mjs "$GITHUB_REF_NAME"
+        run: node packages/cli/scripts/npm-release.mjs "$GITHUB_REF_NAME"
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
       - run: pnpm ci:check
       - name: Test the exact public archive
         run: |
           mkdir -p "$RUNNER_TEMP/release"
-          pnpm pack --pack-destination "$RUNNER_TEMP/release"
+          pnpm --dir packages/cli pack --pack-destination "$RUNNER_TEMP/release"
           pnpm pack:check "$RUNNER_TEMP/release/deckflow-${GITHUB_REF_NAME#v}.tgz"
       - uses: actions/upload-artifact@v4
         with:
@@ -41,6 +41,7 @@ jobs:
           retention-days: 7
 
   publish:
+    if: github.repository == 'deckflow/deckflow'
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -64,7 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/release/deckflow-${GITHUB_REF_NAME#v}.tgz"
-          plan="$(node scripts/npm-release.mjs "$GITHUB_REF_NAME" "$archive")"
+          plan="$(node packages/cli/scripts/npm-release.mjs "$GITHUB_REF_NAME" "$archive")"
           case "$plan" in
             exists) echo "Skipping a version already on npm." ;;
             publish) npm publish "$archive" --registry=https://registry.npmjs.org/ --access public --provenance --ignore-scripts ;;

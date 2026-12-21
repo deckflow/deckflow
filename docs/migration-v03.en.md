@@ -40,7 +40,7 @@ Legacy api/action commands are removed. `--space` becomes `--ws`; `DECKFLOW_SPAC
 
 Future backend work: trash; atomic overwrite and simultaneous move/rename; cross-file/folder unique names; workspace slugs, creation, deletion and statistics; lexical/hybrid controls; answer sessions; complete cached text APIs; job listing/cancellation; media processing and structured Office APIs.
 
-The build generates the method manifest from the pinned public `@deckflow/sdk` declarations and runtime routes. Run `pnpm ci:check` whenever you change SDK versions.
+The build generates the method manifest from the workspace `@deckflow/sdk` declarations and runtime routes. Run `pnpm ci:check` whenever you change SDK versions.
 
 ## Sharing migration
 

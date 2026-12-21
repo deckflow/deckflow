@@ -1,14 +1,14 @@
-# DeckFlow CLI
+# DeckFlow
 
-**English** | [简体中文](README.zh-CN.md)
+**English** | [简体中文](https://github.com/deckflow/deckflow/blob/main/README.zh-CN.md)
 
-Use the DeckFlow CLI to find a file in a DeckBase workspace, read its preview, or submit it for processing. Scripts can use `--no-input --json` to check the result and track the job.
+Find files in a cloud workspace, read previews, manage revisions and track processing jobs. Use the DeckFlow CLI in a terminal or CI, the JavaScript and TypeScript SDK in an app, or a task skill with your agent. This repository contains the clients for DeckBase workspaces. The cloud service runs separately.
 
-[DeckFlow](https://github.com/deckflow/deckflow) · [Find a file skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) · [JavaScript and TypeScript SDK](https://github.com/deckflow/sdk) · [npm versions](https://www.npmjs.com/package/deckflow?activeTab=versions) · [Issues](https://github.com/deckflow/deckflow-cli/issues)
+[CLI source](https://github.com/deckflow/deckflow/tree/main/packages/cli) · [Find a file skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) · [JavaScript and TypeScript SDK](https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start) · [npm versions](https://www.npmjs.com/package/deckflow?activeTab=versions) · [Issues](https://github.com/deckflow/deckflow/issues)
 
 Workspace operations require an authorized service connection. Searches send query text, uploads send file contents and processing may consume credits. For local work, use [DeckProbe](https://github.com/deckflow/deckprobe) to inspect files or [DeckUse](https://github.com/deckflow/deckuse) to edit Office documents.
 
-## Install from public npm
+## Quick start
 
 Use Node.js 18.17 or later. The installer bundles the SDK. Check the installed version and local language setting without signing in.
 
@@ -19,7 +19,29 @@ deckflow --help
 deckflow --no-input --json config get lang
 ```
 
-Expect `ok: true` and `data.key` equal to `lang`. Source and registry versions can differ. Consult `deckflow --help` for installed commands. If another package owns the command, follow the [migration guide](docs/migration-v03.en.md).
+Expect `ok: true` and `data.key` equal to `lang`. Source and registry versions can differ. Consult `deckflow --help` for installed commands. If another package owns the command, follow the [migration guide](https://github.com/deckflow/deckflow/blob/main/docs/migration-v03.en.md).
+
+### Find a file without making changes
+
+Follow the [sign-in guide](https://github.com/deckflow/deckflow/blob/main/docs/auth-and-workspaces.en.md). In automation, supply `DECKFLOW_API_URL` and `DECKFLOW_TOKEN` through the runner's protected environment. Run the first command, then set `DECKFLOW_WORKSPACE` to an authorized ID before the second.
+
+```sh
+deckflow --no-input --json ws ls
+deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --limit 5
+```
+
+An empty page can be a valid result. On failure, check the exit code and `error.code`. Stop if access is missing. Remove tokens, signed links and private filenames before [reporting an issue](https://github.com/deckflow/deckflow/issues).
+
+## Choose an integration
+
+| Task                                                   | Entry point                                                                                                                | What you need                                                                                            |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Search from a terminal or CI                           | [CLI automation](https://github.com/deckflow/deckflow/blob/main/docs/automation.en.md)                                     | Use `--no-input --json` and check the exit status and `ok`.                                              |
+| Browse files, upload and subscribe to events in an app | [`@deckflow/sdk`](https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start)                                 | Supply the API address and an authorized session. Keep long-lived keys on the server.                    |
+| Ask an agent to find a file                            | [Task skills](https://github.com/deckflow/deckflow/blob/main/skills/README.md)                                             | Grant read access to the workspace. List tasks with `npx skills add deckflow/deckflow --list`.           |
+| Work on presentations through remote MCP               | [MCP setup](https://docs.deckflow.com/platform/mcp/overview) · [Toolsets](https://github.com/deckflow/deckflow-mcp-server) | Connect an HTTP MCP client to `https://mcp.deckflow.com/v1/pptx`, authorize it and inspect `tools/list`. |
+
+Remote MCP sends content to the cloud. Confirm permission and any charges before calling a tool. Use the CLI or SDK for workspace search.
 
 ### Optional GitHub Packages installation
 
@@ -47,7 +69,7 @@ deckflow --lang en --help
 
 Precedence: `--lang` → `DECKFLOW_LANG` → saved `lang` → system language. `auto` at any level selects system detection directly. System detection respects the message locale environment and falls back to the default Intl locale. `C` and `POSIX` use English. Language changes need no server credentials. Commands, option names, error codes and JSON keys are stable. CLI-generated messages are translated; user content and original server reasons are preserved. The local login callback follows the CLI; the DeckBase website retains its own language setting.
 
-## Quick start
+## Sign in and upload
 
 Set `DECKFLOW_API_URL` and `DECKFLOW_WEB_URL` to the addresses supplied by your workspace administrator. Confirm them before signing in. The example creates a folder and uploads a file. Use an authorized test workspace and a sample PDF.
 
@@ -74,7 +96,7 @@ Replace IDs with actual values. `ws use` persists the default workspace. Overrid
 
 Unavailable backend capabilities return `NOT_IMPLEMENTED` or `UNSUPPORTED_OPERATION`. Soft deletion is unavailable. Permanent deletion requires `rm --permanent` and confirmation. Processing returns artifacts unless `--output` requests managed files.
 
-Use `app` for app jobs, `page` for share pages and `album` for workspace albums. See the [command reference](docs/commands.en.md) for draft creation and unsubscribe limits, and instructions for Bash and Zsh completion.
+Use `app` for app jobs, `page` for share pages and `album` for workspace albums. See the [command reference](https://github.com/deckflow/deckflow/blob/main/docs/commands.en.md) for draft creation and unsubscribe limits, and instructions for Bash and Zsh completion.
 
 ```sh
 deckflow share /Reports/report.pdf --ttl 3h
@@ -84,26 +106,26 @@ deckflow album ls
 
 With `--json`, results go to stdout. A failed `share --json` writes its error to stderr and keeps stdout empty. Agents and CI should use `--no-input --json` and inspect `ok`, `error.code` and exit status.
 
-Browser login defaults to a dedicated workspace read/write CLI token, valid for 30 days and independently revocable with `auth logout --revoke`. It does not reuse or end your browser session. Use `auth login --with-token` to explicitly import an existing API key or compatible token (`--token-stdin` remains an alias). `DECKFLOW_TOKEN` overrides the active local account without being saved: unset it before login or switching. Use `auth accounts` and `auth switch --user ACCOUNT_ID` to manage accounts per API instance. See [authentication and migration](docs/auth-and-workspaces.en.md).
+Browser login defaults to a dedicated workspace read/write CLI token, valid for 30 days and independently revocable with `auth logout --revoke`. It does not reuse or end your browser session. Use `auth login --with-token` to explicitly import an existing API key or compatible token (`--token-stdin` remains an alias). `DECKFLOW_TOKEN` overrides the active local account without being saved: unset it before login or switching. Use `auth accounts` and `auth switch --user ACCOUNT_ID` to manage accounts per API instance. See [authentication and migration](https://github.com/deckflow/deckflow/blob/main/docs/auth-and-workspaces.en.md).
 
-- [Migration](docs/migration-v03.en.md)
-- [Command reference and support matrix](docs/commands.en.md)
-- [Authentication and workspaces](docs/auth-and-workspaces.en.md)
-- [Agents and CI](docs/automation.en.md)
+- [Migration](https://github.com/deckflow/deckflow/blob/main/docs/migration-v03.en.md)
+- [Command reference and support matrix](https://github.com/deckflow/deckflow/blob/main/docs/commands.en.md)
+- [Authentication and workspaces](https://github.com/deckflow/deckflow/blob/main/docs/auth-and-workspaces.en.md)
+- [Agents and CI](https://github.com/deckflow/deckflow/blob/main/docs/automation.en.md)
 
 ## Development
 
-Use Node.js 24 and the pnpm version pinned in `package.json`. The build uses the public `@deckflow/sdk` package pinned in the lockfile.
+Use Node.js 24 and the pnpm version pinned in `package.json`. The CLI bundles the [SDK in this workspace](https://github.com/deckflow/deckflow/tree/main/packages/sdk).
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm ci:check
-node dist/cli.js --help
-pnpm pack
+node packages/cli/dist/cli.js --help
+pnpm pack:cli
 ```
 
-[Contributing](https://github.com/deckflow/deckflow-cli/blob/main/CONTRIBUTING.md) covers the two package checks, the [tag workflow](https://github.com/deckflow/deckflow-cli/blob/main/.github/workflows/npm-publish.yml) and manual releases.
+[Contributing](https://github.com/deckflow/deckflow/blob/main/CONTRIBUTING.md) covers the two package checks, the [tag workflow](https://github.com/deckflow/deckflow/blob/main/.github/workflows/npm-publish.yml) and manual releases.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+The CLI uses the [MIT License](https://github.com/deckflow/deckflow/blob/main/LICENSE). The [SDK manifest](https://github.com/deckflow/deckflow/blob/main/packages/sdk/package.json) retains its own `UNLICENSED` designation.

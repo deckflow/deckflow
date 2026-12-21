@@ -1,6 +1,7 @@
 node_modules/
 dist/
-src/sdk-methods.generated.ts
+packages/cli/src/sdk-methods.generated.ts
+packages/sdk/index.*
 *.tgz
 .env
 pnpm-lock.yaml

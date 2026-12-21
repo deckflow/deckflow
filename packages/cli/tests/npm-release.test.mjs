@@ -26,7 +26,13 @@ it("checks the tag and public manifest before any registry operation", () => {
     { name: "@deckflow/deckflow-cli" },
     { version: "0.0.0" },
     { publishConfig: { registry: "https://npm.pkg.github.com" } },
-    { repository: { url: "https://github.com/deckflow/sdk" } },
+    { repository: { ...manifest.repository, directory: "packages/sdk" } },
+    {
+      repository: {
+        ...manifest.repository,
+        url: "https://example.invalid/other.git",
+      },
+    },
   ]) {
     expect(() => validatePackage(tag, { ...manifest, ...override })).toThrow();
   }
