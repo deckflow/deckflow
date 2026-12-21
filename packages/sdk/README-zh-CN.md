@@ -8,7 +8,7 @@
 
 请求会发送到工作区服务，上传操作会传输文件内容。列举文件时请使用只读权限。处理任务可能产生费用。
 
-`@deckflow/sdk` 是 Deckbase 的 JavaScript / TypeScript 客户端。它根据 API 契约生成方法名、参数和返回类型，支持 ESM 和 CommonJS，无运行时依赖。
+`@deckflow/sdk` 是 DeckFlow 工作区 API 的 JavaScript / TypeScript 客户端。它根据 API 契约生成方法名、参数和返回类型，支持 ESM 和 CommonJS，无运行时依赖。
 
 [提交反馈](https://github.com/deckflow/deckflow/issues/new) · [查看已有问题](https://github.com/deckflow/deckflow/issues)
 

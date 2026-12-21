@@ -8,7 +8,7 @@ Browse files in a DeckFlow workspace, upload a document or keep a view in sync w
 
 Requests go to the workspace service. A file upload sends its contents to remote storage. Use a read-only credential for listing files. Processing jobs may incur charges.
 
-`@deckflow/sdk` is a JavaScript and TypeScript client for Deckbase. It generates method names, parameters, and return types from the API contracts. It supports both ESM and CommonJS and has no runtime dependencies.
+`@deckflow/sdk` is a JavaScript and TypeScript client for the DeckFlow workspace API. It generates method names, parameters, and return types from the API contracts. It supports both ESM and CommonJS and has no runtime dependencies.
 
 [Report an issue](https://github.com/deckflow/deckflow/issues/new) · [Browse issues](https://github.com/deckflow/deckflow/issues)
 

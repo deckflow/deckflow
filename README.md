@@ -2,7 +2,7 @@
 
 **English** | [简体中文](https://github.com/deckflow/deckflow/blob/main/README.zh-CN.md)
 
-Find files in a cloud workspace, read previews, manage revisions and track processing jobs. Use the DeckFlow CLI in a terminal or CI, the JavaScript and TypeScript SDK in an app, or a task skill with your agent. This repository contains the clients for DeckBase workspaces. The cloud service runs separately.
+Find files in a cloud workspace, read previews, manage revisions and track processing jobs. Use the DeckFlow CLI in a terminal or CI, the JavaScript and TypeScript SDK in an app, or a task skill with your agent. This repository contains the workspace clients. The cloud service runs separately.
 
 [CLI source](https://github.com/deckflow/deckflow/tree/main/packages/cli) · [Find a file skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) · [JavaScript and TypeScript SDK](https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start) · [npm versions](https://www.npmjs.com/package/deckflow?activeTab=versions) · [Issues](https://github.com/deckflow/deckflow/issues)
 
@@ -83,7 +83,7 @@ deckflow config set lang auto
 deckflow --lang en --help
 ```
 
-Precedence: `--lang` → `DECKFLOW_LANG` → saved `lang` → system language. `auto` at any level selects system detection directly. System detection respects the message locale environment and falls back to the default Intl locale. `C` and `POSIX` use English. Language changes need no server credentials. Commands, option names, error codes and JSON keys are stable. CLI-generated messages are translated; user content and original server reasons are preserved. The local login callback follows the CLI; the DeckBase website retains its own language setting.
+Precedence: `--lang` → `DECKFLOW_LANG` → saved `lang` → system language. `auto` at any level selects system detection directly. System detection respects the message locale environment and falls back to the default Intl locale. `C` and `POSIX` use English. Language changes need no server credentials. Commands, option names, error codes and JSON keys are stable. CLI-generated messages are translated; user content and original server reasons are preserved. The local login callback follows the CLI; the authorization page has its own language setting.
 
 ## Sign in and upload
 

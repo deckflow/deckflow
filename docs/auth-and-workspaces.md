@@ -34,7 +34,7 @@ deckflow auth logout --revoke
 
 默认只需在已登录的浏览器确认一次；授权页显示账号和工作空间读写范围。后端签发独立 CLI Token，默认 30 天有效，不复用浏览器会话；有效权限仍取决于实时工作空间角色。到期或撤销后重新运行 `auth login`，不自动续期，也不影响浏览器会话。`auth logout` 只移除本地活动账号；`--revoke` 先撤销当前 Token，API Key 应在 WebUI Key 管理页撤销。显式导入的历史 Token 仍遵循原发行方的期限与撤销语义。
 
-`--with-token` 从标准输入显式导入已有 API Key 或适用 Token；`--token-stdin` 是兼容别名。`--mode` 已弃用：`--mode token` 提示弃用后使用专用 Token 流程；`--mode apikey` 提示迁移并拒绝执行，不能静默改变类型或权限。旧脚本改为 `--with-token`，已有 Key 的权限不会自动提升。新浏览器登录需要同步部署支持专用 Token 的 DeckBase 与授权页，旧的共享浏览器 Token 响应会被拒绝。
+`--with-token` 从标准输入显式导入已有 API Key 或适用 Token；`--token-stdin` 是兼容别名。`--mode` 已弃用：`--mode token` 提示弃用后使用专用 Token 流程；`--mode apikey` 提示迁移并拒绝执行，不能静默改变类型或权限。旧脚本改为 `--with-token`，已有 Key 的权限不会自动提升。浏览器登录要求工作空间服务和授权页支持签发 CLI 专用 Token。CLI 会拒绝旧版共享浏览器 Token 的响应。
 
 业务与状态优先使用 `DECKFLOW_TOKEN`，其次本地活动账号。环境凭据不会隐式导入；设置该变量时 `auth login` 和 `auth switch` 明确拒绝并提示清除覆盖，保留本地凭据。`auth status` 展示实际账号、API 实例、来源与可取得的到期时间，不输出凭据。账号在权限为 0600 的 credentials 文件中按 API 实例保存，原有配置和旧单账号凭据兼容保留；首次保存新账号时迁移旧凭据，API A 的切换不影响 API B。
 

@@ -2,7 +2,7 @@
 
 [English](https://github.com/deckflow/deckflow/blob/main/README.md) | **简体中文**
 
-在云端工作空间查找文件、读取预览、管理版本和跟踪处理任务。在终端或 CI 中使用 DeckFlow CLI，应用中使用 JavaScript 和 TypeScript SDK，Agent 可直接使用任务 Skill。这里维护的是 DeckBase 工作空间的客户端，云端服务单独运行。
+在云端工作空间查找文件、读取预览、管理版本和跟踪处理任务。在终端或 CI 中使用 DeckFlow CLI，应用中使用 JavaScript 和 TypeScript SDK，Agent 可直接使用任务 Skill。本仓库维护工作空间客户端，云端服务单独运行。
 
 [CLI 源码](https://github.com/deckflow/deckflow/tree/main/packages/cli) · [文件查找 Skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) · [JavaScript 与 TypeScript SDK](https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start) · [npm 版本](https://www.npmjs.com/package/deckflow?activeTab=versions) · [反馈问题](https://github.com/deckflow/deckflow/issues)
 
@@ -83,7 +83,7 @@ deckflow config set lang auto
 deckflow --lang en --help
 ```
 
-优先级：`--lang` → `DECKFLOW_LANG` → 已保存的 `lang` → 系统语言。任一层显式设置 `auto` 时直接读取系统语言。系统检测识别 `LANGUAGE`、`LC_ALL`、`LC_MESSAGES`、`LANG`，缺失时读取 Intl 默认 locale；`C/POSIX` 使用英文。语言设置无需登录或配置服务端。命令名、参数名、错误码及 JSON 字段保持固定；CLI 生成的错误说明和提示跟随语言，用户内容及服务端原始原因保持原文。本地授权回调页跟随 CLI，DeckBase 授权网站使用独立网页语言设置。
+优先级：`--lang` → `DECKFLOW_LANG` → 已保存的 `lang` → 系统语言。任一层显式设置 `auto` 时直接读取系统语言。系统检测识别 `LANGUAGE`、`LC_ALL`、`LC_MESSAGES`、`LANG`，缺失时读取 Intl 默认 locale；`C/POSIX` 使用英文。语言设置无需登录或配置服务端。命令名、参数名、错误码及 JSON 字段保持固定；CLI 生成的错误说明和提示跟随语言，用户内容及服务端原始原因保持原文。本地授权回调页跟随 CLI，授权网页有独立的语言设置。
 
 ## 登录和上传
 

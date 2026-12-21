@@ -30,8 +30,14 @@ deckflow auth logout --revoke
 
 Browser login requires one confirmation and issues a dedicated CLI token for workspace read/write, valid for 30 days. The authorization page identifies the account and scope. Actual permissions remain bounded by live workspace roles. Expired or revoked tokens require a fresh login; there is no implicit renewal and the browser session remains independent. Default logout removes the local active account only; `--revoke` first revokes its token. Manage API-key revocation in the WebUI. Imported legacy tokens retain their issuer's lifetime and revocation semantics.
 
-`--with-token` explicitly imports an existing API key or compatible token from stdin; `--token-stdin` remains an alias. `--mode` is deprecated: token warns and uses dedicated authorization; apikey warns and fails with migration instructions rather than silently changing credential type or permissions. Migrate old scripts to `--with-token`. Deploy the matching DeckBase and authorization page: browser login rejects older responses that share browser tokens.
+`--with-token` explicitly imports an existing API key or compatible token from stdin; `--token-stdin` remains an alias. `--mode` is deprecated: token warns and uses dedicated authorization; apikey warns and fails with migration instructions rather than silently changing credential type or permissions. Migrate old scripts to `--with-token`. Browser login requires an authorization page and workspace service that issue a dedicated CLI token. The CLI rejects legacy responses that share the browser token.
 
 Business commands and status prefer `DECKFLOW_TOKEN` over the local active account. The environment token is never implicitly persisted; login and switch refuse to modify credentials while it overrides the environment. Unset it to restore the local active account. Status displays the effective account, API instance, source and available expiry, without secrets. Accounts are stored per API instance in the mode-0600 credentials file; legacy single-account credentials and other configuration survive migration. Switching on API A does not change API B.
 
 The CLI validates state and Host on a random loopback callback and exchanges after confirmation without polling. `--no-browser` prints the link. Interruptions, timeouts and failures preserve prior active credentials and close the listener. Remote terminals can forward the callback port or import via stdin. Expiry and read-only workspace denials remain distinct and never bypass server authorization.
+
+## API key compatibility
+
+A key that works for `ws info` may still fail for `ws members` or `ws usage`, `ws quota` and `ws balance`. The server decides which methods accept API keys. The members command calls `space.users`. The usage, quota and balance commands call `billing.detail`.
+
+For HTTP 403, inspect `error.details.server_reason`. If it says `API key is not allowed for this method`, changing your workspace role will not enable the key for that method. For other permission errors, check the account's workspace role and the key's scopes.
