@@ -15,7 +15,7 @@
 | put / get         | 原始字节上传下载；`--force` 覆盖，远端覆盖追加同类型版本并保留 ID                           |
 | cp                | 文件与递归目录复制；目标存在时拒绝覆盖                                                      |
 | mv                | 同目录改名或保持名称跨目录移动；同时移动改名不支持                                          |
-| rm                | 默认软删除当前不支持；`--permanent --yes` 进入真实删除任务                                  |
+| rm                | 默认移入回收站；`--permanent` 永久删除并返回 job_id                                         |
 | cat               | 仅现成 UTF-8 原文，无自动提取或 AI 理解                                                     |
 | view              | 所选 revision 的已有预览；返回 artifact 获取描述；`--url` 只输出 viewer 链接                |
 | find              | 元数据名称 glob、类型、创建日期过滤                                                         |
@@ -46,7 +46,9 @@ deckflow ops convert /Reports/report.docx --to pdf --output /Reports/export.pdf 
 
 `ls` 的普通输出和 `--json` 列表项仅保留 `id`、`name`、`kind`、`path`，以及可用的 `format`、`updatedAt`。递归列表使用相同字段；完整元数据通过 `info <object>` 获取；对象输出（包括 `mkdir`、`mv`、`find` 和目录复制预演）均不输出内部 `version` 令牌。`rowVersion` 是后端并发控制字段，仍保留在完整元数据中。
 
-`--if-version` 使用对象版本令牌；过期版本不会自动刷新重试。`--dry-run` 不提交处理任务或写入资源。永久删除、版本恢复需要 `--yes` 或交互确认。`--timeout` 为正整数秒，默认 30；`--wait-timeout` 使用时长（例如 10m），默认 10m。
+`--if-version` 使用对象版本令牌；过期版本不会自动刷新重试。`--dry-run` 不提交处理任务或写入资源。永久删除、版本恢复需要 `--yes` 或交互确认，移入回收站不需要。`--timeout` 为正整数秒，默认 30；`--wait-timeout` 使用时长（例如 10m），默认 10m。
+
+`rm` 返回回收站条目的 `entry_id`、对象信息和原路径，可在网页回收站恢复。`rm --permanent` 先移入回收站，再永久删除该条目，返回可用 `jobs status` 查询的 `job_id`。第二步失败时以 `PARTIAL_FAILURE` 退出并附上 `entry_id`，用相同凭据重跑同一条命令会从永久删除继续。如果该路径上已有新对象，重跑会以 `VERSION_CONFLICT` 停止，请用 `id:<id>` 指定其中一个。`--permanent` 只能继续它自己中断的删除；对象已在回收站时，请到网页回收站永久删除。
 
 预览和产物通过返回的 SDK method/params 或 artifact ID 获取，访问仍由服务端授权；不创建公开分享。处理默认只产生后台 artifact，不自动创建受管文件。render 多产物持久化要求已有输出目录，已有路径始终冲突。
 

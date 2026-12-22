@@ -110,7 +110,7 @@ Replace IDs with actual values. `ws use` persists the default workspace. Overrid
 - Workspaces: `ws`; file processing: `ops`; jobs: `jobs`; history: `version`.
 - Structured files: `pptx/docx` expose capabilities; deep structure reading and editing are not implemented.
 
-Unavailable backend capabilities return `NOT_IMPLEMENTED` or `UNSUPPORTED_OPERATION`. Soft deletion is unavailable. Permanent deletion requires `rm --permanent` and confirmation. Processing returns artifacts unless `--output` requests managed files.
+Unavailable backend capabilities return `NOT_IMPLEMENTED` or `UNSUPPORTED_OPERATION`. `rm` moves objects to trash, where you can restore them in the web app. `rm --permanent` deletes them permanently and requires confirmation. Processing returns artifacts unless `--output` requests managed files.
 
 Use `app` for app jobs, `page` for share pages and `album` for workspace albums. See the [command reference](https://github.com/deckflow/deckflow/blob/main/docs/commands.en.md) for draft creation and unsubscribe limits, and instructions for Bash and Zsh completion.
 

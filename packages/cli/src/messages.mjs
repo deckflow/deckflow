@@ -288,8 +288,6 @@ export default {
   创建受管文件: "Create managed file",
   移动或重命名: "Move or rename",
   复制文件与目录: "Copy files and directories",
-  永久删除或报告软删除缺失:
-    "Permanently delete; report unsupported soft deletion",
   读取已有视觉预览: "Read existing visual previews",
   元数据查询: "Query metadata",
   查询已建立的内容索引: "Query indexed content",
@@ -356,10 +354,7 @@ export default {
   不能复制到自身或后代: "Cannot copy into itself or a descendant",
   父目录复制失败: "Parent directory copy failed",
   目录复制部分成功: "Directory copy partially succeeded",
-  永久删除的调用方幂等键:
-    "Caller-supplied idempotency keys for permanent deletion",
   禁止删除根目录: "Cannot delete the root directory",
-  回收站软删除: "Soft deletion to trash",
   删除重放必须使用原对象及递归参数:
     "Deletion replay requires the original object and recursive setting",
   "目录非空，需要 --recursive":
@@ -616,7 +611,6 @@ export default {
   "对象、内容或处理类型": "Object, content or processing type",
   新文件的文本内容: "Text content for the new file",
   从标准输入读取文件字节: "Read file bytes from standard input",
-  永久删除对象: "Permanently delete the object",
   读取指定页码: "Read the specified page",
   "页码范围，例如 1-3": "Page range, such as 1-3",
   只输出资源链接: "Output only the resource URL",
@@ -665,4 +659,18 @@ export default {
   "翻译占位符不一致：{0}": "Translation placeholders differ: {0}",
   "缺少翻译词条：{0}，{1}": "Missing translation in {0}: {1}",
   "存在未翻译文案：{0}": "Untranslated user message in {0}",
+  "移入回收站，或用 --permanent 永久删除":
+    "Move to trash, or delete permanently with --permanent",
+  删除的调用方幂等键: "Caller idempotency for deletion",
+  移入回收站: "Move to trash",
+  可在网页回收站恢复: "Restore it from Trash in the web app",
+  "回收站中找不到此条目：可能已永久删除，或当前凭据无权访问":
+    "The trash entry was not found. It may already be permanently deleted, or these credentials cannot access it.",
+  "已在回收站，尚未永久删除；重跑同一条命令会从永久删除继续":
+    "The object is in trash but not permanently deleted. Rerun the same command to continue with permanent deletion.",
+  "已在回收站，永久删除结果未确认；重跑同一条命令会从永久删除继续":
+    "The object is in trash, but permanent deletion was not confirmed. Rerun the same command to continue with permanent deletion.",
+  "此路径已有新对象，而之前的永久删除尚未完成；请用 id:<id> 指定要永久删除的对象":
+    "A new object exists at this path while an earlier permanent deletion is unfinished. Use id:<id> to choose which object to delete permanently.",
+  "永久删除，不可恢复": "Delete permanently; cannot be restored",
 };

@@ -23,22 +23,22 @@ deckflow --no-input --json config get lang
 
 Use the same Node/npm environment and global prefix. Do not delete `~/.deckflow/credentials`; uninstalling packages does not require credential cleanup.
 
-| Old command                    | New command                                      |
-| ------------------------------ | ------------------------------------------------ |
-| space list/get/use             | ws ls/info/use                                   |
-| file list/get, folder list/get | ls/info                                          |
-| upload / download              | put LOCAL DEST / get SOURCE LOCAL                |
-| folder create                  | mkdir PATH                                       |
-| file move/update --name        | mv SOURCE DEST                                   |
-| file delete, folder delete     | rm TARGET --permanent; soft deletion unavailable |
-| file convert                   | ops convert; no managed file by default          |
-| revision list/restore          | version ls/restore                               |
-| usage                          | ws usage/quota/balance                           |
-| open file                      | view FILE --url                                  |
+| Old command                    | New command                                  |
+| ------------------------------ | -------------------------------------------- |
+| space list/get/use             | ws ls/info/use                               |
+| file list/get, folder list/get | ls/info                                      |
+| upload / download              | put LOCAL DEST / get SOURCE LOCAL            |
+| folder create                  | mkdir PATH                                   |
+| file move/update --name        | mv SOURCE DEST                               |
+| file delete, folder delete     | rm TARGET (trash); add --permanent to delete |
+| file convert                   | ops convert; no managed file by default      |
+| revision list/restore          | version ls/restore                           |
+| usage                          | ws usage/quota/balance                       |
+| open file                      | view FILE --url                              |
 
 Legacy api/action commands are removed. `--space` becomes `--ws`; `DECKFLOW_SPACE` becomes `DECKFLOW_WORKSPACE`; timeout accepts integer seconds. JSON failures except for `share` move from stderr to stdout with an ok/error/meta envelope. Old exit mappings no longer apply.
 
-Future backend work: trash; atomic overwrite and simultaneous move/rename; cross-file/folder unique names; workspace slugs, creation, deletion and statistics; lexical/hybrid controls; answer sessions; complete cached text APIs; job listing/cancellation; media processing and structured Office APIs.
+Future backend work: atomic overwrite and simultaneous move/rename; cross-file/folder unique names; workspace slugs, creation, deletion and statistics; lexical/hybrid controls; answer sessions; complete cached text APIs; job listing/cancellation; media processing and structured Office APIs.
 
 The build generates the method manifest from the workspace `@deckflow/sdk` declarations and runtime routes. Run `pnpm ci:check` whenever you change SDK versions.
 

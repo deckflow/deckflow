@@ -42,10 +42,13 @@ JSON 结果写入 stdout 并以换行结尾。唯一例外是 `share --json` 失
 
 ```sh
 deckflow ls / --json --no-input
+deckflow rm /Reports/draft.pdf --json
 deckflow rm /Reports/old.pdf --permanent --dry-run --json
 deckflow rm /Reports/old.pdf --permanent --yes --json
 deckflow jobs status JOB_HANDLE --json
 ```
+
+第一条 `rm` 把文件移入回收站，返回 `entry_id`，没有任务。只有 `--permanent` 返回 `job_id`。遇到 `PARTIAL_FAILURE` 时对象仍在回收站，用相同凭据和本地状态目录重跑同一条命令即可完成。该路径上已有新对象时返回 `VERSION_CONFLICT`，不会删除新对象。
 
 处理超时不会取消服务器任务。保留返回的任务句柄查询 status/result。上传恢复使用 `put LOCAL DEST --resume OPERATION_ID`，恢复时核验原 API、工作空间及本地文件指纹。旧转换恢复不自动继续创建受管文件。
 

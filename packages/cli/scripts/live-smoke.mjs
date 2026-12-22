@@ -77,13 +77,16 @@ try {
 } finally {
   try {
     if (created) {
-      const deleted = run([
-        "rm",
-        folder,
-        "--permanent",
-        "--recursive",
-        "--yes",
-      ]);
+      const purge = () =>
+        run(["rm", folder, "--permanent", "--recursive", "--yes"]);
+      let deleted;
+      try {
+        deleted = purge();
+      } catch (error) {
+        if (!error.stdout?.toString().includes('"PARTIAL_FAILURE"'))
+          throw error;
+        deleted = purge();
+      }
       let done = false;
       for (let i = 0; i < 60; i++) {
         const task = run(["jobs", "status", deleted.job_id]);

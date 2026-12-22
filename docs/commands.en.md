@@ -16,7 +16,7 @@ Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to sel
 | put / get         | Raw upload/download; --force overwrites; remote overwrite appends a revision of the same type and retains the ID |
 | cp                | Files and recursive directories; existing destinations cannot be overwritten                                     |
 | mv                | Rename in place or move with the same name; simultaneous move and rename is unsupported                          |
-| rm                | Soft deletion unavailable; --permanent --yes submits a real deletion job                                         |
+| rm                | Move to trash by default; --permanent deletes permanently and returns a job_id                                   |
 | cat               | Existing UTF-8 original content only; no automatic extraction or AI interpretation                               |
 | view              | Existing selected-revision previews; artifact retrieval descriptors; --url prints only the viewer link           |
 | find              | Metadata name glob, type and creation date filters                                                               |
@@ -47,7 +47,9 @@ Listings default to 50 entries; `--limit` accepts 1–100. Continue with `--curs
 
 Plain and JSON `ls` entries retain only id, name, kind, path and available format and updatedAt fields. Recursive output uses the same fields. Use `info` for full metadata; object output (including `mkdir`, `mv`, `find` and directory copy previews) does not expose the internal `version` token. `rowVersion` is retained in full metadata for backend concurrency control.
 
-`--if-version` accepts an object version token; stale revisions are not silently refreshed. `--dry-run` submits no jobs or resource writes. Permanent deletion and restoration require `--yes` or interactive confirmation. `--timeout` is positive integer seconds, default 30. `--wait-timeout` accepts a duration such as 10m, default 10m.
+`--if-version` accepts an object version token; stale revisions are not silently refreshed. `--dry-run` submits no jobs or resource writes. Permanent deletion and version restoration require `--yes` or interactive confirmation. Moving to trash does not. `--timeout` is positive integer seconds, default 30. `--wait-timeout` accepts a duration such as 10m, default 10m.
+
+`rm` returns the trash `entry_id`, the object and its original path. Restore it from Trash in the web app. `rm --permanent` moves the object to trash, then deletes that entry and returns a `job_id` for `jobs status`. If the second step fails, the command exits with `PARTIAL_FAILURE` and the `entry_id`. Rerun the same command with the same credentials to continue with permanent deletion. If a new object now exists at that path, the rerun stops with `VERSION_CONFLICT`. Pass `id:<id>` to choose one. `--permanent` only continues a deletion it started. To permanently delete an object that is already in trash, use Trash in the web app.
 
 Retrieve previews and artifacts using returned SDK method/params or artifact IDs. Server authorization still applies; no public share is created. Processing produces backend artifacts by default. Persisting multiple render outputs requires an existing output directory; existing paths always conflict.
 

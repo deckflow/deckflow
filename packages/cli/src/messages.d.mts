@@ -212,7 +212,6 @@ declare const messages: {
   创建受管文件: string;
   移动或重命名: string;
   复制文件与目录: string;
-  永久删除或报告软删除缺失: string;
   读取已有视觉预览: string;
   元数据查询: string;
   查询已建立的内容索引: string;
@@ -271,9 +270,7 @@ declare const messages: {
   不能复制到自身或后代: string;
   父目录复制失败: string;
   目录复制部分成功: string;
-  永久删除的调用方幂等键: string;
   禁止删除根目录: string;
-  回收站软删除: string;
   删除重放必须使用原对象及递归参数: string;
   "目录非空，需要 --recursive": string;
   永久删除: string;
@@ -489,7 +486,6 @@ declare const messages: {
   "对象、内容或处理类型": string;
   新文件的文本内容: string;
   从标准输入读取文件字节: string;
-  永久删除对象: string;
   读取指定页码: string;
   "页码范围，例如 1-3": string;
   只输出资源链接: string;
@@ -531,5 +527,14 @@ declare const messages: {
   "翻译占位符不一致：{0}": string;
   "缺少翻译词条：{0}，{1}": string;
   "存在未翻译文案：{0}": string;
+  "移入回收站，或用 --permanent 永久删除": string;
+  删除的调用方幂等键: string;
+  移入回收站: string;
+  可在网页回收站恢复: string;
+  "回收站中找不到此条目：可能已永久删除，或当前凭据无权访问": string;
+  "已在回收站，尚未永久删除；重跑同一条命令会从永久删除继续": string;
+  "已在回收站，永久删除结果未确认；重跑同一条命令会从永久删除继续": string;
+  "此路径已有新对象，而之前的永久删除尚未完成；请用 id:<id> 指定要永久删除的对象": string;
+  "永久删除，不可恢复": string;
 };
 export default messages;

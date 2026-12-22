@@ -8,6 +8,7 @@ import { basename, dirname, join } from "node:path";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createHash, randomUUID } from "node:crypto";
+import type { Result } from "@deckflow/sdk";
 import { commands as legacy } from "./commands.js";
 import {
   CliError,
@@ -365,6 +366,61 @@ async function screenshotOutputs(
 }
 function jobId(data: Record<string, unknown>) {
   return "dfj1." + Buffer.from(JSON.stringify(data)).toString("base64url");
+}
+type Deletion = {
+  row: ObjectRow;
+  recursive: boolean;
+  entry?: { id: string; rowVersion: number };
+  job?: Result<"trash.purge">;
+};
+async function deletionPath(ctx: Context, target: string) {
+  const scope = [
+    await ctx.apiUrl(),
+    await ctx.credentialScope(),
+    await ctx.space(),
+    target,
+  ];
+  return join(
+    ctx.stateDir,
+    "deletions",
+    createHash("sha256").update(JSON.stringify(scope)).digest("hex") + ".json",
+  );
+}
+function purgeFailure(error: unknown, row: ObjectRow, entryId: string) {
+  const e = error as {
+    code?: unknown;
+    status?: number;
+    data?: unknown;
+    message?: string;
+  };
+  const details = { entry_id: entryId, id: row.id, path: row.path };
+  if (e.status === 404)
+    return new CliError(
+      "OBJECT_NOT_FOUND",
+      t("回收站中找不到此条目：可能已永久删除，或当前凭据无权访问"),
+      5,
+      details,
+    );
+  const rejected = e.status !== undefined && e.status < 500;
+  return new CliError(
+    "PARTIAL_FAILURE",
+    rejected
+      ? t("已在回收站，尚未永久删除；重跑同一条命令会从永久删除继续")
+      : t("已在回收站，永久删除结果未确认；重跑同一条命令会从永久删除继续"),
+    9,
+    {
+      ...details,
+      cause:
+        typeof e.code === "string"
+          ? e.code
+          : e.status
+            ? `HTTP_${e.status}`
+            : "BACKEND_UNAVAILABLE",
+      cause_status: e.status,
+      server_reason: e.data ?? e.message,
+      retryable: !rejected || e.status === 429,
+    },
+  );
 }
 function jobData(id: string) {
   try {
@@ -960,79 +1016,133 @@ export function commands(root: Command, register: Register) {
   add(
     root,
     "rm <target>",
-    t("永久删除或报告软删除缺失"),
-    async (ctx, [path], o) => {
-      remote(path);
+    t("移入回收站，或用 --permanent 永久删除"),
+    async (ctx, [target], o) => {
+      const path = remote(target);
       if (o.idempotencyKey !== undefined)
-        throw unsupported(t("永久删除的调用方幂等键"));
+        throw unsupported(t("删除的调用方幂等键"));
       if (path === "/") throw usage(t("禁止删除根目录"));
-      if (!o.permanent) throw unsupported(t("回收站软删除"));
-      const statePath = async (id: string) =>
-        join(
-          ctx.stateDir,
-          "deletions",
-          createHash("sha256")
-            .update(
-              JSON.stringify([
-                await ctx.apiUrl(),
-                await ctx.credentialScope(),
-                await ctx.space(),
-                id,
-              ]),
-            )
-            .digest("hex") + ".json",
-        );
-      const cached = path.startsWith("id:")
-        ? await readJson<{ row: ObjectRow; recursive: boolean }>(
-            await statePath(path.slice(3)),
-          )
-        : undefined;
-      if (
-        cached &&
-        (cached.row.id !== path.slice(3) ||
-          !["file", "directory"].includes(cached.row.kind) ||
-          typeof cached.row.rowVersion !== "number" ||
-          cached.recursive !== Boolean(o.recursive))
-      )
-        throw usage(t("删除重放必须使用原对象及递归参数"));
-      const row = cached?.row ?? (await resolveObject(ctx, path));
+      const recursive = Boolean(o.recursive);
+      let row: ObjectRow;
+      let pending: Deletion | undefined;
+      try {
+        row = await resolveObject(ctx, path);
+      } catch (error) {
+        if (!(error instanceof CliError && error.code === "OBJECT_NOT_FOUND"))
+          throw error;
+        const byPath = !path.startsWith("id:");
+        const id = byPath
+          ? (await readJson<{ id: string }>(await deletionPath(ctx, path)))?.id
+          : path.slice(3);
+        pending =
+          o.permanent && id
+            ? await readJson<Deletion>(await deletionPath(ctx, id))
+            : undefined;
+        if (!pending || (byPath && pending.job)) throw error;
+        // Without a trash entry the object may only have moved, not been removed.
+        if (byPath && !pending.entry && (await maybe(ctx, "id:" + id)))
+          throw error;
+        if (
+          pending.row?.id !== id ||
+          !["file", "directory"].includes(pending.row.kind) ||
+          typeof pending.row.rowVersion !== "number" ||
+          pending.recursive !== recursive
+        )
+          throw usage(t("删除重放必须使用原对象及递归参数"));
+        row = pending.row;
+      }
       if (row.id === "root") throw usage(t("禁止删除根目录"));
       guard(row, o);
+      const record = await deletionPath(ctx, row.id);
+      const pathRecord = await deletionPath(ctx, row.path);
+      if (o.permanent && !pending && !path.startsWith("id:")) {
+        const id = (await readJson<{ id: string }>(pathRecord))?.id;
+        const other =
+          id && id !== row.id
+            ? await readJson<Deletion>(await deletionPath(ctx, id))
+            : undefined;
+        if (other && !other.job)
+          throw new CliError(
+            "VERSION_CONFLICT",
+            t(
+              "此路径已有新对象，而之前的永久删除尚未完成；请用 id:<id> 指定要永久删除的对象",
+            ),
+            6,
+            { pending_id: id, current_id: row.id, path: row.path },
+          );
+      }
       const api = await ctx.client(),
         spaceId = await ctx.space();
       if (
-        !cached &&
+        !pending &&
         row.kind === "directory" &&
-        !o.recursive &&
+        !recursive &&
         (await all(api, spaceId, row.id)).length
       )
         fail("DIRECTORY_NOT_EMPTY", t("目录非空，需要 --recursive"), 6);
-      const preview = await ctx.confirm(t("永久删除"), {
-        id: row.id,
-        path: row.path,
-      });
-      if (preview) return preview;
-      if (!cached)
-        await saveJson(await statePath(row.id), {
-          row,
-          recursive: Boolean(o.recursive),
-        });
-      const result =
+      if (o.permanent || ctx.opts.dryRun) {
+        const preview = await ctx.confirm(
+          o.permanent ? t("永久删除") : t("移入回收站"),
+          { id: row.id, path: row.path },
+        );
+        if (preview) return preview;
+      }
+      const moveToTrash = () =>
         row.kind === "file"
-          ? await api("file.remove", {
+          ? api("file.remove", {
               spaceId,
               fileId: row.id,
               expectedRowVersion: row.rowVersion!,
             })
-          : await api("folder.remove", {
+          : api("folder.remove", {
               spaceId,
               folderId: row.id,
               expectedRowVersion: row.rowVersion!,
-              recursive: !!o.recursive,
+              recursive,
             });
+      // The server has already acted, so a local failure must not hide its result.
+      const forget = (file: string) =>
+        rm(file, { force: true }).catch(() => {});
+      if (!o.permanent) {
+        const entry = await moveToTrash();
+        await forget(pathRecord);
+        await forget(record);
+        return {
+          entry_id: entry.id,
+          id: row.id,
+          kind: row.kind,
+          name: entry.name,
+          path: row.path,
+          trashed_at: entry.trashedAt,
+          restore_hint: t("可在网页回收站恢复"),
+        };
+      }
+      const remember = () => saveJson(record, state).catch(() => {});
+      const state: Deletion = pending ?? { row, recursive };
+      if (!state.job) {
+        if (!pending) {
+          await saveJson(record, state);
+          await saveJson(pathRecord, { id: row.id });
+        }
+        if (!state.entry) {
+          const { id, rowVersion } = await moveToTrash();
+          state.entry = { id, rowVersion };
+          await remember();
+        }
+        const entry = state.entry;
+        state.job = await api("trash.purge", {
+          spaceId,
+          entryId: entry.id,
+          expectedRowVersion: entry.rowVersion,
+        }).catch((error) => {
+          throw purgeFailure(error, row, entry.id);
+        });
+        await remember();
+        await forget(pathRecord);
+      }
       return {
-        ...result,
-        job_id: jobId({ type: "deletion", spaceId, id: result.id }),
+        ...state.job,
+        job_id: jobId({ type: "deletion", spaceId, id: state.job.id }),
       };
     },
     (c) => mutate(c).option("--recursive").option("--permanent"),
