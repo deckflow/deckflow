@@ -120,7 +120,7 @@ deckflow ls / --ws OTHER_WORKSPACE_ID --json
 
 后端不支持的选项返回 `UNSUPPORTED_OPERATION`。`rm` 默认移入回收站，可在网页恢复；`rm --permanent` 永久删除，需要确认。`ops` 默认返回处理产物，指定 `--output` 才创建受管文件。完整支持范围见命令参考。
 
-使用 `app` 管理应用任务，`page` 管理分享页，`album` 管理工作区专辑。专辑限制、Bash 和 Zsh 补全安装见[命令参考](https://github.com/deckflow/deckflow/blob/main/docs/commands.md)。
+使用 `app` 管理应用任务，`page` 管理分享页，`album` 管理工作区专辑。专辑命令需要 API Key，浏览器登录不包含专辑权限。专辑限制、Bash 和 Zsh 补全安装见[命令参考](https://github.com/deckflow/deckflow/blob/main/docs/commands.md)。
 
 ```sh
 deckflow share /Reports/report.pdf --ttl 3h

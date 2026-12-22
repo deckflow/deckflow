@@ -102,6 +102,23 @@ async function openPage(ctx: Context, id: string, o: Options) {
   return { url, opened };
 }
 
+function explainAlbumAccess(error: unknown): never {
+  const e = error as { status?: number; code?: string; data?: unknown };
+  if (
+    e.status !== 403 ||
+    ![e.data].flat().includes("CLI token scope does not allow this method")
+  )
+    throw error;
+  throw new CliError(
+    "PERMISSION_DENIED",
+    t(
+      "浏览器登录不包含专辑权限。请改用 API Key：设置 DECKFLOW_TOKEN，或通过 deckflow auth login --with-token 导入",
+    ),
+    4,
+    { status: e.status, server_code: e.code, server_reason: e.data },
+  );
+}
+
 export function commands(root: Command, register: Register) {
   const add = (
     parent: Command,
@@ -540,8 +557,20 @@ export function commands(root: Command, register: Register) {
   }
 
   const album = group("album", t("管理文件夹专辑"));
-  add(
-    album,
+  const addAlbum = (
+    syntax: string,
+    desc: string,
+    run: Parameters<Register>[1],
+    configure?: (cmd: Command) => Command,
+  ) =>
+    add(
+      album,
+      syntax,
+      desc,
+      (...args) => run(...args).catch(explainAlbumAccess),
+      configure,
+    );
+  addAlbum(
     "ls",
     t("列出专辑"),
     async (ctx, _, o) =>
@@ -551,8 +580,7 @@ export function commands(root: Command, register: Register) {
       }),
     paginate,
   );
-  add(
-    album,
+  addAlbum(
     "subscribers <album>",
     t("列出订阅"),
     async (ctx, [albumId], o) =>
@@ -565,7 +593,7 @@ export function commands(root: Command, register: Register) {
   );
   for (const action of ["publish", "unpublish"] as const) {
     const label = action === "publish" ? "发布专辑" : "取消发布专辑";
-    add(album, action + " <album>", t(label), async (ctx, [albumId]) => {
+    addAlbum(action + " <album>", t(label), async (ctx, [albumId]) => {
       const params = { spaceId: await ctx.space(), albumId };
       return (
         (await ctx.confirm(t(label), params)) ??
@@ -576,15 +604,14 @@ export function commands(root: Command, register: Register) {
       );
     });
   }
-  add(
-    album,
+  addAlbum(
     "subscribe <album>",
     t("订阅专辑"),
     async (ctx, [albumId]) =>
       (await ctx.confirm(t("订阅专辑"), { albumId })) ??
       (await ctx.client())("albumPublic.subscribe", { albumId }),
   );
-  add(album, "delete <album>", t("删除专辑"), async (ctx, [albumId]) => {
+  addAlbum("delete <album>", t("删除专辑"), async (ctx, [albumId]) => {
     const api = await ctx.client(),
       spaceId = await ctx.space();
     const current = await api("album.detail", { spaceId, albumId });

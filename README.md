@@ -112,7 +112,7 @@ Replace IDs with actual values. `ws use` persists the default workspace. Overrid
 
 Options the backend cannot honor return `UNSUPPORTED_OPERATION`. `rm` moves objects to trash, where you can restore them in the web app. `rm --permanent` deletes them permanently and requires confirmation. Processing returns artifacts unless `--output` requests managed files.
 
-Use `app` for app jobs, `page` for share pages and `album` for workspace albums. See the [command reference](https://github.com/deckflow/deckflow/blob/main/docs/commands.en.md) for album limits and Bash and Zsh completion.
+Use `app` for app jobs, `page` for share pages and `album` for workspace albums. Album commands require an API key because browser sign-in does not include album access. See the [command reference](https://github.com/deckflow/deckflow/blob/main/docs/commands.en.md) for album limits and Bash and Zsh completion.
 
 ```sh
 deckflow share /Reports/report.pdf --ttl 3h

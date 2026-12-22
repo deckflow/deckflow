@@ -4875,6 +4875,27 @@ describe("workspace albums", () => {
       ["DELETE", "/api/spaces/ws/albums/a1"],
     ]);
   });
+  it("tells browser logins to use an API key and leaves other denials alone", async () => {
+    const reason = "CLI token scope does not allow this method";
+    let data = [reason];
+    handler = (_, res) => json(res, { code: "notAllowed", data }, 403);
+    for (const args of [["ls"], ["subscribe", "a1"], ["delete", "a1"]]) {
+      const error = result(await cli(["album", ...args, "--yes", "--json"]), 3);
+      expect(error).toMatchObject({
+        code: "PERMISSION_DENIED",
+        retryable: false,
+        details: { status: 403, server_reason: [reason] },
+      });
+      expect(error.message).toContain("API Key");
+      expect(error.message).toContain("auth login --with-token");
+    }
+    data = ["Read-only API key"];
+    const other = result(
+      await cli(["album", "publish", "a1", "--yes", "--json"]),
+      3,
+    );
+    expect(other.message).toBe("DeckBase 拒绝访问");
+  });
 });
 
 it("keeps the app SDK contract for capabilities, batch, list, delivery and format requests", async () => {

@@ -594,4 +594,6 @@ export default {
   "此路径已有新对象，而之前的永久删除尚未完成；请用 id:<id> 指定要永久删除的对象":
     "A new object exists at this path while an earlier permanent deletion is unfinished. Use id:<id> to choose which object to delete permanently.",
   "永久删除，不可恢复": "Delete permanently; cannot be restored",
+  "浏览器登录不包含专辑权限。请改用 API Key：设置 DECKFLOW_TOKEN，或通过 deckflow auth login --with-token 导入":
+    "Browser sign-in does not include album access. Use an API key instead: set DECKFLOW_TOKEN, or import it with deckflow auth login --with-token",
 };

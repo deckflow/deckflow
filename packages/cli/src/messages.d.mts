@@ -462,5 +462,6 @@ declare const messages: {
   "已在回收站，永久删除结果未确认；重跑同一条命令会从永久删除继续": string;
   "此路径已有新对象，而之前的永久删除尚未完成；请用 id:<id> 指定要永久删除的对象": string;
   "永久删除，不可恢复": string;
+  "浏览器登录不包含专辑权限。请改用 API Key：设置 DECKFLOW_TOKEN，或通过 deckflow auth login --with-token 导入": string;
 };
 export default messages;

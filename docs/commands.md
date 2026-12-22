@@ -142,6 +142,8 @@ deckflow album delete ALBUM_ID
 
 发布和取消发布调用服务端的恢复和暂停接口。访问策略由服务端控制。`subscribe` 使用当前用户身份订阅，管理者可用 `subscribers` 查看订阅列表。
 
+专辑命令需要 API Key。浏览器登录签发的 Token 不包含专辑权限，会返回 `PERMISSION_DENIED`。请设置 `DECKFLOW_TOKEN`，或用 `auth login --with-token` 导入。
+
 CLI 不能创建专辑，也不能退订自己的订阅。
 
 ## 命令补全

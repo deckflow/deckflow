@@ -143,6 +143,8 @@ deckflow album delete ALBUM_ID
 
 Publication uses the service's resume and pause operations. The service controls access. `subscribe` acts as the current user. `subscribers` lists subscriptions for managers.
 
+Album commands require an API key. Browser sign-in tokens do not include album access and return `PERMISSION_DENIED`. Set `DECKFLOW_TOKEN` or import the key with `auth login --with-token`.
+
 The CLI cannot create albums or cancel your own subscription.
 
 ## Shell completion
