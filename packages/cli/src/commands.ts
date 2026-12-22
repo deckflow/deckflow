@@ -1,5 +1,4 @@
 import { promptPage } from "./sharing.js";
-import { directory } from "./runtime.js";
 import { t } from "./i18n.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import type { Command } from "commander";
@@ -17,7 +16,6 @@ import {
   page,
   selectAccount,
   stdinText,
-  unsupported,
   usage,
 } from "./core.js";
 
@@ -565,38 +563,6 @@ export function commands(root: Command, register: Register) {
       }),
     paginate,
   );
-  add(
-    album,
-    "create <title>",
-    t("创建专辑草稿"),
-    async (ctx, [name], o) => {
-      const title = required(name, "<title>");
-      const source = required(o.source, "--source");
-      const folder = await directory(ctx, source);
-      if (folder.id === "root") throw usage(t("非根目录"));
-      // album.add currently creates an active album, even with publicEnabled=false.
-      if (ctx.opts.dryRun)
-        return {
-          dryRun: true,
-          operation: "album.create",
-          title,
-          folderId: folder.id,
-          draft: true,
-          supported: false,
-        };
-      throw unsupported(t("创建专辑草稿"));
-    },
-    (c) =>
-      c
-        .requiredOption(
-          "--source <path-or-id>",
-          t("工作区目录绝对路径或 id:<id>"),
-        )
-        .addHelpText(
-          "after",
-          () => "\n" + t("此操作需要更新的服务端和 SDK，当前不可用。"),
-        ),
-  );
   for (const action of ["publish", "unpublish"] as const) {
     const label = action === "publish" ? "发布专辑" : "取消发布专辑";
     add(album, action + " <album>", t(label), async (ctx, [albumId]) => {
@@ -617,20 +583,6 @@ export function commands(root: Command, register: Register) {
     async (ctx, [albumId]) =>
       (await ctx.confirm(t("订阅专辑"), { albumId })) ??
       (await ctx.client())("albumPublic.subscribe", { albumId }),
-  );
-  add(
-    album,
-    "unsubscribe <album>",
-    t("取消订阅专辑"),
-    async () => {
-      // album.revoke is an administrative action, not self-service.
-      throw unsupported(t("取消订阅专辑"));
-    },
-    (c) =>
-      c.addHelpText(
-        "after",
-        () => "\n" + t("此操作需要更新的服务端和 SDK，当前不可用。"),
-      ),
   );
   add(album, "delete <album>", t("删除专辑"), async (ctx, [albumId]) => {
     const api = await ctx.client(),

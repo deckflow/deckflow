@@ -57,18 +57,12 @@ export default {
     "Use page publish or page unpublish to change publication status",
   发布分享页: "Publish a page",
   取消发布分享页: "Unpublish a page",
-  创建专辑草稿: "Create a draft album",
-  "工作区目录绝对路径或 id:<id>":
-    "Absolute workspace directory path or id:<id>",
   发布专辑: "Publish an album",
   取消发布专辑: "Unpublish an album",
   订阅专辑: "Subscribe to an album",
-  取消订阅专辑: "Unsubscribe from an album",
   "文档 ID 列表，逗号分隔": "Comma-separated document IDs",
   "工作区文档路径或 ID": "Workspace document path or ID",
   下一页游标: "Cursor for the next page",
-  "此操作需要更新的服务端和 SDK，当前不可用。":
-    "Unavailable with the current server and SDK.",
   "管理分享、临时链接和工具任务":
     "Manage shares, temporary links and tool tasks",
   缺少目标参数: "Missing target argument",
@@ -297,7 +291,6 @@ export default {
   恢复为新版本: "Restore as a new revision",
   结构化文件能力: "Structured file capabilities",
   结构化能力: "Structured capabilities",
-  当前后端未提供此能力: "The current backend does not provide this capability",
   "无效对象 ID": "Invalid object ID",
   "远端对象需要绝对路径或 id:<id>":
     "Remote objects require an absolute path or id:<id>",
@@ -312,7 +305,6 @@ export default {
   "无效或范围不符的 cursor": "Invalid cursor or cursor scope mismatch",
   无效任务句柄: "Invalid job handle",
   "角色必须是 manager 或 teammate": "Role must be manager or teammate",
-  "搜索模式必须是 lexical 或 hybrid": "Search mode must be lexical or hybrid",
   "--if-version 不能为空": "--if-version cannot be empty",
   "--idempotency-key 不能为空": "--idempotency-key cannot be empty",
   没有可读文本表示: "No readable text representation is available",
@@ -473,7 +465,6 @@ export default {
   "清理失败：": "Cleanup failed:",
   "document、image、audio、video 或完整 MIME 类型":
     "document, image, audio, video or a full MIME type",
-  "lexical 或 hybrid": "lexical or hybrid",
   当前工作空间找不到资源: "Resource not found in the current workspace",
   "无法启动浏览器，请使用 --url": "Cannot open browser; use --url",
   列出专辑: "List albums",
@@ -497,7 +488,6 @@ export default {
   管理文件夹专辑: "Manage folder albums",
   "请通过 --input 或选项指定要更新的属性":
     "Specify properties to update using --input or options",
-  非根目录: "Non-root directory",
   "正在创建浏览器授权请求…\n": "Creating browser authorization request…\n",
   "无法自动打开浏览器，请手动打开上面的链接。\n":
     "Cannot open the browser automatically; open the link above manually.\n",
@@ -563,19 +553,9 @@ export default {
   对象描述: "Object description",
   "成员角色：manager 或 teammate": "Member role: manager or teammate",
   设置成员角色: "Set the member role",
-  确认目标标识: "Confirm the destination identifier",
   筛选输入格式: "Filter by input format",
   目标格式或版本: "Target format or revision",
   输出路径: "Output path",
-  目标宽度: "Target width",
-  目标高度: "Target height",
-  横向偏移: "Horizontal offset",
-  纵向偏移: "Vertical offset",
-  开始时间: "Start time",
-  结束时间: "End time",
-  内容处理语言: "Content processing language",
-  处理时间点: "Processing timestamp",
-  筛选任务状态: "Filter by job state",
   安装包版本必须与发布目标一致:
     "Installed package version must match the release target",
   "安装包必须声明 deckflow 命令入口": "Package must declare its deckflow entry",

@@ -21,18 +21,17 @@ Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to sel
 | view              | Existing selected-revision previews; artifact retrieval descriptors; --url prints only the viewer link           |
 | find              | Metadata name glob, type and creation date filters                                                               |
 | grep / seek / ask | RE2 content matching, semantic retrieval and grounded answers                                                    |
-| search            | Lexical/hybrid endpoints unavailable; NOT_IMPLEMENTED                                                            |
 | ws                | ls/info/use, usage/quota/balance/members, invite/remove/role, edit --name                                        |
 | ops               | capabilities, convert --to pdf, render --to webp; --output creates managed files                                 |
-| jobs              | status/result accept portable dfj1 handles; ls/cancel unsupported                                                |
+| jobs              | status/result accept portable dfj1 handles                                                                       |
 | version           | ls and restore --to REVISION_ID; restoring creates a new revision                                                |
 | share             | Create or disable temporary links for a document                                                                 |
 | page              | Manage pages, documents, sections and their order                                                                |
-| album             | Manage workspace albums and subscriptions. See SDK limits below.                                                 |
+| album             | Manage workspace albums and subscriptions. See limits below.                                                     |
 | app               | Run apps, inspect jobs and retrieve results                                                                      |
-| pptx / docx       | capabilities; structural info unimplemented                                                                      |
+| pptx / docx       | capabilities; structural reading and editing unavailable                                                         |
 
-`ws new/rm/stats`, workspace descriptions, answer sessions and whole-file extract/resize/crop/trim/transcribe/thumbnail are strict placeholders. Public roles are manager and teammate. Member management uses user IDs; email resolution is unsupported.
+Workspace descriptions and answer sessions are unsupported. Public roles are manager and teammate. Member management uses user IDs; email resolution is unsupported.
 
 ```sh
 deckflow ls / --ws WORKSPACE_ID --json
@@ -134,7 +133,6 @@ Use item IDs from `page item list`. For reordering supply the full ordered set, 
 ## Albums
 
 ```sh
-deckflow album create "AI Weekly" --source /research --dry-run
 deckflow album ls
 deckflow album publish ALBUM_ID
 deckflow album subscribe ALBUM_ID
@@ -143,9 +141,9 @@ deckflow album unpublish ALBUM_ID
 deckflow album delete ALBUM_ID
 ```
 
-`--source` accepts a workspace directory such as `/research` or `id:FOLDER_ID`. A local path like `./research` is invalid. The CLI never uploads this directory. Publication uses the service's resume and pause operations. The service controls access. `subscribe` acts as the current user. `subscribers` lists subscriptions for managers.
+Publication uses the service's resume and pause operations. The service controls access. `subscribe` acts as the current user. `subscribers` lists subscriptions for managers.
 
-**SDK limitations.** Draft creation supports validation and preview only. The current SDK creates active albums and lacks a self-service unsubscribe operation. Actual `album create` and `album unsubscribe ALBUM_ID` return `UNSUPPORTED_OPERATION`. No active album is created and no administrative revocation is attempted.
+The CLI cannot create albums or cancel your own subscription.
 
 ## Shell completion
 

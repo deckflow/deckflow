@@ -147,7 +147,6 @@ describe("v0.3 contract", () => {
       "get",
       "find",
       "grep",
-      "search",
       "seek",
       "ask",
       "ws",
@@ -245,20 +244,20 @@ describe("v0.3 contract", () => {
       true,
     );
   });
-  it("registers strict discoverable unsupported capabilities", async () => {
+  it("rejects removed placeholder commands without requests", async () => {
     for (const args of [
       ["search", "hello"],
-      ["ops", "extract", "/x", "--type", "text"],
+      ["ops", "extract", "/x"],
+      ["jobs", "ls"],
       ["jobs", "cancel", "x"],
       ["pptx", "info", "/x"],
       ["ws", "new", "alpha"],
+      ["album", "create", "Weekly"],
+      ["album", "unsubscribe", "a1"],
     ])
       expect(result(await cli([...args, "--json"]), 2).code).toBe(
-        "NOT_IMPLEMENTED",
+        "INVALID_ARGUMENT",
       );
-    expect(
-      result(await cli(["search", "hello", "--typo", "--json"]), 2).code,
-    ).toBe("INVALID_ARGUMENT");
     expect(requests).toEqual([]);
   });
   it("blocks root deletion without requests", async () => {
@@ -4875,41 +4874,6 @@ describe("workspace albums", () => {
       ["GET", "/api/spaces/ws/albums/a1"],
       ["DELETE", "/api/spaces/ws/albums/a1"],
     ]);
-  });
-  it("validates remote sources and never substitutes active creation or administrator revocation", async () => {
-    const folder = { id: "d1", name: "research", parentId: null };
-    handler = (_, res, url) =>
-      json(
-        res,
-        url.endsWith("/folders/d1")
-          ? folder
-          : url.includes("/folders?")
-            ? { rows: [folder], count: 1 }
-            : { rows: [sampleFile], count: 1 },
-      );
-    const create = [
-      "album",
-      "create",
-      "AI Weekly",
-      "--yes",
-      "--json",
-      "--source",
-    ];
-    result(await cli([...create, "./research"]), 2);
-    expect(requests).toEqual([]);
-    for (const source of ["/research", "id:d1"]) {
-      expect(result(await cli([...create, source, "--dry-run"]))).toMatchObject(
-        { folderId: "d1", draft: true, supported: false },
-      );
-    }
-    expect(result(await cli([...create, "id:d1"]), 2).code).toBe(
-      "UNSUPPORTED_OPERATION",
-    );
-    expect(
-      result(await cli(["album", "unsubscribe", "a1", "--yes", "--json"]), 2)
-        .code,
-    ).toBe("UNSUPPORTED_OPERATION");
-    expect(requests.every((r) => r.method === "GET")).toBe(true);
   });
 });
 

@@ -20,18 +20,17 @@
 | view              | 所选 revision 的已有预览；返回 artifact 获取描述；`--url` 只输出 viewer 链接                |
 | find              | 元数据名称 glob、类型、创建日期过滤                                                         |
 | grep / seek / ask | RE2 内容匹配、语义检索、带真实依据的问答                                                    |
-| search            | lexical/hybrid 模式缺接口，返回 NOT_IMPLEMENTED                                             |
 | ws                | ls/info/use、usage/quota/balance/members、invite/remove/role、edit --name                   |
 | ops               | capabilities、convert --to pdf、render --to webp；指定 --output 才创建受管文件              |
-| jobs              | status/result 接受返回的 dfj1 句柄，可跨机器查询；ls/cancel 不支持                          |
+| jobs              | status/result 接受返回的 dfj1 句柄，可跨机器查询                                            |
 | version           | ls、restore --to REVISION_ID；恢复创建新版本                                                |
 | share             | 创建文档临时链接或批量关闭                                                                  |
 | page              | 管理分享页、文档、分区与排序                                                                |
-| album             | 管理工作区专辑和订阅，接口限制见下文                                                        |
+| album             | 管理工作区专辑和订阅，限制见下文                                                            |
 | app               | 运行应用、查询任务与领取结果                                                                |
-| pptx / docx       | capabilities；结构 info 尚未实现                                                            |
+| pptx / docx       | capabilities；暂不支持结构读取和编辑                                                        |
 
-`ws new/rm/stats`、空间描述编辑、问答会话、整文件 extract/resize/crop/trim/transcribe/thumbnail 提供严格占位。公开角色值为 manager、teammate；成员管理目前使用用户 ID，不支持邮箱解析。
+不支持空间描述编辑和问答会话。公开角色值为 manager、teammate；成员管理目前使用用户 ID，不支持邮箱解析。
 
 ```sh
 deckflow ls / --ws WORKSPACE_ID --json
@@ -133,7 +132,6 @@ deckflow page item remove PAGE_ID ITEM_ID
 ## 专辑
 
 ```sh
-deckflow album create "AI Weekly" --source /research --dry-run
 deckflow album ls
 deckflow album publish ALBUM_ID
 deckflow album subscribe ALBUM_ID
@@ -142,9 +140,9 @@ deckflow album unpublish ALBUM_ID
 deckflow album delete ALBUM_ID
 ```
 
-`--source` 接受工作区目录绝对路径或 `id:FOLDER_ID`。不支持 `./research` 等本地路径，不上传本地目录。发布和取消发布调用服务端的恢复和暂停接口。访问策略由服务端控制。`subscribe` 使用当前用户身份订阅，管理者可用 `subscribers` 查看订阅列表。
+发布和取消发布调用服务端的恢复和暂停接口。访问策略由服务端控制。`subscribe` 使用当前用户身份订阅，管理者可用 `subscribers` 查看订阅列表。
 
-**SDK 限制。** 创建草稿目前仅支持校验和预览。当前 SDK 创建专辑会直接启用，且缺少本人退订接口。实际执行 `album create` 或 `album unsubscribe ALBUM_ID` 返回 `UNSUPPORTED_OPERATION`，不会创建已启用的专辑或代为执行管理员撤权。
+CLI 不能创建专辑，也不能退订自己的订阅。
 
 ## 命令补全
 

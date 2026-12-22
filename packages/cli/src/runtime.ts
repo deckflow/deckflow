@@ -479,8 +479,6 @@ export function commands(root: Command, register: Register) {
         throw usage(t("角色必须是 manager 或 teammate"));
       if (o.set && !["manager", "teammate"].includes(o.set))
         throw usage(t("角色必须是 manager 或 teammate"));
-      if (o.mode && !["lexical", "hybrid"].includes(o.mode))
-        throw usage(t("搜索模式必须是 lexical 或 hybrid"));
       if (o.ifVersion !== undefined && !o.ifVersion)
         throw usage(t("--if-version 不能为空"));
       if (o.idempotencyKey !== undefined && !o.idempotencyKey)
@@ -491,16 +489,6 @@ export function commands(root: Command, register: Register) {
     });
   };
   add(root, "doctor", t("诊断配置与连接"), async (ctx) => doctor(ctx));
-  const stub = (p: Command, s: string, opts?: (c: Command) => Command) =>
-    add(
-      p,
-      s,
-      t("当前后端未提供此能力"),
-      async () => {
-        throw new CliError("NOT_IMPLEMENTED", t("当前后端未提供此能力"), 2);
-      },
-      opts,
-    );
   const mutate = (c: Command) =>
     c.option("--if-version <version>").option("--idempotency-key <key>");
   add(
@@ -1554,9 +1542,6 @@ export function commands(root: Command, register: Register) {
           : paginate(c).option("--ignore-case"),
     );
   }
-  stub(root, "search <query> [scope]", (c) =>
-    paginate(c).option("--mode <mode>", t("lexical 或 hybrid"), "lexical"),
-  );
   const ws = root.command("ws").description(t("工作空间"));
   add(
     ws,
@@ -1684,9 +1669,6 @@ export function commands(root: Command, register: Register) {
       (c) => (action === "role" ? c.requiredOption("--set <role>") : c),
     );
   }
-  stub(ws, "new <slug>", (c) => c.option("--name <name>"));
-  stub(ws, "rm <workspace>", (c) => c.requiredOption("--confirm <slug>"));
-  stub(ws, "stats [workspace]");
   const ops = root.command("ops").description(t("整文件处理"));
   add(
     ops,
@@ -1931,31 +1913,7 @@ export function commands(root: Command, register: Register) {
           .option("--force"),
     );
   }
-  for (const action of [
-    "extract",
-    "resize",
-    "crop",
-    "trim",
-    "transcribe",
-    "thumbnail",
-  ]) {
-    stub(ops, `${action} <file>`, (c) =>
-      c
-        .option("--type <type>")
-        .option("--width <n>")
-        .option("--height <n>")
-        .option("--x <n>")
-        .option("--y <n>")
-        .option("--start <duration>")
-        .option("--end <duration>")
-        .option("--language <language>")
-        .option("--at <duration>")
-        .option("--output <path>"),
-    );
-  }
   const jobs = root.command("jobs").description(t("处理任务"));
-  stub(jobs, "ls", (c) => paginate(c).option("--state <state>"));
-  stub(jobs, "cancel <job-id>");
   for (const action of ["status", "result"]) {
     add(jobs, `${action} <job-id>`, t("读取任务"), async (ctx, [id]) => {
       const p = jobData(id);
@@ -2120,6 +2078,5 @@ export function commands(root: Command, register: Register) {
       next_cursor: null,
       implemented: false,
     }));
-    stub(group, "info <file>");
   }
 }

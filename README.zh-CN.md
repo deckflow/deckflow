@@ -114,13 +114,13 @@ deckflow ls / --ws OTHER_WORKSPACE_ID --json
 
 - 诊断：`doctor --json` 检查配置、凭据来源、只读 API 和选定空间，不修改本地状态。
 - 对象管理：`ls/info/mkdir/new/put/get/cp/mv/rm`；`cat` 读取已有 UTF-8 文本，`view` 读取已有预览；`get/cat/view` 均支持 `--revision <id>` 读取历史版本。
-- 检索：`find` 查元数据，`grep` 做正则内容匹配，`seek` 做语义检索，`ask` 返回带依据的回答。`search` 的 lexical/hybrid 模式尚未接通。
+- 检索：`find` 查元数据，`grep` 做正则内容匹配，`seek` 做语义检索，`ask` 返回带依据的回答。
 - 工作空间：`ws`；文件处理：`ops`；任务查询：`jobs`；版本历史：`version`。
 - 结构化文件：`pptx/docx` 提供能力查询，深度结构读取和编辑尚未实现。
 
-后端未提供的功能会明确返回 `NOT_IMPLEMENTED` 或 `UNSUPPORTED_OPERATION`。`rm` 默认移入回收站，可在网页恢复；`rm --permanent` 永久删除，需要确认。`ops` 默认返回处理产物，指定 `--output` 才创建受管文件。完整支持范围见命令参考。
+后端不支持的选项返回 `UNSUPPORTED_OPERATION`。`rm` 默认移入回收站，可在网页恢复；`rm --permanent` 永久删除，需要确认。`ops` 默认返回处理产物，指定 `--output` 才创建受管文件。完整支持范围见命令参考。
 
-使用 `app` 管理应用任务，`page` 管理分享页，`album` 管理工作区专辑。专辑草稿创建与退订限制、Bash 和 Zsh 补全安装见[命令参考](https://github.com/deckflow/deckflow/blob/main/docs/commands.md)。
+使用 `app` 管理应用任务，`page` 管理分享页，`album` 管理工作区专辑。专辑限制、Bash 和 Zsh 补全安装见[命令参考](https://github.com/deckflow/deckflow/blob/main/docs/commands.md)。
 
 ```sh
 deckflow share /Reports/report.pdf --ttl 3h

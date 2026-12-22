@@ -46,16 +46,12 @@ declare const messages: {
   "请用 page publish 或 page unpublish 修改发布状态": string;
   发布分享页: string;
   取消发布分享页: string;
-  创建专辑草稿: string;
-  "工作区目录绝对路径或 id:<id>": string;
   发布专辑: string;
   取消发布专辑: string;
   订阅专辑: string;
-  取消订阅专辑: string;
   "文档 ID 列表，逗号分隔": string;
   "工作区文档路径或 ID": string;
   下一页游标: string;
-  "此操作需要更新的服务端和 SDK，当前不可用。": string;
   "管理分享、临时链接和工具任务": string;
   缺少目标参数: string;
   当前不支持处理任务的调用方幂等键: string;
@@ -221,7 +217,6 @@ declare const messages: {
   恢复为新版本: string;
   结构化文件能力: string;
   结构化能力: string;
-  当前后端未提供此能力: string;
   "无效对象 ID": string;
   "远端对象需要绝对路径或 id:<id>": string;
   目录层级循环: string;
@@ -235,7 +230,6 @@ declare const messages: {
   "无效或范围不符的 cursor": string;
   无效任务句柄: string;
   "角色必须是 manager 或 teammate": string;
-  "搜索模式必须是 lexical 或 hybrid": string;
   "--if-version 不能为空": string;
   "--idempotency-key 不能为空": string;
   没有可读文本表示: string;
@@ -360,7 +354,6 @@ declare const messages: {
   "清理仍在运行：{0}；使用 deckflow jobs status {1} --ws {2} 查询": string;
   "清理失败：": string;
   "document、image、audio、video 或完整 MIME 类型": string;
-  "lexical 或 hybrid": string;
   当前工作空间找不到资源: string;
   "无法启动浏览器，请使用 --url": string;
   列出专辑: string;
@@ -383,7 +376,6 @@ declare const messages: {
   管理分享页: string;
   管理文件夹专辑: string;
   "请通过 --input 或选项指定要更新的属性": string;
-  非根目录: string;
   "正在创建浏览器授权请求…\n": string;
   "无法自动打开浏览器，请手动打开上面的链接。\n": string;
   "正在等待浏览器授权…（Ctrl+C 取消）\n": string;
@@ -441,19 +433,9 @@ declare const messages: {
   对象描述: string;
   "成员角色：manager 或 teammate": string;
   设置成员角色: string;
-  确认目标标识: string;
   筛选输入格式: string;
   目标格式或版本: string;
   输出路径: string;
-  目标宽度: string;
-  目标高度: string;
-  横向偏移: string;
-  纵向偏移: string;
-  开始时间: string;
-  结束时间: string;
-  内容处理语言: string;
-  处理时间点: string;
-  筛选任务状态: string;
   安装包版本必须与发布目标一致: string;
   "安装包必须声明 deckflow 命令入口": string;
   本地命令启动文件必须存在: string;
