@@ -106,13 +106,13 @@ Replace IDs with actual values. `ws use` persists the default workspace. Overrid
 
 - Diagnostics: `doctor --json` reports configuration, credential source, read API access and selected workspace checks without changing local state.
 - Objects: `ls/info/mkdir/new/put/get/cp/mv/rm`. `cat` reads existing UTF-8 text; `view` reads existing previews. All three read commands (`get/cat/view`) accept `--revision <id>` for historical content.
-- Retrieval: `find` filters metadata, `grep` matches content with RE2, `seek` performs semantic retrieval and `ask` returns grounded answers. Lexical/hybrid `search` is not connected.
+- Retrieval: `find` filters metadata, `grep` matches content with RE2, `seek` performs semantic retrieval and `ask` returns grounded answers.
 - Workspaces: `ws`; file processing: `ops`; jobs: `jobs`; history: `version`.
 - Structured files: `pptx/docx` expose capabilities; deep structure reading and editing are not implemented.
 
-Unavailable backend capabilities return `NOT_IMPLEMENTED` or `UNSUPPORTED_OPERATION`. Soft deletion is unavailable. Permanent deletion requires `rm --permanent` and confirmation. Processing returns artifacts unless `--output` requests managed files.
+Options the backend cannot honor return `UNSUPPORTED_OPERATION`. `rm` moves objects to trash, where you can restore them in the web app. `rm --permanent` deletes them permanently and requires confirmation. Processing returns artifacts unless `--output` requests managed files.
 
-Use `app` for app jobs, `page` for share pages and `album` for workspace albums. See the [command reference](https://github.com/deckflow/deckflow/blob/main/docs/commands.en.md) for draft creation and unsubscribe limits, and instructions for Bash and Zsh completion.
+Use `app` for app jobs, `page` for share pages and `album` for workspace albums. Album commands require an API key because browser sign-in does not include album access. See the [command reference](https://github.com/deckflow/deckflow/blob/main/docs/commands.en.md) for album limits and Bash and Zsh completion.
 
 ```sh
 deckflow share /Reports/report.pdf --ttl 3h

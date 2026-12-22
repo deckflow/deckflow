@@ -8,6 +8,7 @@ import { basename, dirname, join } from "node:path";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createHash, randomUUID } from "node:crypto";
+import type { Result } from "@deckflow/sdk";
 import { commands as legacy } from "./commands.js";
 import {
   CliError,
@@ -91,7 +92,12 @@ function formatCategory(format: unknown) {
     formats.includes(String(format).toLowerCase()),
   )?.[0];
 }
-async function all(api: ApiCall, ws: string, parent: string | null) {
+async function all(
+  api: ApiCall,
+  ws: string,
+  parent: string | null,
+  name?: string,
+) {
   const result: ObjectRow[] = [];
   for (const kind of ["directory", "file"] as const) {
     for (let offset = 0; ;) {
@@ -101,13 +107,15 @@ async function all(api: ApiCall, ws: string, parent: string | null) {
               spaceId: ws,
               folderId: parent,
               _startIndex: offset,
-              _maxResults: 100,
+              _maxResults: 1000,
+              ...(name === undefined ? {} : { name }),
             })
           : await api("folder.list", {
               spaceId: ws,
               parentId: parent,
               _startIndex: offset,
-              _maxResults: 100,
+              _maxResults: 1000,
+              ...(name === undefined ? {} : { name }),
             });
       result.push(
         ...page.rows.map((row) => ({
@@ -132,6 +140,20 @@ async function all(api: ApiCall, ws: string, parent: string | null) {
   return result.sort((a, b) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : a.id.localeCompare(b.id),
   );
+}
+// The server filter matches substrings regardless of case, so it only narrows
+// the candidates. It normalizes the query to NFC and rejects names over 255
+// characters; list everything for those so an exact match is never missed.
+async function named(
+  api: ApiCall,
+  ws: string,
+  parent: string | null,
+  name: string,
+) {
+  const filterable =
+    name === name.normalize("NFC") && Array.from(name).length <= 255;
+  const rows = await all(api, ws, parent, filterable ? name : undefined);
+  return rows.filter((row) => row.name === name);
 }
 async function canonical(
   api: ApiCall,
@@ -227,9 +249,7 @@ async function resolveObject(
   let path = "";
   const parts = value.slice(1).split("/");
   for (let i = 0; i < parts.length; i++) {
-    const hits: ObjectRow[] = (await all(api, ws, parent)).filter(
-      (r) => r.name === parts[i],
-    );
+    const hits: ObjectRow[] = await named(api, ws, parent, parts[i]);
     if (hits.length !== 1)
       return fail(
         hits.length ? "TYPE_MISMATCH" : "OBJECT_NOT_FOUND",
@@ -366,6 +386,61 @@ async function screenshotOutputs(
 function jobId(data: Record<string, unknown>) {
   return "dfj1." + Buffer.from(JSON.stringify(data)).toString("base64url");
 }
+type Deletion = {
+  row: ObjectRow;
+  recursive: boolean;
+  entry?: { id: string; rowVersion: number };
+  job?: Result<"trash.purge">;
+};
+async function deletionPath(ctx: Context, target: string) {
+  const scope = [
+    await ctx.apiUrl(),
+    await ctx.credentialScope(),
+    await ctx.space(),
+    target,
+  ];
+  return join(
+    ctx.stateDir,
+    "deletions",
+    createHash("sha256").update(JSON.stringify(scope)).digest("hex") + ".json",
+  );
+}
+function purgeFailure(error: unknown, row: ObjectRow, entryId: string) {
+  const e = error as {
+    code?: unknown;
+    status?: number;
+    data?: unknown;
+    message?: string;
+  };
+  const details = { entry_id: entryId, id: row.id, path: row.path };
+  if (e.status === 404)
+    return new CliError(
+      "OBJECT_NOT_FOUND",
+      t("回收站中找不到此条目：可能已永久删除，或当前凭据无权访问"),
+      5,
+      details,
+    );
+  const rejected = e.status !== undefined && e.status < 500;
+  return new CliError(
+    "PARTIAL_FAILURE",
+    rejected
+      ? t("已在回收站，尚未永久删除；重跑同一条命令会从永久删除继续")
+      : t("已在回收站，永久删除结果未确认；重跑同一条命令会从永久删除继续"),
+    9,
+    {
+      ...details,
+      cause:
+        typeof e.code === "string"
+          ? e.code
+          : e.status
+            ? `HTTP_${e.status}`
+            : "BACKEND_UNAVAILABLE",
+      cause_status: e.status,
+      server_reason: e.data ?? e.message,
+      retryable: !rejected || e.status === 429,
+    },
+  );
+}
 function jobData(id: string) {
   try {
     if (!id.startsWith("dfj1.")) throw Error();
@@ -407,18 +482,7 @@ export function rootCommand(version: string) {
 }
 
 export function commands(root: Command, register: Register) {
-  const isolated = new Command();
-  legacy(isolated, (cmd, run) => {
-    if (
-      ["auth", "config", "page", "album"].includes(cmd.parent?.name() ?? "") ||
-      cmd.name() === "status"
-    )
-      register(cmd, run);
-  });
-  for (const cmd of isolated.commands.filter((c) =>
-    ["auth", "config", "status", "page", "album"].includes(c.name()),
-  ))
-    root.addCommand(cmd);
+  legacy(root, register);
   featureCommands(root, register);
   const add = (
     parent: Command,
@@ -434,8 +498,6 @@ export function commands(root: Command, register: Register) {
         throw usage(t("角色必须是 manager 或 teammate"));
       if (o.set && !["manager", "teammate"].includes(o.set))
         throw usage(t("角色必须是 manager 或 teammate"));
-      if (o.mode && !["lexical", "hybrid"].includes(o.mode))
-        throw usage(t("搜索模式必须是 lexical 或 hybrid"));
       if (o.ifVersion !== undefined && !o.ifVersion)
         throw usage(t("--if-version 不能为空"));
       if (o.idempotencyKey !== undefined && !o.idempotencyKey)
@@ -446,16 +508,6 @@ export function commands(root: Command, register: Register) {
     });
   };
   add(root, "doctor", t("诊断配置与连接"), async (ctx) => doctor(ctx));
-  const stub = (p: Command, s: string, opts?: (c: Command) => Command) =>
-    add(
-      p,
-      s,
-      t("当前后端未提供此能力"),
-      async () => {
-        throw new CliError("NOT_IMPLEMENTED", t("当前后端未提供此能力"), 2);
-      },
-      opts,
-    );
   const mutate = (c: Command) =>
     c.option("--if-version <version>").option("--idempotency-key <key>");
   add(
@@ -960,79 +1012,133 @@ export function commands(root: Command, register: Register) {
   add(
     root,
     "rm <target>",
-    t("永久删除或报告软删除缺失"),
-    async (ctx, [path], o) => {
-      remote(path);
+    t("移入回收站，或用 --permanent 永久删除"),
+    async (ctx, [target], o) => {
+      const path = remote(target);
       if (o.idempotencyKey !== undefined)
-        throw unsupported(t("永久删除的调用方幂等键"));
+        throw unsupported(t("删除的调用方幂等键"));
       if (path === "/") throw usage(t("禁止删除根目录"));
-      if (!o.permanent) throw unsupported(t("回收站软删除"));
-      const statePath = async (id: string) =>
-        join(
-          ctx.stateDir,
-          "deletions",
-          createHash("sha256")
-            .update(
-              JSON.stringify([
-                await ctx.apiUrl(),
-                await ctx.credentialScope(),
-                await ctx.space(),
-                id,
-              ]),
-            )
-            .digest("hex") + ".json",
-        );
-      const cached = path.startsWith("id:")
-        ? await readJson<{ row: ObjectRow; recursive: boolean }>(
-            await statePath(path.slice(3)),
-          )
-        : undefined;
-      if (
-        cached &&
-        (cached.row.id !== path.slice(3) ||
-          !["file", "directory"].includes(cached.row.kind) ||
-          typeof cached.row.rowVersion !== "number" ||
-          cached.recursive !== Boolean(o.recursive))
-      )
-        throw usage(t("删除重放必须使用原对象及递归参数"));
-      const row = cached?.row ?? (await resolveObject(ctx, path));
+      const recursive = Boolean(o.recursive);
+      let row: ObjectRow;
+      let pending: Deletion | undefined;
+      try {
+        row = await resolveObject(ctx, path);
+      } catch (error) {
+        if (!(error instanceof CliError && error.code === "OBJECT_NOT_FOUND"))
+          throw error;
+        const byPath = !path.startsWith("id:");
+        const id = byPath
+          ? (await readJson<{ id: string }>(await deletionPath(ctx, path)))?.id
+          : path.slice(3);
+        pending =
+          o.permanent && id
+            ? await readJson<Deletion>(await deletionPath(ctx, id))
+            : undefined;
+        if (!pending || (byPath && pending.job)) throw error;
+        // Without a trash entry the object may only have moved, not been removed.
+        if (byPath && !pending.entry && (await maybe(ctx, "id:" + id)))
+          throw error;
+        if (
+          pending.row?.id !== id ||
+          !["file", "directory"].includes(pending.row.kind) ||
+          typeof pending.row.rowVersion !== "number" ||
+          pending.recursive !== recursive
+        )
+          throw usage(t("删除重放必须使用原对象及递归参数"));
+        row = pending.row;
+      }
       if (row.id === "root") throw usage(t("禁止删除根目录"));
       guard(row, o);
+      const record = await deletionPath(ctx, row.id);
+      const pathRecord = await deletionPath(ctx, row.path);
+      if (o.permanent && !pending && !path.startsWith("id:")) {
+        const id = (await readJson<{ id: string }>(pathRecord))?.id;
+        const other =
+          id && id !== row.id
+            ? await readJson<Deletion>(await deletionPath(ctx, id))
+            : undefined;
+        if (other && !other.job)
+          throw new CliError(
+            "VERSION_CONFLICT",
+            t(
+              "此路径已有新对象，而之前的永久删除尚未完成；请用 id:<id> 指定要永久删除的对象",
+            ),
+            6,
+            { pending_id: id, current_id: row.id, path: row.path },
+          );
+      }
       const api = await ctx.client(),
         spaceId = await ctx.space();
       if (
-        !cached &&
+        !pending &&
         row.kind === "directory" &&
-        !o.recursive &&
+        !recursive &&
         (await all(api, spaceId, row.id)).length
       )
         fail("DIRECTORY_NOT_EMPTY", t("目录非空，需要 --recursive"), 6);
-      const preview = await ctx.confirm(t("永久删除"), {
-        id: row.id,
-        path: row.path,
-      });
-      if (preview) return preview;
-      if (!cached)
-        await saveJson(await statePath(row.id), {
-          row,
-          recursive: Boolean(o.recursive),
-        });
-      const result =
+      if (o.permanent || ctx.opts.dryRun) {
+        const preview = await ctx.confirm(
+          o.permanent ? t("永久删除") : t("移入回收站"),
+          { id: row.id, path: row.path },
+        );
+        if (preview) return preview;
+      }
+      const moveToTrash = () =>
         row.kind === "file"
-          ? await api("file.remove", {
+          ? api("file.remove", {
               spaceId,
               fileId: row.id,
               expectedRowVersion: row.rowVersion!,
             })
-          : await api("folder.remove", {
+          : api("folder.remove", {
               spaceId,
               folderId: row.id,
               expectedRowVersion: row.rowVersion!,
-              recursive: !!o.recursive,
+              recursive,
             });
+      // The server has already acted, so a local failure must not hide its result.
+      const forget = (file: string) =>
+        rm(file, { force: true }).catch(() => {});
+      if (!o.permanent) {
+        const entry = await moveToTrash();
+        await forget(pathRecord);
+        await forget(record);
+        return {
+          entry_id: entry.id,
+          id: row.id,
+          kind: row.kind,
+          name: entry.name,
+          path: row.path,
+          trashed_at: entry.trashedAt,
+          restore_hint: t("可在网页回收站恢复"),
+        };
+      }
+      const remember = () => saveJson(record, state).catch(() => {});
+      const state: Deletion = pending ?? { row, recursive };
+      if (!state.job) {
+        if (!pending) {
+          await saveJson(record, state);
+          await saveJson(pathRecord, { id: row.id });
+        }
+        if (!state.entry) {
+          const { id, rowVersion } = await moveToTrash();
+          state.entry = { id, rowVersion };
+          await remember();
+        }
+        const entry = state.entry;
+        state.job = await api("trash.purge", {
+          spaceId,
+          entryId: entry.id,
+          expectedRowVersion: entry.rowVersion,
+        }).catch((error) => {
+          throw purgeFailure(error, row, entry.id);
+        });
+        await remember();
+        await forget(pathRecord);
+      }
       return {
-        ...result,
-        job_id: jobId({ type: "deletion", spaceId, id: result.id }),
+        ...state.job,
+        job_id: jobId({ type: "deletion", spaceId, id: state.job.id }),
       };
     },
     (c) => mutate(c).option("--recursive").option("--permanent"),
@@ -1455,9 +1561,6 @@ export function commands(root: Command, register: Register) {
           : paginate(c).option("--ignore-case"),
     );
   }
-  stub(root, "search <query> [scope]", (c) =>
-    paginate(c).option("--mode <mode>", t("lexical 或 hybrid"), "lexical"),
-  );
   const ws = root.command("ws").description(t("工作空间"));
   add(
     ws,
@@ -1585,9 +1688,6 @@ export function commands(root: Command, register: Register) {
       (c) => (action === "role" ? c.requiredOption("--set <role>") : c),
     );
   }
-  stub(ws, "new <slug>", (c) => c.option("--name <name>"));
-  stub(ws, "rm <workspace>", (c) => c.requiredOption("--confirm <slug>"));
-  stub(ws, "stats [workspace]");
   const ops = root.command("ops").description(t("整文件处理"));
   add(
     ops,
@@ -1832,31 +1932,7 @@ export function commands(root: Command, register: Register) {
           .option("--force"),
     );
   }
-  for (const action of [
-    "extract",
-    "resize",
-    "crop",
-    "trim",
-    "transcribe",
-    "thumbnail",
-  ]) {
-    stub(ops, `${action} <file>`, (c) =>
-      c
-        .option("--type <type>")
-        .option("--width <n>")
-        .option("--height <n>")
-        .option("--x <n>")
-        .option("--y <n>")
-        .option("--start <duration>")
-        .option("--end <duration>")
-        .option("--language <language>")
-        .option("--at <duration>")
-        .option("--output <path>"),
-    );
-  }
   const jobs = root.command("jobs").description(t("处理任务"));
-  stub(jobs, "ls", (c) => paginate(c).option("--state <state>"));
-  stub(jobs, "cancel <job-id>");
   for (const action of ["status", "result"]) {
     add(jobs, `${action} <job-id>`, t("读取任务"), async (ctx, [id]) => {
       const p = jobData(id);
@@ -2021,6 +2097,5 @@ export function commands(root: Command, register: Register) {
       next_cursor: null,
       implemented: false,
     }));
-    stub(group, "info <file>");
   }
 }

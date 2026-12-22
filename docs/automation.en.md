@@ -40,10 +40,13 @@ Exit statuses: 0 success; 1 internal failure; 2 usage or unsupported operation; 
 
 ```sh
 deckflow ls / --json --no-input
+deckflow rm /Reports/draft.pdf --json
 deckflow rm /Reports/old.pdf --permanent --dry-run --json
 deckflow rm /Reports/old.pdf --permanent --yes --json
 deckflow jobs status JOB_HANDLE --json
 ```
+
+The first `rm` moves the file to trash and returns an `entry_id` without a job. Only `--permanent` returns a `job_id`. On `PARTIAL_FAILURE` the object is still in trash. Rerun the same command with the same credentials and local state directory to finish. A new object at that path returns `VERSION_CONFLICT` instead of being deleted.
 
 A processing timeout does not cancel the server job. Retain its handle for status/result queries. Resume uploads with `put LOCAL DEST --resume OPERATION_ID`; the original API, workspace, credentials and local fingerprint must match. Legacy conversion resume does not automatically continue managed file creation.
 

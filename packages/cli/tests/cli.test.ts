@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import {
+  chmod,
   mkdtemp,
   mkdir,
   readFile,
@@ -146,7 +147,6 @@ describe("v0.3 contract", () => {
       "get",
       "find",
       "grep",
-      "search",
       "seek",
       "ask",
       "ws",
@@ -244,29 +244,27 @@ describe("v0.3 contract", () => {
       true,
     );
   });
-  it("registers strict discoverable unsupported capabilities", async () => {
+  it("rejects removed placeholder commands without requests", async () => {
     for (const args of [
       ["search", "hello"],
-      ["ops", "extract", "/x", "--type", "text"],
+      ["ops", "extract", "/x"],
+      ["jobs", "ls"],
       ["jobs", "cancel", "x"],
       ["pptx", "info", "/x"],
       ["ws", "new", "alpha"],
+      ["album", "create", "Weekly"],
+      ["album", "unsubscribe", "a1"],
     ])
       expect(result(await cli([...args, "--json"]), 2).code).toBe(
-        "NOT_IMPLEMENTED",
+        "INVALID_ARGUMENT",
       );
-    expect(
-      result(await cli(["search", "hello", "--typo", "--json"]), 2).code,
-    ).toBe("INVALID_ARGUMENT");
     expect(requests).toEqual([]);
   });
-  it("blocks soft deletion and root deletion without requests", async () => {
-    expect(result(await cli(["rm", "/x", "--json"]), 2).code).toBe(
-      "UNSUPPORTED_OPERATION",
-    );
-    expect(
-      result(await cli(["rm", "/", "--permanent", "--yes", "--json"]), 2).code,
-    ).toBe("INVALID_ARGUMENT");
+  it("blocks root deletion without requests", async () => {
+    for (const flags of [[], ["--permanent", "--yes"]])
+      expect(result(await cli(["rm", "/", ...flags, "--json"]), 2).code).toBe(
+        "INVALID_ARGUMENT",
+      );
     expect(requests).toEqual([]);
   });
   it("omits internal version tokens from info output", async () => {
@@ -2506,6 +2504,29 @@ it("issue 65: smoke checks uncertain creation and cleans the committed directory
   ]);
 });
 
+it("page open reports a missing page as a missing resource", async () => {
+  const error = result(await cli(["page", "open", "p1", "--url", "--json"]), 4);
+  expect(error.code).toBe("OBJECT_NOT_FOUND");
+  expect(error.message).toBe("当前工作空间找不到资源");
+});
+
+it("smoke cleanup reruns the deletion that stopped in trash", async () => {
+  const log = join(temp, "commands");
+  const run = await smokeFixture(
+    `const a=process.argv[2],fs=require("fs"),log=process.env.SMOKE_LOG;const seen=fs.existsSync(log)&&fs.readFileSync(log,"utf8").includes("rm");fs.appendFileSync(log,a+"\\n");if(a==="put")process.exit(5);if(a==="rm"&&!seen){console.log(JSON.stringify({ok:false,error:{code:"PARTIAL_FAILURE"}}));process.exit(5);}console.log(JSON.stringify({ok:true,data:a==="rm"?{job_id:"cleanup"}:a==="jobs"?{state:"succeeded"}:{}}));`,
+    false,
+    { SMOKE_LOG: log },
+  );
+  expect(run.stderr).not.toContain("清理失败");
+  expect((await readFile(log, "utf8")).trim().split("\n")).toEqual([
+    "mkdir",
+    "put",
+    "rm",
+    "rm",
+    "jobs",
+  ]);
+});
+
 it("never resumes a legacy limited-retention upload as a permanent file", async () => {
   const id = "12345678-1234-1234-1234-123456789abc";
   const path = join(temp, "source");
@@ -3031,25 +3052,462 @@ it("issue 21: render persistence safely replays saved pages and resumes missing 
   expect(success.output[0].id).toBe(failure.details.results[0].id);
 });
 
-it("issue 105: fixed-ID deletion replays its original condition after details disappear", async () => {
-  let deleted = false;
-  handler = (req, res, path, body) => {
-    if (req.method === "DELETE") {
-      expect(JSON.parse(body.toString()).expectedRowVersion).toBe(8);
-      deleted = true;
-      return json(res, { id: "job", status: "running" });
-    }
-    if (path.includes("/folders") || deleted) return json(res, {}, 404);
-    return json(res, { ...sampleFile, folderId: null });
+describe("path resolution", () => {
+  type Item = { id: string; name: string; parent?: string };
+  let files: Item[];
+  let folders: Item[];
+  const lists = () =>
+    requests
+      .filter((r) => /\/(files|folders)\?/.test(r.path))
+      .map((r) => new URL(r.path, base).searchParams);
+  beforeEach(() => {
+    files = [];
+    folders = [];
+    handler = (_, res, path) => {
+      const url = new URL(path, base);
+      const file = url.pathname.endsWith("/files");
+      if (!file && !url.pathname.endsWith("/folders"))
+        return json(res, { mediaType: "text/plain" });
+      const query = url.searchParams;
+      const name = query.get("name")?.normalize("NFC");
+      const size = Number(query.get("_maxResults"));
+      if (size > 1000 || (name !== undefined && Array.from(name).length > 255))
+        return json(res, {}, 400);
+      const parent = query.get(file ? "folderId" : "parentId") || undefined;
+      const rows = (file ? files : folders).filter(
+        (item) =>
+          item.parent === parent &&
+          item.name.toLowerCase().includes((name ?? "").toLowerCase()),
+      );
+      const start = Number(query.get("_startIndex"));
+      return json(res, {
+        rows: rows
+          .slice(start, start + size)
+          .map((item) => ({ ...sampleFile, ...item })),
+        count: rows.length,
+      });
+    };
+  });
+  const near = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      id: "n" + i,
+      name: i % 2 ? `REPORT.txt` : `old report.txt ${i}`,
+    }));
+
+  it("filters every level by name and keeps special characters intact", async () => {
+    const [outer, inner] = ["a&b=c+d", "100% #1?"];
+    folders = [
+      { id: "d1", name: outer },
+      { id: "d2", name: inner, parent: "d1" },
+    ];
+    files = [{ id: "f1", name: "null", parent: "d2" }];
+    const path = `/${outer}/${inner}/null`;
+    expect(result(await cli(["info", path, "--json"]))).toMatchObject({
+      id: "f1",
+      path,
+    });
+    expect(lists().map((query) => query.get("name"))).toEqual(
+      [outer, inner, "null"].flatMap((name) => [name, name]),
+    );
+  });
+  it("finds an exact match behind a full page of similar names", async () => {
+    files = [...near(1000), { id: "exact", name: "report.txt" }];
+    expect(result(await cli(["info", "/report.txt", "--json"])).id).toBe(
+      "exact",
+    );
+    expect(lists().map((query) => query.get("_startIndex"))).toEqual([
+      "0",
+      "0",
+      "1000",
+    ]);
+  });
+  it("reports duplicates even when the second one is on another page", async () => {
+    files = [
+      { id: "first", name: "report.txt" },
+      ...near(1000),
+      { id: "second", name: "report.txt" },
+    ];
+    expect(result(await cli(["info", "/report.txt", "--json"]), 4).code).toBe(
+      "TYPE_MISMATCH",
+    );
+  });
+  it("reports a file and a directory with the same name as ambiguous", async () => {
+    files = [{ id: "f1", name: "same" }];
+    folders = [{ id: "d1", name: "same" }];
+    expect(result(await cli(["info", "/same", "--json"]), 4).code).toBe(
+      "TYPE_MISMATCH",
+    );
+  });
+  it("does not accept names that differ only in case or contain the target", async () => {
+    files = near(4);
+    expect(result(await cli(["info", "/report.txt", "--json"]), 4).code).toBe(
+      "OBJECT_NOT_FOUND",
+    );
+  });
+  it("still rejects paths that continue through a file", async () => {
+    files = [{ id: "f1", name: "a.txt" }];
+    expect(result(await cli(["info", "/a.txt/b", "--json"]), 2).code).toBe(
+      "NOT_A_DIRECTORY",
+    );
+  });
+  it("lists everything for names the server filter would change or reject", async () => {
+    const decomposed = "e\u0301.txt";
+    files = [{ id: "f1", name: decomposed }];
+    expect(result(await cli(["info", "/" + decomposed, "--json"])).id).toBe(
+      "f1",
+    );
+    expect(
+      result(await cli(["info", "/" + "x".repeat(256), "--json"]), 4).code,
+    ).toBe("OBJECT_NOT_FOUND");
+    expect(lists().some((query) => query.has("name"))).toBe(false);
+  });
+  it("lists large directories in pages of 1000 without a name filter", async () => {
+    files = near(1500);
+    const page = result(await cli(["ls", "/", "--limit", "20", "--json"]));
+    expect(page.items).toHaveLength(20);
+    expect(page.next_cursor).toBeTruthy();
+    expect(
+      lists().map((query) => [query.get("_startIndex"), query.get("name")]),
+    ).toEqual([
+      ["0", null],
+      ["0", null],
+      ["1000", null],
+    ]);
+  });
+});
+
+describe("rm", () => {
+  const entryId = "0123456789abcdef0123456789abcdef";
+  const job = {
+    id: "Tm7dJob",
+    spaceId: "ws",
+    targetType: "file",
+    targetId: "f1",
+    cause: "user",
+    status: "queued",
+    phase: "pending",
+    attempts: 0,
+    createdAt: "2026-01-02T00:00:00.000Z",
+    updatedAt: "2026-01-02T00:00:00.000Z",
   };
-  const first = result(
-    await cli(["rm", "id:f1", "--permanent", "--yes", "--json"]),
+  const target = "/" + sampleFile.name;
+  const permanent = ["--permanent", "--yes", "--json"];
+  type Row = Omit<typeof sampleFile, "status"> & { folderId: string | null };
+  type Folder = {
+    id: string;
+    name: string;
+    parentId: string | null;
+    rowVersion: number;
+  };
+  const row = (id = "f1", folderId: string | null = null): Row => ({
+    ...sampleFile,
+    id,
+    folderId,
+  });
+  const folder = (
+    id: string,
+    name: string,
+    parentId: string | null = null,
+  ) => ({
+    id,
+    name,
+    parentId,
+    rowVersion: 8,
+  });
+  let live: Row[];
+  let folders: Folder[];
+  let trashed: string | undefined;
+  let removeStatus: number;
+  let purgeStatus: number;
+  let removeBodies: Record<string, unknown>[];
+  const deletes = () =>
+    requests.filter((r) => r.method === "DELETE").map((r) => r.path);
+  const removal = "/api/spaces/ws/files/f1";
+  const purge = "/api/spaces/ws/trash/" + entryId;
+  beforeEach(() => {
+    live = [row()];
+    folders = [];
+    trashed = undefined;
+    removeStatus = purgeStatus = 202;
+    removeBodies = [];
+    handler = (req, res, path, body) => {
+      const url = new URL(path, base);
+      const [, collection, id] =
+        /\/(files|folders|trash|deletion-jobs)(?:\/(\w+))?$/.exec(
+          url.pathname,
+        )!;
+      if (req.method === "DELETE") {
+        const params = JSON.parse(body.toString());
+        if (collection === "trash") {
+          expect(params.expectedRowVersion).toBe(9);
+          if (purgeStatus !== 202) return json(res, {}, purgeStatus);
+          if (!trashed) return json(res, {}, 404);
+          trashed = undefined;
+          return json(res, job, 202);
+        }
+        removeBodies.push(params);
+        expect(params.expectedRowVersion).toBe(8);
+        if (removeStatus === 403) return json(res, {}, 403);
+        if ([...live, ...folders].some((item) => item.id === id)) trashed = id;
+        else if (trashed !== id) return json(res, {}, 404);
+        live = live.filter((item) => item.id !== id && item.folderId !== id);
+        folders = folders.filter((item) => item.id !== id);
+        if (removeStatus !== 202) return json(res, {}, removeStatus);
+        return json(
+          res,
+          {
+            id: entryId,
+            spaceId: "ws",
+            targetType: collection === "files" ? "file" : "folder",
+            targetId: id,
+            name: sampleFile.name,
+            originalParentId: null,
+            originalPath: "/",
+            trashedAt: "2026-01-02T00:00:00.000Z",
+            rowVersion: 9,
+          },
+          202,
+        );
+      }
+      if (collection === "deletion-jobs")
+        return json(res, { ...job, status: "completed", phase: "completed" });
+      const items = collection === "files" ? live : folders;
+      if (id) {
+        const found = items.find((item) => item.id === id);
+        return found ? json(res, found) : json(res, {}, 404);
+      }
+      const parent =
+        url.searchParams.get(
+          collection === "files" ? "folderId" : "parentId",
+        ) || null;
+      const rows = items.filter(
+        (item) =>
+          ("folderId" in item ? item.folderId : item.parentId) === parent,
+      );
+      return json(res, { rows, count: rows.length });
+    };
+  });
+  const oldState = async () => {
+    const name = hash(
+      JSON.stringify([base + "/api", hash("test-token"), "ws", "f1"]),
+    );
+    await mkdir(join(temp, "deckflow", "deletions"), { recursive: true });
+    await writeFile(
+      join(temp, "deckflow", "deletions", name + ".json"),
+      JSON.stringify({
+        row: { ...sampleFile, kind: "file", path: target, workspace_id: "ws" },
+        recursive: false,
+      }),
+    );
+  };
+
+  it("moves to trash by default, without confirmation or a job handle", async () => {
+    const data = result(await cli(["rm", target, "--json"]));
+    expect(data).toEqual({
+      entry_id: entryId,
+      id: "f1",
+      kind: "file",
+      name: sampleFile.name,
+      path: target,
+      trashed_at: "2026-01-02T00:00:00.000Z",
+      restore_hint: "可在网页回收站恢复",
+    });
+    expect(deletes()).toEqual([removal]);
+  });
+  it("purges the trash entry and returns a handle that jobs status can read", async () => {
+    const data = result(await cli(["rm", target, ...permanent]));
+    expect(deletes()).toEqual([removal, purge]);
+    expect(
+      JSON.parse(Buffer.from(data.job_id.slice(5), "base64url").toString()),
+    ).toEqual({ type: "deletion", spaceId: "ws", id: job.id });
+    expect(
+      result(await cli(["jobs", "status", data.job_id, "--json"])).state,
+    ).toBe("succeeded");
+  });
+  it("previews and refuses unconfirmed permanent deletion without writes", async () => {
+    for (const [flags, operation] of [
+      [[], "移入回收站"],
+      [["--permanent"], "永久删除"],
+    ] as const)
+      expect(
+        result(await cli(["rm", target, ...flags, "--dry-run", "--json"])),
+      ).toEqual({ dryRun: true, operation, id: "f1", path: target });
+    expect(
+      result(await cli(["rm", target, "--permanent", "--json"]), 2).code,
+    ).toBe("INVALID_ARGUMENT");
+    expect(requests.every((r) => r.method === "GET")).toBe(true);
+    await expect(stat(join(temp, "deckflow", "deletions"))).rejects.toThrow();
+  });
+  it.each([
+    [403, "尚未永久删除", false],
+    [503, "结果未确认", true],
+  ])(
+    "resumes from the purge after HTTP %i without removing twice",
+    async (status, message, retryable) => {
+      purgeStatus = status;
+      const error = result(await cli(["rm", target, ...permanent]), 5);
+      expect(error).toMatchObject({
+        code: "PARTIAL_FAILURE",
+        retryable,
+        details: { entry_id: entryId, id: "f1", cause_status: status },
+      });
+      expect(error.message).toContain(message);
+      purgeStatus = 202;
+      const data = result(await cli(["rm", target, ...permanent]));
+      expect(data.id).toBe(job.id);
+      expect(deletes()).toEqual([removal, purge, purge]);
+      expect(result(await cli(["rm", target, ...permanent]), 4).code).toBe(
+        "OBJECT_NOT_FOUND",
+      );
+      expect(deletes()).toHaveLength(3);
+    },
   );
-  const second = result(
-    await cli(["rm", "id:f1", "--permanent", "--yes", "--json"]),
-  );
-  expect(second.job_id).toBe(first.job_id);
-  expect(requests.filter((r) => r.method === "DELETE")).toHaveLength(2);
+  it("moves a new object at the same path to trash and forgets the old deletion", async () => {
+    purgeStatus = 503;
+    result(await cli(["rm", target, ...permanent]), 5);
+    live = [row("f2")];
+    result(await cli(["rm", target, "--json"]));
+    expect(deletes().at(-1)).toBe("/api/spaces/ws/files/f2");
+    purgeStatus = 202;
+    expect(result(await cli(["rm", target, ...permanent]), 4).code).toBe(
+      "OBJECT_NOT_FOUND",
+    );
+    expect(deletes()).toHaveLength(3);
+  });
+  it("does not report success when a resumed trash entry is gone", async () => {
+    purgeStatus = 503;
+    result(await cli(["rm", target, ...permanent]), 5);
+    purgeStatus = 202;
+    trashed = undefined;
+    const error = result(await cli(["rm", target, ...permanent]), 4);
+    expect(error.code).toBe("OBJECT_NOT_FOUND");
+    expect(error.details.entry_id).toBe(entryId);
+  });
+  it("never deletes a file that moved after its removal failed", async () => {
+    folders = [folder("d1", "dir")];
+    live = [row("f1", "d1")];
+    removeStatus = 403;
+    const args = ["rm", "/dir" + target, ...permanent];
+    result(await cli(args), 3);
+    folders[0].name = "archive";
+    removeStatus = 202;
+    expect(result(await cli(args), 4).code).toBe("OBJECT_NOT_FOUND");
+    expect(live).toHaveLength(1);
+    expect(deletes()).toEqual([removal]);
+  });
+  it("never deletes a directory that moved and gained files after its removal failed", async () => {
+    folders = [folder("d1", "dir"), folder("d2", "sub", "d1")];
+    live = [];
+    removeStatus = 403;
+    result(await cli(["rm", "/dir/sub", ...permanent]), 3);
+    folders[0].name = "archive";
+    live = [row("f1", "d2")];
+    removeStatus = 202;
+    expect(result(await cli(["rm", "/dir/sub", ...permanent]), 4).code).toBe(
+      "OBJECT_NOT_FOUND",
+    );
+    expect(deletes()).toEqual(["/api/spaces/ws/folders/d2"]);
+  });
+  it("resumes by path when the removal response was lost", async () => {
+    removeStatus = 503;
+    result(await cli(["rm", target, ...permanent]), 5);
+    removeStatus = 202;
+    expect(result(await cli(["rm", target, ...permanent])).id).toBe(job.id);
+    expect(deletes()).toEqual([removal, removal, purge]);
+  });
+  it("refuses to choose between an unfinished deletion and a new object at the same path", async () => {
+    purgeStatus = 503;
+    result(await cli(["rm", target, ...permanent]), 5);
+    live = [row("f2")];
+    purgeStatus = 202;
+    const error = result(await cli(["rm", target, ...permanent]), 4);
+    expect(error).toMatchObject({
+      code: "VERSION_CONFLICT",
+      details: { pending_id: "f1", current_id: "f2", path: target },
+    });
+    expect(live).toHaveLength(1);
+    expect(deletes()).toHaveLength(2);
+    result(await cli(["rm", "id:f1", ...permanent]));
+    result(await cli(["rm", target, ...permanent]));
+    expect(deletes().slice(2)).toEqual([
+      purge,
+      "/api/spaces/ws/files/f2",
+      purge,
+    ]);
+  });
+  it("protects a new object when the earlier removal has an unknown outcome", async () => {
+    removeStatus = 503;
+    result(await cli(["rm", target, ...permanent]), 5);
+    live = [row("f2")];
+    removeStatus = 202;
+    expect(result(await cli(["rm", target, ...permanent]), 4).code).toBe(
+      "VERSION_CONFLICT",
+    );
+    expect(live).toHaveLength(1);
+    expect(deletes()).toEqual([removal]);
+  });
+  it("passes the recursive choice for directories", async () => {
+    folders = [folder("d1", "empty"), folder("d2", "full")];
+    live = [row("f1", "d2")];
+    result(await cli(["rm", "/empty", "--json"]));
+    expect(result(await cli(["rm", "/full", "--json"]), 4).code).toBe(
+      "DIRECTORY_NOT_EMPTY",
+    );
+    result(await cli(["rm", "/full", "--recursive", ...permanent]));
+    expect(removeBodies.map((body) => body.recursive)).toEqual([false, true]);
+  });
+  it("does not claim the object is still in trash when another process purged it", async () => {
+    purgeStatus = 404;
+    expect(result(await cli(["rm", target, ...permanent]), 4).code).toBe(
+      "OBJECT_NOT_FOUND",
+    );
+  });
+  it("still finishes and returns the job when local state becomes unwritable", async () => {
+    const respond = handler;
+    const directory = join(temp, "deckflow", "deletions");
+    handler = async (req, ...rest) => {
+      if (req.method === "DELETE") await chmod(directory, 0o500);
+      return respond(req, ...rest);
+    };
+    try {
+      expect(result(await cli(["rm", target, ...permanent])).id).toBe(job.id);
+    } finally {
+      await chmod(directory, 0o700);
+    }
+  });
+  it("drops an unfinished record once the object is restored and trashed again", async () => {
+    purgeStatus = 503;
+    result(await cli(["rm", target, ...permanent]), 5);
+    live = [row()];
+    result(await cli(["rm", target, "--json"]));
+    purgeStatus = 202;
+    expect(result(await cli(["rm", "id:f1", ...permanent]), 4).code).toBe(
+      "OBJECT_NOT_FOUND",
+    );
+    expect(trashed).toBe("f1");
+  });
+  it("issue 105: fixed-ID deletion replays the original job after details disappear", async () => {
+    const first = result(await cli(["rm", "id:f1", ...permanent]));
+    const second = result(await cli(["rm", "id:f1", ...permanent]));
+    expect(second).toEqual(first);
+    expect(deletes()).toEqual([removal, purge]);
+  });
+  it("finishes a deletion that an older CLI left in trash", async () => {
+    await oldState();
+    live = [];
+    trashed = "f1";
+    expect(
+      result(await cli(["rm", "id:f1", "--recursive", ...permanent]), 2).code,
+    ).toBe("INVALID_ARGUMENT");
+    expect(deletes()).toEqual([]);
+    expect(result(await cli(["rm", "id:f1", ...permanent])).id).toBe(job.id);
+    expect(deletes()).toEqual([removal, purge]);
+  });
+  it("ignores an older record once the object has been restored", async () => {
+    await oldState();
+    result(await cli(["rm", "id:f1", "--json"]));
+    expect(deletes()).toEqual([removal]);
+  });
 });
 
 it("issue 80: restore replays the original current-revision precondition", async () => {
@@ -4541,40 +4999,26 @@ describe("workspace albums", () => {
       ["DELETE", "/api/spaces/ws/albums/a1"],
     ]);
   });
-  it("validates remote sources and never substitutes active creation or administrator revocation", async () => {
-    const folder = { id: "d1", name: "research", parentId: null };
-    handler = (_, res, url) =>
-      json(
-        res,
-        url.endsWith("/folders/d1")
-          ? folder
-          : url.includes("/folders?")
-            ? { rows: [folder], count: 1 }
-            : { rows: [sampleFile], count: 1 },
-      );
-    const create = [
-      "album",
-      "create",
-      "AI Weekly",
-      "--yes",
-      "--json",
-      "--source",
-    ];
-    result(await cli([...create, "./research"]), 2);
-    expect(requests).toEqual([]);
-    for (const source of ["/research", "id:d1"]) {
-      expect(result(await cli([...create, source, "--dry-run"]))).toMatchObject(
-        { folderId: "d1", draft: true, supported: false },
-      );
+  it("tells browser logins to use an API key and leaves other denials alone", async () => {
+    const reason = "CLI token scope does not allow this method";
+    let data = [reason];
+    handler = (_, res) => json(res, { code: "notAllowed", data }, 403);
+    for (const args of [["ls"], ["subscribe", "a1"], ["delete", "a1"]]) {
+      const error = result(await cli(["album", ...args, "--yes", "--json"]), 3);
+      expect(error).toMatchObject({
+        code: "PERMISSION_DENIED",
+        retryable: false,
+        details: { status: 403, server_reason: [reason] },
+      });
+      expect(error.message).toContain("API Key");
+      expect(error.message).toContain("auth login --with-token");
     }
-    expect(result(await cli([...create, "id:d1"]), 2).code).toBe(
-      "UNSUPPORTED_OPERATION",
+    data = ["Read-only API key"];
+    const other = result(
+      await cli(["album", "publish", "a1", "--yes", "--json"]),
+      3,
     );
-    expect(
-      result(await cli(["album", "unsubscribe", "a1", "--yes", "--json"]), 2)
-        .code,
-    ).toBe("UNSUPPORTED_OPERATION");
-    expect(requests.every((r) => r.method === "GET")).toBe(true);
+    expect(other.message).toBe("DeckBase 拒绝访问");
   });
 });
 

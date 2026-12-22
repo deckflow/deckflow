@@ -19,7 +19,6 @@ import {
   CliError,
   type ApiCall,
   type Context,
-  endpoint,
   poll,
   readJson,
   saveJson,
@@ -102,32 +101,14 @@ type UploadState = {
   name?: string;
   sessionId?: string;
 };
-type ConvertState = {
-  kind: "convert";
-  endpoint: string;
-  spaceId: string;
-  fileId: string;
-  revisionId: string;
-  folderId: string | null;
-  name: string;
-  conversionId?: string;
-  creationId?: string;
-  output?: { artifactId: string; itemId?: string };
-  result?: { fileId: string; revisionId?: string | null; name: string };
-};
-type State = UploadState | ConvertState;
 function operationPath(ctx: Context, id: string) {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))
     throw usage(t("无效的本地操作 ID"));
   return join(ctx.stateDir, "operations", id + ".json");
 }
-async function loadOperation<K extends State["kind"]>(
-  ctx: Context,
-  id: string,
-  kind: K,
-) {
-  const state = await readJson<State>(operationPath(ctx, id));
-  if (!state || state.kind !== kind)
+async function loadOperation(ctx: Context, id: string) {
+  const state = await readJson<UploadState>(operationPath(ctx, id));
+  if (!state || state.kind !== "upload")
     throw new CliError("OPERATION_NOT_FOUND", t("未找到对应的本地操作"), 5);
   if (
     state.endpoint !== (await ctx.apiUrl()) ||
@@ -135,12 +116,11 @@ async function loadOperation<K extends State["kind"]>(
   )
     throw usage(t("恢复操作需要使用原 API 地址和工作空间"));
   if (
-    state.kind === "upload" &&
     state.credentialScope &&
     state.credentialScope !== (await ctx.credentialScope())
   )
     throw usage(t("恢复操作需要使用原上传凭据"));
-  return state as Extract<State, { kind: K }>;
+  return state;
 }
 async function tracked<T>(
   ctx: Context,
@@ -492,7 +472,7 @@ export async function replayUpload(
   const id = await keyedUploadId(ctx, target.key);
   const previous = await readJson<UploadState>(operationPath(ctx, id));
   if (!previous) return;
-  const state = await loadOperation(ctx, id, "upload");
+  const state = await loadOperation(ctx, id);
   if (
     state.ifVersion !== target.ifVersion ||
     state.path !== ctx.path(local) ||
@@ -518,7 +498,7 @@ export async function upload(
   if (opts.resume) {
     if (local || fileId || opts.folder || opts.recursive || opts.createFolders)
       throw usage(t("--resume 不能与其他上传参数合用"));
-    const state = await loadOperation(ctx, opts.resume, "upload");
+    const state = await loadOperation(ctx, opts.resume);
     if (ctx.opts.dryRun) {
       const current = await fingerprint(state.path);
       if (current.bytes !== state.bytes || current.sha256 !== state.sha256)
@@ -855,151 +835,4 @@ export async function download(
   } finally {
     process.off("SIGINT", cancel);
   }
-}
-
-export async function convert(
-  ctx: Context,
-  fileId: string | undefined,
-  opts: {
-    to?: string;
-    folder?: string;
-    revision?: string;
-    name?: string;
-    resume?: string;
-  },
-) {
-  const api = await ctx.client();
-  const spaceId = await ctx.space();
-  const id = opts.resume ?? randomUUID();
-  let state: ConvertState;
-  if (opts.resume) {
-    if (fileId || opts.to || opts.folder || opts.revision || opts.name)
-      throw usage(t("--resume 不能与其他转换参数合用"));
-    state = await loadOperation(ctx, id, "convert");
-  } else {
-    if (!fileId || opts.to !== "pdf")
-      throw usage(t("请指定文件 ID 和 --to pdf"));
-    const file = await api("file.detail", { spaceId, fileId });
-    const revisionId = opts.revision ?? file.currentRevisionId;
-    if (!revisionId)
-      throw new CliError("REVISION_NOT_FOUND", t("文件没有当前版本"), 5);
-    await api("revision.detail", { spaceId, fileId, revisionId });
-    const folderId = opts.folder
-      ? await folderPath(api, spaceId, opts.folder)
-      : (file.folderId ?? null);
-    const name = opts.name ?? file.name.replace(/\.[^.]+$/, "") + ".pdf";
-    state = {
-      kind: "convert",
-      endpoint: endpoint(await ctx.apiUrl(), t("API 地址")),
-      spaceId,
-      fileId,
-      revisionId,
-      folderId,
-      name,
-    };
-  }
-  const preview = await ctx.confirm(
-    t("转换并创建独立文件"),
-    {
-      spaceId,
-      fileId: state.fileId,
-      revisionId: state.revisionId,
-      folderId: state.folderId,
-      name: state.name,
-    },
-    true,
-  );
-  if (preview) return preview;
-  const statePath = operationPath(ctx, id);
-  if (!opts.resume) await saveJson(statePath, state);
-  return tracked(
-    ctx,
-    id,
-    async () => {
-      const source = {
-        spaceId,
-        fileId: state.fileId,
-        revisionId: state.revisionId,
-      };
-      if (!state.conversionId) {
-        const job = await api("conversion.add", { ...source, target: "pdf" });
-        state.conversionId = job.operationId;
-        await saveJson(statePath, state);
-      }
-      if (state.result)
-        return {
-          operationId: id,
-          conversionId: state.conversionId,
-          ...state.result,
-        };
-      if (!state.output && !state.creationId) {
-        const job = await poll(
-          (signal) =>
-            api(
-              "conversion.detail",
-              { ...source, operationId: state.conversionId! },
-              signal,
-            ),
-          (v) => v.status === "succeeded" || failed(v.status),
-          ctx.waitMs,
-        );
-        if (job.status !== "succeeded")
-          throw taskFailure(job.status, job.errorCode);
-        const outputs = job.outputs.filter(
-          (output) =>
-            output.format === "pdf" || output.mediaType === "application/pdf",
-        );
-        if (outputs.length !== 1)
-          throw new CliError(
-            "PDF_OUTPUT_UNAVAILABLE",
-            t("转换任务没有唯一 PDF 产物"),
-            9,
-          );
-        state.output = {
-          artifactId: outputs[0].artifactId,
-          itemId: outputs[0].itemId,
-        };
-        await saveJson(statePath, state);
-      }
-      const result = state.creationId
-        ? ({ operationId: state.creationId, status: "queued" } as const)
-        : await api("file.add", {
-            spaceId,
-            folderId: state.folderId,
-            name: state.name,
-            idempotencyKey: id + ":file",
-            source: {
-              type: "artifact",
-              sourceFileId: state.fileId,
-              sourceRevisionId: state.revisionId,
-              sourceArtifactId: state.output!.artifactId,
-              itemId: state.output!.itemId,
-            },
-          });
-      if ("operationId" in result && result.operationId && !state.creationId) {
-        state.creationId = result.operationId;
-        await saveJson(statePath, state);
-      }
-      const file = await finishFile(ctx, api, spaceId, result);
-      state.result = {
-        fileId: file.id,
-        revisionId: file.currentRevisionId,
-        name: file.name,
-      };
-      await saveJson(statePath, state);
-      return {
-        operationId: id,
-        conversionId: state.conversionId,
-        ...state.result,
-      };
-    },
-    "deckflow file convert",
-    () => ({
-      spaceId,
-      fileId: state.fileId,
-      revisionId: state.revisionId,
-      conversionId: state.conversionId,
-      creationId: state.creationId,
-    }),
-  );
 }

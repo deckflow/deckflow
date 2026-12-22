@@ -726,10 +726,6 @@ export async function poll<T>(
     await sleep(1000, undefined, { signal });
   }
 }
-export function methodOf(value: string): Method {
-  if (!Object.hasOwn(methods, value)) throw usage(t("未知 DeckBase SDK 方法"));
-  return value as Method;
-}
 export const isRead = (method: Method) =>
   (["search.find", "search.query"].includes(method) ||
     methods[method] === "get") &&

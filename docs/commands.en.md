@@ -16,23 +16,22 @@ Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to sel
 | put / get         | Raw upload/download; --force overwrites; remote overwrite appends a revision of the same type and retains the ID |
 | cp                | Files and recursive directories; existing destinations cannot be overwritten                                     |
 | mv                | Rename in place or move with the same name; simultaneous move and rename is unsupported                          |
-| rm                | Soft deletion unavailable; --permanent --yes submits a real deletion job                                         |
+| rm                | Move to trash by default; --permanent deletes permanently and returns a job_id                                   |
 | cat               | Existing UTF-8 original content only; no automatic extraction or AI interpretation                               |
 | view              | Existing selected-revision previews; artifact retrieval descriptors; --url prints only the viewer link           |
 | find              | Metadata name glob, type and creation date filters                                                               |
 | grep / seek / ask | RE2 content matching, semantic retrieval and grounded answers                                                    |
-| search            | Lexical/hybrid endpoints unavailable; NOT_IMPLEMENTED                                                            |
 | ws                | ls/info/use, usage/quota/balance/members, invite/remove/role, edit --name                                        |
 | ops               | capabilities, convert --to pdf, render --to webp; --output creates managed files                                 |
-| jobs              | status/result accept portable dfj1 handles; ls/cancel unsupported                                                |
+| jobs              | status/result accept portable dfj1 handles                                                                       |
 | version           | ls and restore --to REVISION_ID; restoring creates a new revision                                                |
 | share             | Create or disable temporary links for a document                                                                 |
 | page              | Manage pages, documents, sections and their order                                                                |
-| album             | Manage workspace albums and subscriptions. See SDK limits below.                                                 |
+| album             | Manage workspace albums and subscriptions. See limits below.                                                     |
 | app               | Run apps, inspect jobs and retrieve results                                                                      |
-| pptx / docx       | capabilities; structural info unimplemented                                                                      |
+| pptx / docx       | capabilities; structural reading and editing unavailable                                                         |
 
-`ws new/rm/stats`, workspace descriptions, answer sessions and whole-file extract/resize/crop/trim/transcribe/thumbnail are strict placeholders. Public roles are manager and teammate. Member management uses user IDs; email resolution is unsupported.
+Workspace descriptions and answer sessions are unsupported. Public roles are manager and teammate. Member management uses user IDs; email resolution is unsupported.
 
 ```sh
 deckflow ls / --ws WORKSPACE_ID --json
@@ -47,7 +46,9 @@ Listings default to 50 entries; `--limit` accepts 1–100. Continue with `--curs
 
 Plain and JSON `ls` entries retain only id, name, kind, path and available format and updatedAt fields. Recursive output uses the same fields. Use `info` for full metadata; object output (including `mkdir`, `mv`, `find` and directory copy previews) does not expose the internal `version` token. `rowVersion` is retained in full metadata for backend concurrency control.
 
-`--if-version` accepts an object version token; stale revisions are not silently refreshed. `--dry-run` submits no jobs or resource writes. Permanent deletion and restoration require `--yes` or interactive confirmation. `--timeout` is positive integer seconds, default 30. `--wait-timeout` accepts a duration such as 10m, default 10m.
+`--if-version` accepts an object version token; stale revisions are not silently refreshed. `--dry-run` submits no jobs or resource writes. Permanent deletion and version restoration require `--yes` or interactive confirmation. Moving to trash does not. `--timeout` is positive integer seconds, default 30. `--wait-timeout` accepts a duration such as 10m, default 10m.
+
+`rm` returns the trash `entry_id`, the object and its original path. Restore it from Trash in the web app. `rm --permanent` moves the object to trash, then deletes that entry and returns a `job_id` for `jobs status`. If the second step fails, the command exits with `PARTIAL_FAILURE` and the `entry_id`. Rerun the same command with the same credentials to continue with permanent deletion. If a new object now exists at that path, the rerun stops with `VERSION_CONFLICT`. Pass `id:<id>` to choose one. `--permanent` only continues a deletion it started. To permanently delete an object that is already in trash, use Trash in the web app.
 
 Retrieve previews and artifacts using returned SDK method/params or artifact IDs. Server authorization still applies; no public share is created. Processing produces backend artifacts by default. Persisting multiple render outputs requires an existing output directory; existing paths always conflict.
 
@@ -132,7 +133,6 @@ Use item IDs from `page item list`. For reordering supply the full ordered set, 
 ## Albums
 
 ```sh
-deckflow album create "AI Weekly" --source /research --dry-run
 deckflow album ls
 deckflow album publish ALBUM_ID
 deckflow album subscribe ALBUM_ID
@@ -141,9 +141,11 @@ deckflow album unpublish ALBUM_ID
 deckflow album delete ALBUM_ID
 ```
 
-`--source` accepts a workspace directory such as `/research` or `id:FOLDER_ID`. A local path like `./research` is invalid. The CLI never uploads this directory. Publication uses the service's resume and pause operations. The service controls access. `subscribe` acts as the current user. `subscribers` lists subscriptions for managers.
+Publication uses the service's resume and pause operations. The service controls access. `subscribe` acts as the current user. `subscribers` lists subscriptions for managers.
 
-**SDK limitations.** Draft creation supports validation and preview only. The current SDK creates active albums and lacks a self-service unsubscribe operation. Actual `album create` and `album unsubscribe ALBUM_ID` return `UNSUPPORTED_OPERATION`. No active album is created and no administrative revocation is attempted.
+Album commands require an API key. Browser sign-in tokens do not include album access and return `PERMISSION_DENIED`. Set `DECKFLOW_TOKEN` or import the key with `auth login --with-token`.
+
+The CLI cannot create albums or cancel your own subscription.
 
 ## Shell completion
 
