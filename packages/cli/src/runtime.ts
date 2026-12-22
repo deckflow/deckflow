@@ -463,18 +463,7 @@ export function rootCommand(version: string) {
 }
 
 export function commands(root: Command, register: Register) {
-  const isolated = new Command();
-  legacy(isolated, (cmd, run) => {
-    if (
-      ["auth", "config", "page", "album"].includes(cmd.parent?.name() ?? "") ||
-      cmd.name() === "status"
-    )
-      register(cmd, run);
-  });
-  for (const cmd of isolated.commands.filter((c) =>
-    ["auth", "config", "status", "page", "album"].includes(c.name()),
-  ))
-    root.addCommand(cmd);
+  legacy(root, register);
   featureCommands(root, register);
   const add = (
     parent: Command,
