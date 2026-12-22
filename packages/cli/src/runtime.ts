@@ -92,7 +92,12 @@ function formatCategory(format: unknown) {
     formats.includes(String(format).toLowerCase()),
   )?.[0];
 }
-async function all(api: ApiCall, ws: string, parent: string | null) {
+async function all(
+  api: ApiCall,
+  ws: string,
+  parent: string | null,
+  name?: string,
+) {
   const result: ObjectRow[] = [];
   for (const kind of ["directory", "file"] as const) {
     for (let offset = 0; ;) {
@@ -102,13 +107,15 @@ async function all(api: ApiCall, ws: string, parent: string | null) {
               spaceId: ws,
               folderId: parent,
               _startIndex: offset,
-              _maxResults: 100,
+              _maxResults: 1000,
+              ...(name === undefined ? {} : { name }),
             })
           : await api("folder.list", {
               spaceId: ws,
               parentId: parent,
               _startIndex: offset,
-              _maxResults: 100,
+              _maxResults: 1000,
+              ...(name === undefined ? {} : { name }),
             });
       result.push(
         ...page.rows.map((row) => ({
@@ -133,6 +140,20 @@ async function all(api: ApiCall, ws: string, parent: string | null) {
   return result.sort((a, b) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : a.id.localeCompare(b.id),
   );
+}
+// The server filter matches substrings regardless of case, so it only narrows
+// the candidates. It normalizes the query to NFC and rejects names over 255
+// characters; list everything for those so an exact match is never missed.
+async function named(
+  api: ApiCall,
+  ws: string,
+  parent: string | null,
+  name: string,
+) {
+  const filterable =
+    name === name.normalize("NFC") && Array.from(name).length <= 255;
+  const rows = await all(api, ws, parent, filterable ? name : undefined);
+  return rows.filter((row) => row.name === name);
 }
 async function canonical(
   api: ApiCall,
@@ -228,9 +249,7 @@ async function resolveObject(
   let path = "";
   const parts = value.slice(1).split("/");
   for (let i = 0; i < parts.length; i++) {
-    const hits: ObjectRow[] = (await all(api, ws, parent)).filter(
-      (r) => r.name === parts[i],
-    );
+    const hits: ObjectRow[] = await named(api, ws, parent, parts[i]);
     if (hits.length !== 1)
       return fail(
         hits.length ? "TYPE_MISMATCH" : "OBJECT_NOT_FOUND",

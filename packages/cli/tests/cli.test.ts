@@ -3052,6 +3052,130 @@ it("issue 21: render persistence safely replays saved pages and resumes missing 
   expect(success.output[0].id).toBe(failure.details.results[0].id);
 });
 
+describe("path resolution", () => {
+  type Item = { id: string; name: string; parent?: string };
+  let files: Item[];
+  let folders: Item[];
+  const lists = () =>
+    requests
+      .filter((r) => /\/(files|folders)\?/.test(r.path))
+      .map((r) => new URL(r.path, base).searchParams);
+  beforeEach(() => {
+    files = [];
+    folders = [];
+    handler = (_, res, path) => {
+      const url = new URL(path, base);
+      const file = url.pathname.endsWith("/files");
+      if (!file && !url.pathname.endsWith("/folders"))
+        return json(res, { mediaType: "text/plain" });
+      const query = url.searchParams;
+      const name = query.get("name")?.normalize("NFC");
+      const size = Number(query.get("_maxResults"));
+      if (size > 1000 || (name !== undefined && Array.from(name).length > 255))
+        return json(res, {}, 400);
+      const parent = query.get(file ? "folderId" : "parentId") || undefined;
+      const rows = (file ? files : folders).filter(
+        (item) =>
+          item.parent === parent &&
+          item.name.toLowerCase().includes((name ?? "").toLowerCase()),
+      );
+      const start = Number(query.get("_startIndex"));
+      return json(res, {
+        rows: rows
+          .slice(start, start + size)
+          .map((item) => ({ ...sampleFile, ...item })),
+        count: rows.length,
+      });
+    };
+  });
+  const near = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      id: "n" + i,
+      name: i % 2 ? `REPORT.txt` : `old report.txt ${i}`,
+    }));
+
+  it("filters every level by name and keeps special characters intact", async () => {
+    const [outer, inner] = ["a&b=c+d", "100% #1?"];
+    folders = [
+      { id: "d1", name: outer },
+      { id: "d2", name: inner, parent: "d1" },
+    ];
+    files = [{ id: "f1", name: "null", parent: "d2" }];
+    const path = `/${outer}/${inner}/null`;
+    expect(result(await cli(["info", path, "--json"]))).toMatchObject({
+      id: "f1",
+      path,
+    });
+    expect(lists().map((query) => query.get("name"))).toEqual(
+      [outer, inner, "null"].flatMap((name) => [name, name]),
+    );
+  });
+  it("finds an exact match behind a full page of similar names", async () => {
+    files = [...near(1000), { id: "exact", name: "report.txt" }];
+    expect(result(await cli(["info", "/report.txt", "--json"])).id).toBe(
+      "exact",
+    );
+    expect(lists().map((query) => query.get("_startIndex"))).toEqual([
+      "0",
+      "0",
+      "1000",
+    ]);
+  });
+  it("reports duplicates even when the second one is on another page", async () => {
+    files = [
+      { id: "first", name: "report.txt" },
+      ...near(1000),
+      { id: "second", name: "report.txt" },
+    ];
+    expect(result(await cli(["info", "/report.txt", "--json"]), 4).code).toBe(
+      "TYPE_MISMATCH",
+    );
+  });
+  it("reports a file and a directory with the same name as ambiguous", async () => {
+    files = [{ id: "f1", name: "same" }];
+    folders = [{ id: "d1", name: "same" }];
+    expect(result(await cli(["info", "/same", "--json"]), 4).code).toBe(
+      "TYPE_MISMATCH",
+    );
+  });
+  it("does not accept names that differ only in case or contain the target", async () => {
+    files = near(4);
+    expect(result(await cli(["info", "/report.txt", "--json"]), 4).code).toBe(
+      "OBJECT_NOT_FOUND",
+    );
+  });
+  it("still rejects paths that continue through a file", async () => {
+    files = [{ id: "f1", name: "a.txt" }];
+    expect(result(await cli(["info", "/a.txt/b", "--json"]), 2).code).toBe(
+      "NOT_A_DIRECTORY",
+    );
+  });
+  it("lists everything for names the server filter would change or reject", async () => {
+    const decomposed = "e\u0301.txt";
+    files = [{ id: "f1", name: decomposed }];
+    expect(result(await cli(["info", "/" + decomposed, "--json"])).id).toBe(
+      "f1",
+    );
+    expect(
+      result(await cli(["info", "/" + "x".repeat(256), "--json"]), 4).code,
+    ).toBe("OBJECT_NOT_FOUND");
+    expect(lists().some((query) => query.has("name"))).toBe(false);
+  });
+  it("lists large directories in pages of 1000 without a name filter", async () => {
+    files = near(1500);
+    const page = result(await cli(["ls", "/", "--limit", "20", "--json"]));
+    expect(page.items).toHaveLength(20);
+    expect(page.next_cursor).toBeTruthy();
+    expect(
+      lists().map((query) => [query.get("_startIndex"), query.get("name")]),
+    ).toEqual([
+      ["0", null],
+      ["0", null],
+      ["1000", null],
+    ]);
+  });
+});
+
 describe("rm", () => {
   const entryId = "0123456789abcdef0123456789abcdef";
   const job = {
