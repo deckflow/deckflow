@@ -622,7 +622,7 @@ export default {
     "The selection or outline is unavailable for this revision",
   创建目录: "Create directory",
   下载原始字节: "Download original bytes",
-  上传原始字节: "Upload original bytes",
+  上传文件或目录: "Upload a file or directory",
   创建受管文件: "Create managed file",
   移动或重命名: "Move or rename",
   复制文件与目录: "Copy files and directories",
@@ -780,8 +780,10 @@ export default {
   "请指定本地文件或 --resume": "Specify a local file or --resume",
   上传源必须是常规文件或目录:
     "Upload source must be a regular file or directory",
-  "put 仅支持常规文件，不支持上传目录":
-    "put supports regular files only; directory uploads are unsupported",
+  "目录上传需要递归创建文件，不能用作文件版本":
+    "Directory uploads require recursive mode and cannot replace a file revision",
+  "目录上传不能使用 --force、--if-version 或 --idempotency-key":
+    "Directory uploads cannot use --force, --if-version or --idempotency-key",
   "--create-folders 仅用于递归上传":
     "--create-folders is only available for recursive uploads",
   没有可上传的常规文件: "No regular files to upload",

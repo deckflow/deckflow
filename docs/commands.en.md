@@ -45,10 +45,15 @@ Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to sel
 deckflow ls / --ws WORKSPACE_ID --json
 deckflow mkdir /Reports --parents
 deckflow put ./report.pdf /Reports/report.pdf
+deckflow put ./slides /Reports/ --yes
 deckflow get /Reports/report.pdf ./downloaded.pdf
 deckflow view /Reports/report.pdf --json
 deckflow app convert /Reports/report.docx --to pdf --output /Reports/export.pdf --yes
 ```
+
+For a directory upload, specify an existing remote folder. The example creates `/Reports/slides/` and preserves subfolders. It skips empty directories, symbolic links, and files or directories whose names start with `.` or `~`. Preview with `--dry-run`. Noninteractive uploads require `--yes`. Directory uploads do not accept `--force`, `--if-version`, or `--idempotency-key`. Partial success returns exit code 10 with per-file results in `error.details.results`.
+
+`put` runs DeckProbe locally on supported PDF, Office and iWork documents up to 64 MiB. The upload session includes the document summary, available creation and modification dates, and PDF page count. Uploads continue if probing fails.
 
 Listings default to 50 entries; `--limit` accepts 1–100. Continue with `--cursor`. Cursors are bound to scope and filters. Offset adaptation does not provide snapshot consistency; large directory traversals read all accessible metadata.
 

@@ -44,10 +44,15 @@
 deckflow ls / --ws WORKSPACE_ID --json
 deckflow mkdir /Reports --parents
 deckflow put ./report.pdf /Reports/report.pdf
+deckflow put ./slides /Reports/ --yes
 deckflow get /Reports/report.pdf ./downloaded.pdf
 deckflow view /Reports/report.pdf --json
 deckflow app convert /Reports/report.docx --to pdf --output /Reports/export.pdf --yes
 ```
+
+目录上传以已存在的远端目录为目标。上例会创建 `/Reports/slides/`，保留子目录结构，跳过空目录、符号链接和名称以 `.` 或 `~` 开头的文件或目录。可先用 `--dry-run` 查看清单。非交互执行需要 `--yes`。目录上传不支持 `--force`、`--if-version` 或 `--idempotency-key`。部分成功时退出码为 10，可查看 `error.details.results` 中各文件的结果。
+
+`put` 在本地使用 DeckProbe 探测不超过 64 MiB 的 PDF、Office 和 iWork 文档，创建上传会话时一并提交文档摘要、可用的创建和修改时间及 PDF 页数。探测失败不会阻止上传。
 
 列表默认 50 条，`--limit` 范围 1–100，使用 `--cursor` 继续。游标绑定范围与过滤条件；offset 适配不提供快照一致性，大型目录遍历会读取全部可访问元数据。
 

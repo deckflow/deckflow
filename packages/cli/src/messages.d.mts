@@ -439,7 +439,7 @@ declare const messages: {
   该版本没有可用的选区或大纲: string;
   创建目录: string;
   下载原始字节: string;
-  上传原始字节: string;
+  上传文件或目录: string;
   创建受管文件: string;
   移动或重命名: string;
   复制文件与目录: string;
@@ -572,7 +572,8 @@ declare const messages: {
   恢复上传的本地文件已变化: string;
   "请指定本地文件或 --resume": string;
   上传源必须是常规文件或目录: string;
-  "put 仅支持常规文件，不支持上传目录": string;
+  "目录上传需要递归创建文件，不能用作文件版本": string;
+  "目录上传不能使用 --force、--if-version 或 --idempotency-key": string;
   "--create-folders 仅用于递归上传": string;
   没有可上传的常规文件: string;
   无法确定工作空间地区的上传限制: string;

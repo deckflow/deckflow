@@ -1,3 +1,4 @@
+import { probeDocument } from "./document-metadata.js";
 import { t } from "./i18n.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { constants, createReadStream, createWriteStream } from "node:fs";
@@ -101,6 +102,7 @@ type UploadState = {
   maxParts: number;
   sourceName?: string;
   name?: string;
+  documentMetadata?: Record<string, unknown>;
   sessionId?: string;
 };
 type ConvertState = {
@@ -197,7 +199,7 @@ async function manifest(root: string): Promise<string[]> {
   const entries = await readdir(root, { withFileTypes: true });
   const paths: string[] = [];
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    if (entry.name.startsWith(".")) continue;
+    if (/^[.~]/.test(entry.name)) continue;
     const path = join(root, entry.name);
     if (entry.isDirectory()) paths.push(...(await manifest(path)));
     else if (entry.isFile()) paths.push(path);
@@ -322,6 +324,7 @@ async function transfer(
         sha256,
         fileId,
         expectedCurrentRevisionId,
+        documentMetadata: state.documentMetadata,
         multipart: bytes >= 32 * MiB,
         idempotencyKey: id + ":session",
       });
@@ -462,6 +465,7 @@ export type UploadOptions = {
   sourceName?: string;
   name?: string;
   idempotencyKey?: string;
+  directoryParent?: string | null;
   recursive?: boolean;
   createFolders?: boolean;
   resume?: string;
@@ -551,17 +555,21 @@ export async function upload(
   if (!entry.isFile() && !directory)
     throw usage(t("上传源必须是常规文件或目录"));
   if (directory && (!opts.recursive || fileId))
-    throw usage(t("put 仅支持常规文件，不支持上传目录"));
+    throw usage(t("目录上传需要递归创建文件，不能用作文件版本"));
   if (!directory && opts.createFolders)
     throw usage(t("--create-folders 仅用于递归上传"));
   if (!directory && (opts.sourceName ?? basename(root)).startsWith("."))
     throw usage(t("不支持上传隐藏文件"));
+  const tree = opts.directoryParent !== undefined;
+  if (tree && (!directory || !basename(root) || /^[.~]/.test(basename(root))))
+    throw usage(t("没有可上传的常规文件"));
   const paths = directory ? await manifest(root) : [root];
   if (!paths.length) throw usage(t("没有可上传的常规文件"));
   const planFolders =
     directory && opts.createFolders && opts.folder?.startsWith("/");
-  const folderId =
-    opts.folder && !planFolders
+  const folderId = tree
+    ? opts.directoryParent!
+    : opts.folder && !planFolders
       ? await folderPath(api, spaceId, opts.folder)
       : null;
   const expectedCurrentRevisionId =
@@ -572,15 +580,31 @@ export async function upload(
           null)
         : null;
   const folders = new Map<string, string | null>([["", folderId]]);
-  const subfolders = [
-    ...new Set(
-      paths
-        .map((path) =>
-          directory ? relative(root, dirname(path)).split(sep).join("/") : "",
-        )
-        .filter(Boolean),
-    ),
-  ];
+  const relativeFolder = (path: string) =>
+    directory
+      ? relative(tree ? dirname(root) : root, dirname(path))
+          .split(sep)
+          .join("/")
+      : "";
+  const subfolders = [...new Set(paths.map(relativeFolder).filter(Boolean))];
+  // Keep rejected requests too, so every descendant reports the same failure.
+  const created = new Map<string, Promise<string>>();
+  async function createTree(sub: string) {
+    let parentId = folderId;
+    let prefix = "";
+    for (const name of sub.split("/")) {
+      prefix += "/" + name;
+      let pending = created.get(prefix);
+      if (!pending) {
+        pending = api("folder.add", { spaceId, name, parentId }).then(
+          (folder) => folder.id,
+        );
+        created.set(prefix, pending);
+      }
+      parentId = await pending;
+    }
+    return parentId;
+  }
   if (!opts.createFolders)
     for (const sub of subfolders)
       folders.set(
@@ -619,14 +643,21 @@ export async function upload(
   const maxParts = Number(caps?.maxParts ?? 10000);
   if (!Number.isSafeInteger(maxParts) || maxParts < 1)
     throw new CliError("INVALID_UPLOAD_LIMIT", t("区域分片配置无效"), 9);
+  const oversized = new Set<string>();
   for (const path of paths) {
     const info = await lstat(path);
     if (!info.isFile()) throw usage(t("上传源必须是常规文件"));
-    if (info.size > Number(caps?.maxUploadBytes ?? Infinity))
-      throw usage(t("文件超过区域上传上限"));
+    if (info.size > Number(caps?.maxUploadBytes ?? Infinity)) {
+      if (!tree) throw usage(t("文件超过区域上传上限"));
+      oversized.add(path);
+    }
   }
   if (directory || ctx.opts.dryRun) {
-    const preview = await ctx.confirm(t("上传"), impact, true);
+    const preview = await ctx.confirm(
+      t("上传"),
+      { ...impact, ...(oversized.size && { oversized: [...oversized] }) },
+      true,
+    );
     if (preview) return preview;
   }
   const results = [];
@@ -637,9 +668,9 @@ export async function upload(
       ? await keyedUploadId(ctx, opts.idempotencyKey)
       : randomUUID();
     try {
-      const sub = directory
-        ? relative(root, dirname(path)).split(sep).join("/")
-        : "";
+      if (oversized.has(path)) throw usage(t("文件超过区域上传上限"));
+      const sub = relativeFolder(path);
+      if (tree && !folders.has(sub)) folders.set(sub, await createTree(sub));
       if (!folders.has(sub))
         folders.set(
           sub,
@@ -700,7 +731,15 @@ export async function upload(
             { operationId: id },
           );
         if (previous) Object.assign(state, previous);
-        else await saveJson(statePath, state);
+        else {
+          state.documentMetadata = await probeDocument(
+            path,
+            state.sourceName ?? basename(path),
+            state.bytes,
+            state.sha256,
+          );
+          await saveJson(statePath, state);
+        }
       } finally {
         await release();
       }

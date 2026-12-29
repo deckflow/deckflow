@@ -131,7 +131,10 @@ const formats: Record<string, [string[], string[]]> = {
     ["workspace_object", "scope", "plan_id"],
     ["action_plan", "receipts"],
   ],
-  put: [["local_file"], ["workspace_file"]],
+  put: [
+    ["local_file", "local_directory"],
+    ["workspace_file", "workspace_folder"],
+  ],
   share: [["workspace_file"], ["temporary_links", "url", "revocation_count"]],
   ask: [
     ["query", "scope", "document_reference"],
@@ -731,8 +734,16 @@ function resultSchema(id: string) {
         action_id: string,
         changed: bool,
       });
-    case "mkdir":
     case "put":
+      return nullableResult({
+        ...objectFields,
+        batch: bool,
+        results: array,
+        operationId: string,
+        fileId: string,
+        revisionId: string,
+      });
+    case "mkdir":
     case "new":
     case "mv":
     case "cp":

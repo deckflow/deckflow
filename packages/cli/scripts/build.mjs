@@ -31,6 +31,19 @@ await build({
 });
 await chmod("dist/cli.js", 0o755);
 const resolve = createRequire(import.meta.url).resolve;
+await build({
+  ...options,
+  platform: "neutral",
+  external: ["node:*"],
+  entryPoints: ["src/probe-worker.ts"],
+  outfile: "dist/probe-worker.mjs",
+});
+await copyFile(resolve("deckprobe/wasm"), "dist/deckprobe.wasm");
+for (const file of ["LICENSE", "NOTICE"])
+  await copyFile(
+    join(dirname(resolve("deckprobe/package.json")), file),
+    "dist/" + file + ".deckprobe",
+  );
 await copyFile(resolve("@jsquash/webp/LICENSE"), "dist/LICENSE.jsquash-webp");
 await copyFile(
   join(dirname(resolve("fflate/package.json")), "LICENSE"),

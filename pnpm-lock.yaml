@@ -25,6 +25,9 @@ importers:
       commander:
         specifier: 13.1.0
         version: 13.1.0
+      deckprobe:
+        specifier: 2.9.0
+        version: 2.9.0
       esbuild:
         specifier: latest
         version: 0.28.2
@@ -492,6 +495,11 @@ packages:
   commander@13.1.0:
     resolution: {integrity: sha512-/rFeCpNJQbhSZjGVwO9RFV3xPqbnERS8MmIQzCtD/zl6gpJuV/bMLuN92oG3F7d8oDEHHRrujSXNUr8fpjntKw==}
     engines: {node: '>=18'}
+
+  deckprobe@2.9.0:
+    resolution: {integrity: sha512-TRPcp/lKFUY0d4j44+++s3cen8eiKzr2X03saVzQLW0G6wdve++k4xKTv7JS8TlzrYpsKr/Fj7jt0nLOcO9G6Q==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   default-browser-id@5.0.1:
     resolution: {integrity: sha512-x1VCxdX4t+8wVfd1so/9w+vQ4vx7lKd2Qp5tDRutErwmR85OgmfX7RlLRMWafRMY7hbEiXIbudNrjOAPa/hL8Q==}
@@ -1051,6 +1059,8 @@ snapshots:
   chai@6.3.0: {}
 
   commander@13.1.0: {}
+
+  deckprobe@2.9.0: {}
 
   default-browser-id@5.0.1: {}
 

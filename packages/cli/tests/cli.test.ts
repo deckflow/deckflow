@@ -473,6 +473,13 @@ describe("transfer regressions", () => {
       if (path.endsWith("/upload-sessions")) {
         expect(JSON.parse(body.toString())).toMatchObject({
           name: "空 文件.pdf",
+          documentMetadata: {
+            version: 1,
+            collector: "browser",
+            status: "unavailable",
+            reason: "probeFailed",
+            report: { status: "error" },
+          },
           bytes: 0,
           sha256: hash(""),
           expectedCurrentRevisionId: null,
@@ -513,6 +520,16 @@ describe("transfer regressions", () => {
     const uploaded = result(
       await cli(["put", "空 文件.pdf", "/空 文件.pdf", "--json"]),
     );
+    const saved = JSON.parse(
+      await readFile(
+        join(temp, "deckflow", "operations", uploaded.operationId + ".json"),
+        "utf8",
+      ),
+    );
+    expect(saved.documentMetadata).toMatchObject({
+      reason: "probeFailed",
+      report: { status: "error" },
+    });
     expect(uploaded).toMatchObject({
       fileId: "f1",
       revisionId: "r1",
@@ -1142,15 +1159,118 @@ describe("issue regressions: content and list scopes", () => {
 });
 
 describe("issue regressions: upload inputs", () => {
-  it("rejects directory uploads with an accurate message", async () => {
-    handler = (_, res, path) => {
-      if (path.includes("/folders") || path.includes("/files?"))
-        return json(res, { rows: [], count: 0 });
+  it("uploads a directory like the WebUI and probes each session", async () => {
+    const root = join(temp, "Reports");
+    for (const sub of ["nested", "empty", ".secret", "~temp"])
+      await mkdir(join(root, sub), { recursive: true });
+    for (const name of [
+      "a.txt",
+      ".hidden",
+      "~lock.docx",
+      ".secret/file",
+      "~temp/file",
+      "nested/b.txt",
+    ])
+      await writeFile(join(root, name), "abc");
+    await writeFile(
+      join(root, "nested", "paper.PDF"),
+      `%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] >>
+endobj
+trailer
+<< /Root 1 0 R /Size 4 >>
+%%EOF`,
+    );
+    const folders: unknown[] = [],
+      files: unknown[] = [],
+      sessions: unknown[] = [];
+    handler = (req, res, path, body) => {
+      if (path === "/api/spaces/ws") return json(res, { regionId: "reg" });
+      if (path.startsWith("/api/regions"))
+        return json(res, { rows: [{ id: "reg", capabilities: {} }], count: 1 });
+      if (req.method === "GET") return json(res, { rows: [], count: 0 });
+      const input = JSON.parse(body.toString());
+      if (path.endsWith("/folders")) {
+        folders.push(input);
+        return json(res, { id: input.name });
+      }
+      if (path.endsWith("/upload-sessions")) {
+        sessions.push(input);
+        return json(res, { id: input.name, status: "verified" });
+      }
+      if (path.endsWith("/files")) {
+        files.push(input);
+        return json(res, sampleFile);
+      }
     };
-    const error = result(await cli(["put", temp, "/target", "--json"]), 2);
-    expect(error.message).toContain("常规文件");
-    expect(error.message).not.toContain("--recursive");
+    const args = ["put", "Reports", "/", "--json"];
+    expect(result(await cli([...args, "--dry-run"]))).toMatchObject({
+      impact: { files: 3 },
+      relativeFolders: ["Reports", "Reports/nested"],
+    });
     expect(requests.every((r) => r.method === "GET")).toBe(true);
+    expect(result(await cli([...args, "--yes"])).results).toHaveLength(3);
+    expect(folders).toEqual([
+      { name: "Reports", parentId: null },
+      { name: "nested", parentId: "Reports" },
+    ]);
+    expect(files).toMatchObject([
+      { name: "a.txt", folderId: "Reports" },
+      { name: "b.txt", folderId: "nested" },
+      { name: "paper.PDF", folderId: "nested" },
+    ]);
+    expect(sessions).toMatchObject([
+      { documentMetadata: { reason: "unsupported" } },
+      { documentMetadata: { reason: "unsupported" } },
+      {
+        documentMetadata: {
+          version: 1,
+          collector: "browser",
+          report: {
+            input: { display_name: "paper.PDF" },
+            results: { "pdf.page_count": { value: 1 } },
+          },
+        },
+      },
+    ]);
+  });
+  it("caches failed folder creation and continues sibling uploads", async () => {
+    await mkdir(join(temp, "tree", "broken"), { recursive: true });
+    for (const name of ["broken/a", "broken/b", "good"])
+      await writeFile(join(temp, "tree", name), "abc");
+    handler = (req, res, path, body) => {
+      if (path === "/api/spaces/ws") return json(res, { regionId: "reg" });
+      if (path.startsWith("/api/regions"))
+        return json(res, { rows: [{ id: "reg", capabilities: {} }], count: 1 });
+      if (path.endsWith("/folders")) {
+        const { name } = JSON.parse(body.toString());
+        return json(res, { id: name }, name === "broken" ? 403 : 200);
+      }
+      if (path.endsWith("/upload-sessions"))
+        return json(res, {
+          id: "ok",
+          status: "committed",
+          targetFileId: "f",
+          committedRevisionId: "r",
+        });
+    };
+    const error = result(
+      await cli(["put", "tree", "/", "--yes", "--json"]),
+      10,
+    );
+    expect(error.details.results).toMatchObject([
+      { ok: false },
+      { ok: false },
+      { ok: true },
+    ]);
+    expect(requests.filter((r) => r.path.endsWith("/folders"))).toHaveLength(2);
   });
   it("creates cloud names longer than the local filesystem basename limit", async () => {
     const name = "🙂".repeat(130) + ".txt";

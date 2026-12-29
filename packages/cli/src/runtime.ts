@@ -46,7 +46,14 @@ import { Command } from "commander";
 import { constants as bufferConstants } from "node:buffer";
 import lockfile from "proper-lockfile";
 import { basename, dirname, extname, join } from "node:path";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createHash, randomUUID } from "node:crypto";
 import { commands as legacy } from "./commands.js";
@@ -1286,6 +1293,22 @@ export function commands(root: Command, register: Register) {
         );
       return upload(ctx, undefined, { resume: o.resume });
     }
+    if ((await lstat(ctx.path(local))).isDirectory()) {
+      if (
+        o.force ||
+        o.ifVersion !== undefined ||
+        o.idempotencyKey !== undefined
+      )
+        throw usage(
+          t("目录上传不能使用 --force、--if-version 或 --idempotency-key"),
+        );
+      const parent = await directory(ctx, path);
+      return upload(ctx, local, {
+        directoryParent: parent.id === "root" ? null : parent.id,
+        recursive: true,
+        createFolders: true,
+      });
+    }
     const d = await destination(ctx, path, basename(local));
     if (o.idempotencyKey) {
       const recovered = await replayUpload(ctx, local, {
@@ -1321,7 +1344,7 @@ export function commands(root: Command, register: Register) {
       d.target?.id,
     );
   };
-  add(root, "put <local-file> <destination>", t("上传原始字节"), put, (c) =>
+  add(root, "put <local-path> <destination>", t("上传文件或目录"), put, (c) =>
     mutate(c).option("--force").option("--resume <id>"),
   );
   add(
