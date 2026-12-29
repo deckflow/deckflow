@@ -749,7 +749,15 @@ export function commands(root: Command, register: Register) {
         if (o.type !== undefined)
           throw unsupported(t("创建时显式指定 MIME 类型；当前由服务端探测"));
         await writeFile(local, data, { mode: 0o600 });
-        return await put(ctx, [local, path], o);
+        const result = await put(ctx, [local, path], o);
+        if (ctx.opts.dryRun) {
+          const { files: _files, ...preview } = result as Record<
+            string,
+            unknown
+          >;
+          return { ...preview, target: path };
+        }
+        return result;
       } catch (error) {
         const operation = (
           error as {

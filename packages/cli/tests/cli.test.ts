@@ -4626,3 +4626,33 @@ it("keeps the app SDK contract for capabilities, batch, list, delivery and forma
   }
   expect(requests).toHaveLength(5);
 });
+
+it("issue 134 new previews expose a stable remote target without temporary paths", async () => {
+  handler = (_, res, path) => {
+    if (path.endsWith("/spaces/ws")) return json(res, { regionId: "reg" });
+    if (path.includes("/regions"))
+      return json(res, { rows: [{ id: "reg", capabilities: {} }], count: 1 });
+    if (path.includes("/folders"))
+      return json(res, {
+        rows: [{ id: "reports", name: "Reports" }],
+        count: 1,
+      });
+    return json(res, { rows: [], count: 0 });
+  };
+  for (const target of ["/report.txt", "/Reports/check.txt"])
+    for (const flags of [
+      [],
+      ["--content", "hello"],
+      ["--from-stdin"],
+      ["--idempotency-key", "preview-key"],
+    ]) {
+      const args = ["new", target, ...flags, "--dry-run", "--json"];
+      const first = result(await cli(args, {}, temp, "hello"));
+      const second = result(await cli(args, {}, temp, "hello"));
+      expect(first.target).toBe(target);
+      expect(first).toEqual(second);
+      expect(JSON.stringify(first)).not.toContain("deckflow-new-");
+      expect(first).not.toHaveProperty("files");
+    }
+  expect(requests.every((r) => r.method === "GET")).toBe(true);
+});
