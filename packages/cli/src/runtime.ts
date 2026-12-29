@@ -296,13 +296,21 @@ function paginate(c: Command) {
     .option("--limit <n>", t("每页条数"), "50")
     .option("--cursor <token>", t("继续游标"));
 }
-function pagination(o: Options, key: string) {
+function pagination(o: Options, key?: string) {
   const limit = integer(o.limit ?? "50", 1, 100);
   let offset = 0;
-  if (o.cursor) {
+  if (o.cursor !== undefined) {
     try {
-      const c = JSON.parse(Buffer.from(o.cursor, "base64url").toString());
-      if (c.key !== key) throw Error();
+      const bytes = Buffer.from(o.cursor, "base64url");
+      if (bytes.toString("base64url") !== o.cursor) throw Error();
+      const c = JSON.parse(bytes.toString());
+      if (
+        typeof c.key !== "string" ||
+        !c.key ||
+        !Number.isSafeInteger(c.offset) ||
+        (key !== undefined && c.key !== key)
+      )
+        throw Error();
       offset = integer(String(c.offset), 0);
     } catch {
       throw usage(t("无效或范围不符的 cursor"));
@@ -321,6 +329,46 @@ function listing(items: unknown[], o: Options, key: string) {
           )
         : null,
   };
+}
+// Resume at the first unreturned match. Resolve each step against its
+// parent's authorized listing so a cursor cannot inject a foreign folder.
+async function* findRows(
+  ctx: Context,
+  scope: ObjectRow,
+  resume: string[],
+): AsyncGenerator<{ row: ObjectRow; trail: string[] }> {
+  if (scope.kind === "file") {
+    yield { row: scope, trail: [] };
+    return;
+  }
+  const api = await ctx.client(),
+    space = await ctx.space();
+  async function* walk(
+    parent: ObjectRow,
+    prefix: string[],
+    remaining: string[],
+  ): AsyncGenerator<{ row: ObjectRow; trail: string[] }> {
+    const children = await all(
+      api,
+      space,
+      parent.id === "root" ? null : parent.id,
+    );
+    const start = remaining.length
+      ? children.findIndex((x) => x.id === remaining[0])
+      : 0;
+    if (start < 0) throw usage(t("无效或范围不符的 cursor"));
+    for (let i = start; i < children.length; i++) {
+      const row = children[i],
+        trail = [...prefix, row.id];
+      row.path = parent.path.replace(/\/$/, "") + "/" + row.name;
+      const rest = i === start ? remaining.slice(1) : [];
+      if (!rest.length) yield { row, trail };
+      else if (row.kind !== "directory")
+        throw usage(t("无效或范围不符的 cursor"));
+      if (row.kind === "directory") yield* walk(row, trail, rest);
+    }
+  }
+  yield* walk(scope, [], resume);
 }
 async function tree(
   ctx: Context,
@@ -517,7 +565,15 @@ export function commands(root: Command, register: Register) {
     "ls [directory]",
     t("列出文件与目录"),
     async (ctx, [path = "/"], o) => {
+      pagination(o);
       const scope = await directory(ctx, path);
+      const pageKey = JSON.stringify([
+        await ctx.apiUrl(),
+        await ctx.space(),
+        scope.id,
+        !!o.recursive,
+      ]);
+      pagination(o, pageKey);
       return listing(
         (await tree(ctx, scope, !!o.recursive)).map(
           ({ id, name, kind, path, format, updatedAt }) => ({
@@ -530,12 +586,7 @@ export function commands(root: Command, register: Register) {
           }),
         ),
         o,
-        JSON.stringify([
-          await ctx.apiUrl(),
-          await ctx.space(),
-          scope.id,
-          !!o.recursive,
-        ]),
+        pageKey,
       );
     },
     (c) => paginate(c).option("--recursive"),
@@ -956,7 +1007,18 @@ export function commands(root: Command, register: Register) {
         if (o.type !== undefined)
           throw unsupported(t("创建时显式指定 MIME 类型；当前由服务端探测"));
         await writeFile(local, data, { mode: 0o600 });
-        return await put(ctx, [local, path], { ...o, generatedContent: "yes" });
+        const result = await put(ctx, [local, path], {
+          ...o,
+          generatedContent: "yes",
+        });
+        if (ctx.opts.dryRun) {
+          const { files: _files, ...preview } = result as Record<
+            string,
+            unknown
+          >;
+          return { ...preview, target: path };
+        }
+        return result;
       } catch (error) {
         const operation = (
           error as {
@@ -1529,6 +1591,36 @@ export function commands(root: Command, register: Register) {
     "find [scope]",
     t("元数据查询"),
     async (ctx, [path = "/"], o) => {
+      for (const key of ["after", "before"] as const)
+        if (o[key] !== undefined) {
+          const time = Date.parse(o[key]!);
+          const date = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(o[key]!);
+          if (
+            !Number.isFinite(time) ||
+            (date &&
+              (!Number.isFinite(Date.parse(date[1])) ||
+                new Date(Date.parse(date[1])).toISOString().slice(0, 10) !==
+                  date[1]))
+          )
+            throw usage(t("无效日期"));
+        }
+      if (o.after && o.before && Date.parse(o.after) > Date.parse(o.before))
+        throw usage(t("无效日期"));
+      const { limit } = pagination(o);
+      let resume: string[] = [];
+      if (o.cursor) {
+        const { trail } = JSON.parse(
+          Buffer.from(o.cursor, "base64url").toString(),
+        );
+        if (
+          !Array.isArray(trail) ||
+          !trail.length ||
+          !trail.every((x) => typeof x === "string" && x.length)
+        )
+          throw usage(t("无效或范围不符的 cursor"));
+        resume = trail;
+      }
+
       const scope = await resolveObject(ctx, path);
       if (
         o.type &&
@@ -1540,28 +1632,51 @@ export function commands(root: Command, register: Register) {
         throw usage(
           t("--type 需要 document、image、audio、video 或 MIME 类型"),
         );
-      let rows = scope.kind === "file" ? [scope] : await tree(ctx, scope, true);
-      if (o.name) {
-        const regex = new RegExp(
-          "^" +
-            o.name
-              .split("*")
-              .map((x) =>
-                x
-                  .split("?")
-                  .map((y) => y.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-                  .join("."),
-              )
-              .join(".*") +
-            "$",
-          "u",
-        );
-        rows = rows.filter((x) => regex.test(x.name));
-      }
+      const pageKey = JSON.stringify([
+        "find",
+        await ctx.apiUrl(),
+        await ctx.credentialScope(),
+        await ctx.space(),
+        scope.id,
+        o.name,
+        o.type,
+        o.after,
+        o.before,
+      ]);
+      pagination(o, pageKey);
+      const regex = o.name
+        ? new RegExp(
+            "^" +
+              o.name
+                .split("*")
+                .map((x) =>
+                  x
+                    .split("?")
+                    .map((y) => y.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+                    .join("."),
+                )
+                .join(".*") +
+              "$",
+            "u",
+          )
+        : undefined;
       const unavailable: { id: string; path: string; status?: number }[] = [];
-      if (o.type) {
-        const matched: ObjectRow[] = [];
-        for (const r of rows) {
+      const items: ReturnType<typeof objectOutput>[] = [];
+      let next_cursor: string | null = null;
+      const after = o.after ? Date.parse(o.after) : undefined,
+        before = o.before ? Date.parse(o.before) : undefined;
+      for await (const { row: r, trail } of findRows(ctx, scope, resume)) {
+        if (regex && !regex.test(r.name)) continue;
+        if (after !== undefined || before !== undefined) {
+          const created = Date.parse(String(r.createdAt));
+          if (
+            !Number.isFinite(created) ||
+            (after !== undefined && created < after) ||
+            (before !== undefined && created >= before)
+          )
+            continue;
+        }
+        if (o.type) {
           if (r.kind !== "file") continue;
           const category = formatCategory(r.format);
           if (
@@ -1570,64 +1685,40 @@ export function commands(root: Command, register: Register) {
             category !== o.type.toLowerCase()
           )
             continue;
-          if (category && category === o.type.toLowerCase()) {
-            matched.push(r);
-            continue;
-          }
-          const c = await (
-            await ctx.client()
-          )("file.content", { spaceId: await ctx.space(), fileId: r.id }).catch(
-            (error) => {
+          if (!category || o.type.includes("/")) {
+            const c = await (
+              await ctx.client()
+            )("file.content", {
+              spaceId: await ctx.space(),
+              fileId: r.id,
+            }).catch((error) => {
               const status = (error as { status?: number }).status;
               if (![403, 404].includes(status ?? 0)) throw error;
               unavailable.push({ id: r.id, path: r.path, status });
               return null;
-            },
-          );
-          if (!c) continue;
-          const t = o.type.toLowerCase();
-          const mediaType = c.mediaType.toLowerCase();
-          const yes = t.includes("/")
-            ? mediaType === t
-            : t === "document"
-              ? /^(application\/(pdf|vnd\.|msword)|text\/)/.test(mediaType)
-              : ["image", "audio", "video"].includes(t)
-                ? mediaType.startsWith(t + "/")
-                : false;
-          if (yes) matched.push(r);
+            });
+            if (!c) continue;
+            const t = o.type.toLowerCase();
+            const mediaType = c.mediaType.toLowerCase();
+            const yes = t.includes("/")
+              ? mediaType === t
+              : t === "document"
+                ? /^(application\/(pdf|vnd\.|msword)|text\/)/.test(mediaType)
+                : ["image", "audio", "video"].includes(t)
+                  ? mediaType.startsWith(t + "/")
+                  : false;
+            if (!yes) continue;
+          }
         }
-        rows = matched;
+        if (items.length === limit) {
+          next_cursor = Buffer.from(
+            JSON.stringify({ key: pageKey, offset: 0, trail }),
+          ).toString("base64url");
+          break;
+        }
+        items.push(objectOutput(r));
       }
-      for (const key of ["after", "before"] as const)
-        if (o[key]) {
-          const time = Date.parse(o[key]!);
-          const date = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(o[key]!);
-          if (
-            !Number.isFinite(time) ||
-            (date &&
-              new Date(Date.parse(date[1])).toISOString().slice(0, 10) !==
-                date[1])
-          )
-            throw usage(t("无效日期"));
-          rows = rows.filter((x) =>
-            key === "before"
-              ? Date.parse(String(x.createdAt)) < time
-              : Date.parse(String(x.createdAt)) >= time,
-          );
-        }
-      const result = listing(
-        rows.map(objectOutput),
-        o,
-        JSON.stringify([
-          await ctx.apiUrl(),
-          await ctx.space(),
-          scope.id,
-          o.name,
-          o.type,
-          o.after,
-          o.before,
-        ]),
-      );
+      const result = { items, next_cursor };
       return unavailable.length
         ? { ...result, partial: true, unavailable_items: unavailable }
         : result;
@@ -1787,11 +1878,18 @@ export function commands(root: Command, register: Register) {
     "ls",
     t("列出空间"),
     async (ctx, _, o) => {
+      pagination(o);
+      const pageKey = JSON.stringify([
+        "workspaces",
+        await ctx.apiUrl(),
+        await ctx.credentialScope(),
+      ]);
+      pagination(o, pageKey);
       const raw = await (await ctx.client())("my.spaces", {});
       const items = Array.isArray(raw)
         ? raw
         : ((raw as unknown as { rows: unknown[] }).rows ?? []);
-      return listing(items, o, "workspaces");
+      return listing(items, o, pageKey);
     },
     paginate,
   );
@@ -1885,7 +1983,13 @@ export function commands(root: Command, register: Register) {
           : { userId: account };
       const role = (o.role ?? "teammate") as "manager" | "teammate";
       return ctx.opts.dryRun
-        ? { dry_run: true, ...recipient, role }
+        ? {
+            dry_run: true,
+            operation: "ws invite",
+            spaceId: await ctx.space(),
+            ...recipient,
+            role,
+          }
         : (await ctx.client())("space.addInvite", {
             spaceId: await ctx.space(),
             ...recipient,
@@ -1903,7 +2007,16 @@ export function commands(root: Command, register: Register) {
         if (userId.includes("@")) throw unsupported(t("按邮箱解析成员"));
         const api = await ctx.client(),
           spaceId = await ctx.space();
-        if (ctx.opts.dryRun) return { dry_run: true, userId };
+        if (ctx.opts.dryRun)
+          return action === "role"
+            ? {
+                dry_run: true,
+                operation: "ws role",
+                spaceId,
+                userId,
+                role: o.set,
+              }
+            : { dry_run: true, userId };
         return action === "remove"
           ? api("spaceUser.remove", { spaceId, userId })
           : api("spaceUser.changeRole", {

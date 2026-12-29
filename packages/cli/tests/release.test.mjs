@@ -56,7 +56,10 @@ it.each([{ flags: [] }, { flags: ["--npm"] }])(
     );
     expect(publishIndex).toBeGreaterThanOrEqual(0);
     expect(packedManifest.name).toBe("deckflow");
-    expect(packedManifest.publishConfig?.registry).toBeUndefined();
+    expect(packedManifest.publishConfig).toEqual({
+      registry: "https://registry.npmjs.org/",
+      access: "public",
+    });
     expect(calls[publishIndex][1]).toEqual(
       expect.arrayContaining([
         "--registry=https://registry.npmjs.org",

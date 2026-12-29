@@ -724,7 +724,7 @@ describe("processing adapters", () => {
     };
     const task = result(
       await cli([
-        "ops",
+        "app",
         "render",
         "/" + sampleFile.name,
         "--to",
@@ -5482,4 +5482,186 @@ describe("deckflow app jobs", () => {
     ).toBe("INVALID_ARGUMENT");
     expect(requests).toEqual([]);
   });
+});
+
+it("issue 134 new previews expose a stable remote target without temporary paths", async () => {
+  handler = (_, res, path) => {
+    if (path.endsWith("/spaces/ws")) return json(res, { regionId: "reg" });
+    if (path.includes("/regions"))
+      return json(res, { rows: [{ id: "reg", capabilities: {} }], count: 1 });
+    if (path.includes("/folders"))
+      return json(res, {
+        rows: [{ id: "reports", name: "Reports" }],
+        count: 1,
+      });
+    return json(res, { rows: [], count: 0 });
+  };
+  for (const target of ["/report.txt", "/Reports/check.txt"])
+    for (const flags of [
+      [],
+      ["--content", "hello"],
+      ["--from-stdin"],
+      ["--idempotency-key", "preview-key"],
+    ]) {
+      const args = ["new", target, ...flags, "--dry-run", "--json"];
+      const first = result(await cli(args, {}, temp, "hello"));
+      const second = result(await cli(args, {}, temp, "hello"));
+      expect(first.target).toBe(target);
+      expect(first).toEqual(second);
+      expect(JSON.stringify(first)).not.toContain("deckflow-new-");
+      expect(first).not.toHaveProperty("files");
+    }
+  expect(requests.every((r) => r.method === "GET")).toBe(true);
+});
+
+it("issue 143 cat previews reject unreadable MIME types without fetching bytes", async () => {
+  let mime = "application/pdf";
+  handler = (_, res, path) => {
+    if (path.endsWith("/files/f1")) return json(res, sampleFile);
+    if (path.endsWith("/revisions/r1")) return json(res, { id: "r1" });
+    return json(res, {
+      revisionId: "r1",
+      mediaType: mime,
+      url: base + "/bytes",
+      bytes: 5,
+    });
+  };
+  for (const revision of [[], ["--revision", "r1"]])
+    for (const dry of [[], ["--dry-run"]])
+      expect(
+        result(await cli(["cat", "id:f1", ...revision, ...dry, "--json"]), 2)
+          .code,
+      ).toBe("TEXT_NOT_AVAILABLE");
+  mime = "text/plain";
+  result(await cli(["cat", "id:f1", "--dry-run", "--json"]));
+  expect(requests.some((r) => r.path === "/bytes")).toBe(false);
+});
+
+it("issue 157 scopes workspace pages to API and credential", async () => {
+  handler = (_, res, path) =>
+    json(
+      res,
+      [1, 2].map((i) => ({ id: (path.startsWith("/other/") ? "B" : "A") + i })),
+    );
+  const args = ["ws", "ls", "--limit", "1", "--json"];
+  const first = result(await cli(args));
+  expect(first.items[0].id).toBe("A1");
+  const more = [...args, "--cursor", first.next_cursor];
+  expect(result(await cli(more)).items[0].id).toBe("A2");
+  for (const env of [
+    { DECKFLOW_API_URL: base + "/other" },
+    { DECKFLOW_TOKEN: "second" },
+  ])
+    expect(result(await cli(more, env), 2).code).toBe("INVALID_ARGUMENT");
+});
+
+it("issue 158 previews the workspace, member and requested role without writes", async () => {
+  for (const role of ["manager", "teammate"]) {
+    for (const [action, member, flag] of [
+      ["invite", "test@example.invalid", "--role"],
+      ["role", "u1", "--set"],
+    ]) {
+      const args = ["ws", action, member, flag, role, "--dry-run", "--json"];
+      expect(result(await cli(args))).toMatchObject({
+        dry_run: true,
+        operation: "ws " + action,
+        spaceId: "ws",
+        role,
+        ...(action === "invite" ? { email: member } : { userId: member }),
+      });
+      expect(result(await cli(args, { DECKFLOW_WORKSPACE: "" }), 2).code).toBe(
+        "WORKSPACE_REQUIRED",
+      );
+    }
+  }
+  expect(requests).toHaveLength(0);
+});
+
+it("issue 159 rejects invalid pagination and dates before any request", async () => {
+  handler = (_, res) => json(res, {}, 403);
+  for (const cmd of [
+    ["find", "/some"],
+    ["ls", "/some"],
+    ["ws", "ls"],
+  ]) {
+    for (const flags of [
+      ["--limit", "0"],
+      ["--limit", "101"],
+      ["--cursor", "bad"],
+      ...(cmd[0] === "find"
+        ? [
+            ["--after", "bogus"],
+            ["--before", "2026-02-30"],
+            ["--after", "2026-02-02", "--before", "2026-01-01"],
+          ]
+        : []),
+    ]) {
+      expect(result(await cli([...cmd, ...flags, "--json"]), 2).code).toBe(
+        "INVALID_ARGUMENT",
+      );
+    }
+  }
+  expect(requests).toHaveLength(0);
+});
+
+it("issue 160 stops at lookahead and skips consumed subtrees during sparse find", async () => {
+  let sparse = false;
+  handler = (_, res, path) => {
+    const url = new URL(path, base);
+    const parent =
+      url.searchParams.get("parentId") || url.searchParams.get("folderId");
+    const names = path.includes("/folders")
+      ? parent
+        ? []
+        : ["folder1", "folder2", "folder3"]
+      : !parent
+        ? ["a1.pptx", "a2.pptx"]
+        : sparse && parent !== "folder2"
+          ? [parent + ".pptx"]
+          : [];
+    json(res, {
+      rows: names.map((name) => ({ id: name, name })),
+      count: names.length,
+    });
+  };
+  const args = ["find", "--name", "*.pptx", "--json"];
+  const first = result(await cli([...args, "--limit", "1"]));
+  expect(first.items[0].name).toBe("a1.pptx");
+  expect(requests).toHaveLength(2);
+  const second = result(
+    await cli([...args, "--limit", "1", "--cursor", first.next_cursor]),
+  );
+  expect(second.items[0].name).toBe("a2.pptx");
+  expect(second.next_cursor).toBeNull();
+  expect(requests.length).toBeLessThanOrEqual(10);
+  sparse = true;
+  const all = result(await cli(args)).items;
+  const seen = [];
+  let cursor;
+  do {
+    requests = [];
+    const batch = result(
+      await cli([
+        ...args,
+        "--limit",
+        "1",
+        ...(cursor ? ["--cursor", cursor] : []),
+      ]),
+    );
+    seen.push(...batch.items);
+    cursor = batch.next_cursor;
+    if (seen.length === 4)
+      expect(
+        requests.some(
+          (r) => r.path.includes("=folder1") || r.path.includes("=folder2"),
+        ),
+      ).toBe(false);
+  } while (cursor && seen.length < 6);
+  expect(seen).toEqual(all);
+  expect(seen.map((x) => x.id)).toEqual([
+    "a1.pptx",
+    "a2.pptx",
+    "folder1.pptx",
+    "folder3.pptx",
+  ]);
 });
