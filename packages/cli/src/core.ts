@@ -348,7 +348,15 @@ export class Context {
       );
     return value;
   }
-  private async credentials() {
+  private readSnapshot?: StoredCredentials;
+  async bindReadContext() {
+    this.readSnapshot ??= await this.credentials();
+  }
+  private async credentials(): Promise<StoredCredentials> {
+    if (this.readSnapshot) return this.readSnapshot;
+    return this.readCredentials();
+  }
+  private async readCredentials(): Promise<StoredCredentials> {
     const data = await readJson<unknown>(this.credentialsPath);
     if (data === undefined) return {};
     if (
@@ -406,9 +414,10 @@ export class Context {
       retries: { retries: 30, minTimeout: 25, maxTimeout: 250 },
     });
     try {
-      const data = await this.credentials();
+      const data = await this.readCredentials();
       update(data);
       await saveJson(this.credentialsPath, data);
+      this.readSnapshot = undefined;
     } finally {
       await release();
     }

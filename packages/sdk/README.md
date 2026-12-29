@@ -66,6 +66,39 @@ try {
 
 `call` infers the parameter and return types from the method name. Use `Method`, `Params<M>`, and `Result<M>` to type your own wrappers, or inspect `DeckbaseApi` for the full API contract. Date and time fields arrive as JSON strings.
 
+## Workspace references
+
+Use `@deckflow/sdk/reference` to parse a link in the caller's trusted workspace. The instance includes the API path prefix. Read the selected revision's format from the service before validating the selection.
+
+```ts
+import { formatReference, parseReference, validateReference } from "@deckflow/sdk/reference";
+
+const binding = { instance: "https://api.example.com/api", spaceId: "ws_123" };
+const ref = parseReference("deckflow://ws_123/doc_456/rev_7/slide/18#table=2&cell=B3", binding);
+validateReference(ref, "pptx");
+console.log(formatReference(ref));
+```
+
+Every formatted link binds the instance explicitly. An input without `?instance=` uses the supplied binding. Both forms require a matching space. These helpers run offline. The service still checks access, revision availability and the actual selection bounds.
+
+Any file can be referenced, including a ZIP archive or a file with no extension. A supported format can expose one child, such as `/sheet/Revenue#cell=B3:C4`. Pages, lines, tables and charts use one-based numbers. Use `parseContainerReference` and `formatContainerReference` for `/@root` and `/@folder/f123`. Only `/@root` represents the whole space.
+
+The package exports the [v1 schema](https://github.com/deckflow/deckflow/blob/main/packages/sdk/reference.schema.json) and [test cases](https://github.com/deckflow/deckflow/blob/main/packages/sdk/reference.examples.json) as `@deckflow/sdk/reference.schema.json` and `@deckflow/sdk/reference.examples.json`. See the [CLI reference guide](https://github.com/deckflow/deckflow/blob/main/docs/references.en.md) for supported commands.
+
+## Read a saved parse
+
+Use the file and revision from an authorized hit. The service checks access on every page.
+
+```ts
+const page = await client.call('revision.parsed', {
+  spaceId: 'ws_123', fileId: 'doc_456', revisionId: 'rev_7',
+  representation: 'body', page: 18,
+});
+console.log(page.status, page.source, page.coverage, page.missing);
+```
+
+Set `dryRun: true` to receive coverage without text. Use `representation: 'outline'` for saved headings. Other selectors include `pages`, `sheet` with `range`, `at` or `start` with `end` in seconds. Read `items` with `limit` from 1 to 100. Pass `nextCursor` as `cursor` for the same selection and check `snapshot`. An empty selection and missing data have distinct statuses. The call starts no processing.
+
 ## Requests and errors
 
 - Pass a `fetch`-compatible function as the third argument to `createClient` to override the global `fetch`.

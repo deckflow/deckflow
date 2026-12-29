@@ -4,6 +4,52 @@ import { link, mkdir, rm, writeFile } from "node:fs/promises";
 import { CliError, type Context, usage, unsupported } from "./core.js";
 import { t } from "./i18n.mjs";
 
+type Screenshot = { ordinal: number; artifactId: string; itemId?: string };
+
+// A hidden slide can make a screenshot ordinal differ from the source page.
+// The expanded screenshots endpoint supplies identities but omits locators.
+export function sourcePages<T extends Screenshot>(
+  listed: (Screenshot & { locator?: Record<string, unknown> | null })[],
+  complete: T[],
+  referenceFormat?: string,
+) {
+  const byOrdinal = new Map(listed.map((output) => [output.ordinal, output]));
+  const seen = new Set<number>();
+  const result: { output: T; page: number }[] = [];
+  for (const output of complete) {
+    const source = byOrdinal.get(output.ordinal);
+    if (
+      source &&
+      (source.artifactId !== output.artifactId ||
+        source.itemId !== output.itemId)
+    )
+      throw new CliError("PREVIEW_OUTDATED", t("预览版本已变化"), 6);
+    const locator = source?.locator;
+    if (locator?.hidden === true || locator?.visible === false) continue;
+    const page = locator?.page;
+    const overflowPage =
+      !source &&
+      listed.length === 100 &&
+      /^(pdf|docx)$/i.test(referenceFormat ?? "");
+    if (page == null && referenceFormat !== undefined && !overflowPage)
+      continue;
+    const resolved = page ?? output.ordinal + 1;
+    if (
+      typeof resolved !== "number" ||
+      !Number.isSafeInteger(resolved) ||
+      resolved < 1 ||
+      seen.has(resolved)
+    )
+      throw new CliError(
+        "PREVIEW_LOCATION_UNAVAILABLE",
+        t("无法确认预览的原始页码"),
+      );
+    seen.add(resolved);
+    result.push({ output, page: resolved });
+  }
+  return result;
+}
+
 function dimensions(b: Buffer) {
   if (
     b.length >= 30 &&

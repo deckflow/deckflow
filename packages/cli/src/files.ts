@@ -725,10 +725,13 @@ export async function download(
   ctx: Context,
   fileId: string,
   opts: { revision?: string; output?: string; overwrite?: boolean },
+  resolved?: { id: string; name: string; currentRevisionId?: string | null },
 ) {
   const spaceId = await ctx.space();
   const api = await ctx.client();
-  const file = await api("file.detail", { spaceId, fileId });
+  const file = resolved ?? (await api("file.detail", { spaceId, fileId }));
+  if (file.id !== fileId)
+    throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
   const revision = opts.revision
     ? await api("revision.detail", {
         spaceId,
@@ -736,6 +739,13 @@ export async function download(
         revisionId: opts.revision,
       })
     : undefined;
+  if (
+    revision &&
+    (revision.id !== opts.revision ||
+      (revision.fileId && revision.fileId !== fileId) ||
+      (revision.spaceId && revision.spaceId !== spaceId))
+  )
+    throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
   const name = (revision?.name ?? file.name)
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")
     .replace(/[. ]+$/, "");
@@ -771,7 +781,10 @@ export async function download(
     fileId,
     revisionId,
   });
-  if (content.revisionId !== revisionId)
+  if (
+    content.revisionId !== revisionId ||
+    (content.fileId && content.fileId !== fileId)
+  )
     throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
   const requestId = randomUUID();
   const grant = await api("file.download", {

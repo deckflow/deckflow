@@ -105,7 +105,7 @@ deckflow open id:FILE_ID
 Replace IDs with actual values. `ws use` persists the default workspace. Override it temporarily with `--ws OTHER_WORKSPACE_ID`. Workspace precedence is `--ws` → `DECKFLOW_WORKSPACE` → saved default; missing all three produces `WORKSPACE_REQUIRED`.
 
 - Diagnostics: `doctor --json` reports configuration, credential source, read API access and selected workspace checks without changing local state.
-- Objects: `ls/info/mkdir/new/put/get/cp/mv/rm`. `cat` reads existing UTF-8 text; `view` reads existing previews. All three read commands (`get/cat/view`) accept `--revision <id>` for historical content.
+- Objects: `ls/info/mkdir/new/put/get/cp/mv/rm`. `cat` reads original text, saved parses and outlines by revision and location. See the [command examples](docs/commands.en.md). `view` reads existing previews. All three read commands (`get/cat/view`) accept `--revision <id>` for historical content.
 - Retrieval: `find` filters metadata, `grep` matches content with RE2, `seek` performs semantic retrieval and `ask` returns grounded answers. Lexical/hybrid `search` is not connected.
 - Workspaces: `ws`; file processing: `app`; jobs: `jobs`; history: `version`.
 - Structured files: `pptx/docx` expose capabilities; deep structure reading and editing are not implemented.
@@ -126,6 +126,7 @@ Browser login defaults to a dedicated workspace read/write CLI token, valid for 
 
 - [Migration](https://github.com/deckflow/deckflow/blob/main/docs/migration-v03.en.md)
 - [Command reference and support matrix](https://github.com/deckflow/deckflow/blob/main/docs/commands.en.md)
+- [Reuse a document revision or page across commands](https://github.com/deckflow/deckflow/blob/main/docs/references.en.md)
 - [Authentication and workspaces](https://github.com/deckflow/deckflow/blob/main/docs/auth-and-workspaces.en.md)
 - [Agents and CI](https://github.com/deckflow/deckflow/blob/main/docs/automation.en.md)
 

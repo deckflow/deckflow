@@ -18,11 +18,22 @@
       "types": "./index.d.ts",
       "require": "./index.js",
       "default": "./index.js"
-    }
+    },
+    "./reference": {
+      "types": "./reference.d.ts",
+      "require": "./reference.js",
+      "default": "./reference.js"
+    },
+    "./reference.schema.json": "./reference.schema.json",
+    "./reference.examples.json": "./reference.examples.json"
   },
   "files": [
     "index.js",
     "index.d.ts",
+    "reference.js",
+    "reference.d.ts",
+    "reference.schema.json",
+    "reference.examples.json",
     "README.md",
     "README-zh-CN.md"
   ],

@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "binding": { "instance": "https://api.example.com/api", "spaceId": "ws_123" },
+  "positive": [
+    {
+      "format": null,
+      "uri": "deckflow://ws_123/Pending",
+      "canonical": "deckflow://ws_123/Pending?instance=https%3A%2F%2Fapi.example.com%2Fapi",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "Pending" }
+    },
+    {
+      "format": "unknown",
+      "uri": "deckflow://ws_123/File-A/rev_7?instance=HTTPS%3A%2F%2FAPI.example.com%3A443%2Fapi%2F",
+      "canonical": "deckflow://ws_123/File-A/rev_7?instance=https%3A%2F%2Fapi.example.com%2Fapi",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "File-A", "revisionId": "rev_7" }
+    },
+    {
+      "format": "ZIP",
+      "uri": "deckflow://ws_123/Archive/rev_1",
+      "canonical": "deckflow://ws_123/Archive/rev_1?instance=https%3A%2F%2Fapi.example.com%2Fapi",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "Archive", "revisionId": "rev_1" }
+    },
+    {
+      "format": "PPTX",
+      "uri": "deckflow://ws_123/doc_456/rev_7/slide/18#table=2&cell=B3",
+      "canonical": "deckflow://ws_123/doc_456/rev_7/slide/18?instance=https%3A%2F%2Fapi.example.com%2Fapi#table=2&cell=B3",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "doc_456", "revisionId": "rev_7", "child": { "kind": "slide", "id": "18" }, "selectors": { "table": "2", "cell": "B3" } }
+    },
+    {
+      "format": "pptx",
+      "uri": "deckflow://ws_123/doc_456/slide/2#chart=1",
+      "canonical": "deckflow://ws_123/doc_456/slide/2?instance=https%3A%2F%2Fapi.example.com%2Fapi#chart=1",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "doc_456", "child": { "kind": "slide", "id": "2" }, "selectors": { "chart": "1" } }
+    },
+    {
+      "format": "pptx",
+      "uri": "deckflow://ws_123/doc_456/rev_7/master/M-1",
+      "canonical": "deckflow://ws_123/doc_456/rev_7/master/M-1?instance=https%3A%2F%2Fapi.example.com%2Fapi",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "doc_456", "revisionId": "rev_7", "child": { "kind": "master", "id": "M-1" } }
+    },
+    {
+      "format": "pptx",
+      "uri": "deckflow://ws_123/doc_456/layout/L1",
+      "canonical": "deckflow://ws_123/doc_456/layout/L1?instance=https%3A%2F%2Fapi.example.com%2Fapi",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "doc_456", "child": { "kind": "layout", "id": "L1" } }
+    },
+    {
+      "format": "pptx",
+      "uri": "deckflow://ws_123/doc_456/theme/Theme_1",
+      "canonical": "deckflow://ws_123/doc_456/theme/Theme_1?instance=https%3A%2F%2Fapi.example.com%2Fapi",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "doc_456", "child": { "kind": "theme", "id": "Theme_1" } }
+    },
+    {
+      "format": "pdf",
+      "uri": "deckflow://ws_123/Pdf/rev_1/page/1",
+      "canonical": "deckflow://ws_123/Pdf/rev_1/page/1?instance=https%3A%2F%2Fapi.example.com%2Fapi",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "Pdf", "revisionId": "rev_1", "child": { "kind": "page", "id": "1" } }
+    },
+    {
+      "format": "pdf",
+      "uri": "deckflow://ws_123/Pdf/rev_1#pages=1-2",
+      "canonical": "deckflow://ws_123/Pdf/rev_1?instance=https%3A%2F%2Fapi.example.com%2Fapi#pages=1-2",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "Pdf", "revisionId": "rev_1", "selectors": { "pages": "1-2" } }
+    },
+    {
+      "format": "text",
+      "uri": "deckflow://ws_123/Notes#lines=1-3",
+      "canonical": "deckflow://ws_123/Notes?instance=https%3A%2F%2Fapi.example.com%2Fapi#lines=1-3",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "Notes", "selectors": { "lines": "1-3" } }
+    },
+    {
+      "format": "xlsx",
+      "uri": "deckflow://ws_123/Book/sheet/Revenue#cell=B3",
+      "canonical": "deckflow://ws_123/Book/sheet/Revenue?instance=https%3A%2F%2Fapi.example.com%2Fapi#cell=B3",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "Book", "child": { "kind": "sheet", "id": "Revenue" }, "selectors": { "cell": "B3" } }
+    },
+    {
+      "format": "XLSX",
+      "uri": "deckflow://ws_123/Book/Rev-A/sheet/%E6%94%B6%E5%85%A5%20Q1#cell=B3:C4",
+      "canonical": "deckflow://ws_123/Book/Rev-A/sheet/%E6%94%B6%E5%85%A5%20Q1?instance=https%3A%2F%2Fapi.example.com%2Fapi#cell=B3:C4",
+      "ref": { "version": 1, "instance": "https://api.example.com/api", "spaceId": "ws_123", "fileId": "Book", "revisionId": "Rev-A", "child": { "kind": "sheet", "id": "收入 Q1" }, "selectors": { "cell": "B3:C4" } }
+    }
+  ],
+  "negative": [
+    { "uri": "deckflow://WS_123/F", "code": "REFERENCE_SPACE_MISMATCH" },
+    { "uri": "deckflow://ws_123/F?instance=https%3A%2F%2Fother.example.com%2Fapi", "code": "REFERENCE_INSTANCE_MISMATCH" },
+    { "uri": "deckflow://ws_123/F?instance=https%3A%2F%2Fapi.example.com%2FAPI", "code": "REFERENCE_INSTANCE_MISMATCH" },
+    { "uri": "deckflow://ws_123/F?instance=https%3A%2F%2Fdemo%40api.example.com%2Fapi", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F?token=example", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://demo@ws_123/F", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/../B", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/sheet/%2E%2E", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/sheet/A%2FB", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/sheet/%252F", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/rev_1/slide/1/table/2", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/slide/1/chart/2", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/entry/index.html", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/@folder/X", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/slide/0", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F#pages=2-1", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F#lines=0-2", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F#lines=1&lines=2", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F#pages=1&lines=2", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/slide/2#cell=B3", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/slide/2#chart=1&table=1", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/sheet/Revenue#cell=C3:B2", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/sheet/Revenue#cell=A0", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/page/1#pages=2", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/page/1", "format": "zip", "code": "UNSUPPORTED_REFERENCE" },
+    { "uri": "deckflow://ws_123/F#lines=1", "format": "zip", "code": "UNSUPPORTED_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/slide/1", "format": "unknown", "code": "UNSUPPORTED_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/slide/1", "format": "", "code": "UNSUPPORTED_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/page/1", "format": null, "code": "UNSUPPORTED_REFERENCE" },
+    { "uri": "deckflow://ws_123/F/sheet/Revenue", "format": "pptx", "code": "UNSUPPORTED_REFERENCE" },
+    { "uri": "deckflow://ws_123/F#lines=1-3", "format": "pdf", "code": "UNSUPPORTED_REFERENCE" }
+  ],
+  "containerPositive": [
+    {
+      "uri": "deckflow://ws_123/@root",
+      "canonical": "deckflow://ws_123/@root?instance=https%3A%2F%2Fapi.example.com%2Fapi",
+      "ref": { "instance": "https://api.example.com/api", "spaceId": "ws_123" }
+    },
+    {
+      "uri": "deckflow://ws_123/@folder/f123",
+      "canonical": "deckflow://ws_123/@folder/f123?instance=https%3A%2F%2Fapi.example.com%2Fapi",
+      "ref": { "instance": "https://api.example.com/api", "spaceId": "ws_123", "folderId": "f123" }
+    }
+  ],
+  "containerNegative": [
+    { "uri": "deckflow://ws_123/F", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/@root/f123", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/@folder", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/@folder/root", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/@folder/F/rev_1", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/@folder/F#pages=1", "code": "INVALID_REFERENCE" },
+    { "uri": "deckflow://ws_123/@root?instance=https%3A%2F%2Fother.example.com", "code": "REFERENCE_INSTANCE_MISMATCH" },
+    { "uri": "deckflow://other/@folder/F", "code": "REFERENCE_SPACE_MISMATCH" }
+  ]
+}

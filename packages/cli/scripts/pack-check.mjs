@@ -238,6 +238,9 @@ try {
   for (const name of [
     "LICENSE",
     "docs/commands.en.md",
+    "docs/references.en.md",
+    "docs/references.md",
+    "docs/financing-check.md",
     "docs/auth-and-workspaces.en.md",
     "docs/automation.en.md",
     "docs/migration-v03.en.md",
@@ -267,8 +270,9 @@ try {
       resolve("node_modules/vitest/vitest.mjs"),
       "run",
       "tests/cli.test.ts",
+      "tests/cat-representation.test.ts",
       "-t",
-      "trash|document access and migration|saves authorized|workspace deletion|reports blockers|textutil",
+      "issue 153|issue 172|trash|document access and migration|saves authorized|workspace deletion|reports blockers|textutil",
     ],
     {
       stdio: "inherit",

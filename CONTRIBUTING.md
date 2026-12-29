@@ -29,6 +29,8 @@ For manual release maintenance, `pnpm release --dry-run` previews public npm and
 
 Before any release, review the packaged files, confirm that the target service supports the required API methods and run `pnpm ci:check`. After release, verify the published version with a clean install and the local checks in the [README](README.md).
 
+For every release candidate and changes to discovery, document access, permissions, references, previews, the SDK or Viewer, follow the [financing deck check](docs/financing-check.md) for [#174](https://github.com/deckflow/deckflow/issues/174). Run the installed candidate with a fresh agent in an authorized test workspace. Record the observed browser destination, visual evidence and redacted operation counts. Keep #174 open while live checks are pending. The offline fixtures and packaged CLI tests cover only part of this scenario.
+
 ## Remote MCP configuration
 
 This workspace publishes the `deckflow` CLI and `@deckflow/sdk`. The [remote MCP toolsets](README.md#remote-mcp) run as a separate HTTP service. This repository only documents how clients connect. Keep endpoint URLs, OAuth instructions and tool discovery checks in sync in [English](README.md#remote-mcp) and [Chinese](README.zh-CN.md#远程-mcp). Use synthetic data for documentation tests. Never include credentials or private file URLs in examples.

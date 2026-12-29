@@ -7701,6 +7701,84 @@ type SdkType1852 = {};
 type SdkType1850 = SdkType1851 & SdkType1852;
 
 type SdkType1853 = { token: string; returnTo: string };
+type SdkType1855 = { spaceId: string; fileId: string; revisionId: string };
+
+type SdkType1857 = undefined | "body" | "outline";
+
+type SdkType1858 = undefined | number;
+
+type SdkType1859 = undefined | string;
+
+type SdkType1860 = undefined | false | true;
+
+type SdkType1856 = {
+  representation?: SdkType1857;
+  page?: SdkType1858;
+  pages?: SdkType1859;
+  sheet?: SdkType1859;
+  range?: SdkType1859;
+  table?: SdkType1858;
+  chart?: SdkType1858;
+  at?: SdkType1858;
+  start?: SdkType1858;
+  end?: SdkType1858;
+  limit?: SdkType1858;
+  cursor?: SdkType1859;
+  dryRun?: SdkType1860;
+};
+
+type SdkType1854 = SdkType1855 & SdkType1856;
+
+type SdkType1862 = "ocr" | "outline" | "parse" | "transcript" | "worksheet";
+
+type SdkType1863 =
+  | "empty"
+  | "failed"
+  | "not_ready"
+  | "partial"
+  | "processing"
+  | "ready"
+  | "unavailable"
+  | "unsupported";
+
+type SdkType1867 = string[];
+
+type SdkType1866 = undefined | SdkType1867;
+
+type SdkType1865 = {
+  text: string;
+  page?: SdkType1858;
+  ordinal?: SdkType1858;
+  level?: SdkType1858;
+  sheet?: SdkType1859;
+  row?: SdkType1858;
+  values?: SdkType1866;
+  start?: SdkType1858;
+  end?: SdkType1858;
+};
+
+type SdkType1864 = SdkType1865[];
+
+type SdkType1868 = { total: number; returned: number; offset: number };
+
+type SdkType1870 = { page?: SdkType1858; reason: string };
+
+type SdkType1869 = SdkType1870[];
+
+type SdkType1871 = null | string;
+
+type SdkType1861 = {
+  fileId: string;
+  revisionId: string;
+  source: SdkType1862;
+  status: SdkType1863;
+  snapshot: string;
+  items: SdkType1864;
+  coverage: SdkType1868;
+  missing: SdkType1869;
+  nextCursor: SdkType1871;
+};
+
 export type DeckbaseApi = {
   "accessGrant.add": { params: SdkType1; result: SdkType8 };
   "accessGrant.list": { params: SdkType9; result: SdkType13 };
@@ -7849,6 +7927,7 @@ export type DeckbaseApi = {
   "permission.detail": { params: SdkType710; result: SdkType713 };
   "region.list": { params: SdkType715; result: SdkType718 };
   "revision.add": { params: SdkType721; result: SdkType724 };
+  "revision.parsed": { params: SdkType1854; result: SdkType1861 };
   "revision.content": { params: SdkType726; result: SdkType729 };
   "revision.detail": { params: SdkType730; result: SdkType724 };
   "revision.enableDeckPreview": { params: SdkType733; result: any };

@@ -437,6 +437,10 @@ var routesMap = {
   "file.content": ["/spaces/:spaceId/files/:fileId/content", "get"],
   "file.download": ["/spaces/:spaceId/files/:fileId/download", "post"],
   "billing.traffic": ["/spaces/:spaceId/billing/traffic", "get"],
+  "revision.parsed": [
+    "/spaces/:spaceId/files/:fileId/revisions/:revisionId/parsed",
+    "get"
+  ],
   "revision.content": [
     "/spaces/:spaceId/files/:fileId/revisions/:revisionId/content",
     "get"

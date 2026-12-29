@@ -16,8 +16,8 @@
 | cp                  | 文件与递归目录复制；目标存在时拒绝覆盖                                                      |
 | mv                  | 同目录改名或保持名称跨目录移动；同时移动改名不支持                                          |
 | trash               | TARGET [--recursive] / ls / restore id:ID / delete id:ID --yes / empty --yes                |
-| cat                 | 仅现成 UTF-8 原文，无自动提取或 AI 理解                                                     |
-| open                | 输出当前文档地址，不启动浏览器                                                              |
+| cat                 | 按版本读取 UTF-8 原文或已保存的正文、工作表、OCR、转写和大纲                                                         |
+| open                | 输出文档地址，可固定版本和单页，不启动浏览器                                                |
 | view                | 所选 revision 的已有预览；返回 artifact 获取描述；`--url` 只输出 viewer 链接                |
 | find                | 元数据名称 glob、类型、创建日期过滤                                                         |
 | grep / seek / ask   | RE2 内容匹配、语义检索、带真实依据的问答                                                    |
@@ -45,7 +45,7 @@ deckflow app convert /Reports/report.docx --to pdf --output /Reports/export.pdf 
 
 列表默认 50 条，`--limit` 范围 1–100，使用 `--cursor` 继续。游标绑定范围与过滤条件；offset 适配不提供快照一致性，大型目录遍历会读取全部可访问元数据。
 
-`ls` 的普通输出和 `--json` 列表项仅保留 `id`、`name`、`kind`、`path`，以及可用的 `format`、`updatedAt`。递归列表使用相同字段；完整元数据通过 `info <object>` 获取；对象输出（包括 `mkdir`、`mv`、`find` 和目录复制预演）均不输出内部 `version` 令牌。`rowVersion` 是后端并发控制字段，仍保留在完整元数据中。
+`ls` 返回 `id`、`name`、`kind`、`path`、`ref` 以及可用的 `format`、`updatedAt`。递归列表使用相同字段。通过 `info <object>` 获取完整元数据。对象输出（包括 `mkdir`、`mv`、`find` 和目录复制预演）均不输出内部 `version` 令牌。`rowVersion` 是后端并发控制字段，仍保留在完整元数据中。
 
 `--if-version` 使用对象版本令牌；过期版本不会自动刷新重试。`--dry-run` 不提交处理任务或写入资源。永久删除、版本恢复需要 `--yes` 或交互确认。`--timeout` 为正整数秒，默认 30；`--wait-timeout` 使用时长（例如 10m），默认 10m。
 
@@ -55,7 +55,7 @@ deckflow app convert /Reports/report.docx --to pdf --output /Reports/export.pdf 
 
 ## 历史版本读取
 
-`get`、`cat`、`view` 支持 `--revision <id>`，文件可用绝对路径或 `id:<id>` 指定，省略时读取当前版本。
+`get`、`cat`、`view`、`info`、`open` 支持 `--revision <id>`，文件可用绝对路径、`id:<id>` 或 [文档引用](references.md) 指定。引用和显式参数都未指定版本时使用当前版本。传入检索结果的 `ref` 可复用实际命中版本。请给整个参数加引号。局部引用不支持整件下载。
 
 ```sh
 deckflow version ls /report.pdf --json
@@ -197,15 +197,40 @@ deckflow app delete merge-docs JOB_ID --yes
 
 ## 读取与保存已有内容
 
-`open FILE` 输出文档 URL。JSON 包含查询时的版本，链接始终指向当前文档。查看器尚不支持固定版本或文档内定位，此类请求会明确报错。兼容入口 `view FILE --url` 仍可用。
+`open FILE` 使用普通路径或 ID 时输出当前文档地址。传入 `ref`、`--revision` 或 `--page` 时，链接会固定版本。支持单页的查看器按文档原页码定位，访问者须登录并具备相应权限。旧版查看器可能忽略页码，部署配套版本后再交付单页链接。`view FILE --url` 仅用于普通路径或 ID 的当前文档。
 
-`cat` 读取 UTF-8 原文，多文件按参数顺序拼接。部分失败时保留成功内容并退出 10。单文件可用 `--line N` 或 `--lines N-M` 选行，从 1 开始，包含两端。使用 `-n`、`-b`、`-s`、`-E`、`-T`、`-A` 编号、仅编号非空行、压缩空行或显示空白符。text 和 markdown 保留原文，`--format json --json` 将 JSON 解析到 data.content。用 `--limit 1..100 --json` 和 `--cursor` 按行分页。预检只检查表示，不读取正文，也不会自动解析或转换。
+### 按版本读取正文
+
+`cat` 默认只把内容写到标准输出。多个文件按输入顺序拼接，重复项保留，不添加文件名或换行。失败项写到标准错误，其余内容保留，最终退出 10。多文件仅支持 text、markdown，不能混用版本、选区、大纲或分页。
+
+| 读取目标 | 用法与边界 |
+| --- | --- |
+| UTF-8 原文 | `--source` 只接受获准的文本原件。`--line N`、`--lines N-M` 从 1 开始，包含两端。校验完整原文后选行，保留 BOM、CRLF 和末尾换行状态。 |
+| JSON 节点 | `--path '$.items[0].name'` 仅允许根、键名和从 0 开始的数组下标。仅访问实际存储的键，不执行表达式。 |
+| PDF、PPTX、Keynote、DOCX | `--page N` 或 `--pages N-M` 使用从 1 开始的原页码，包含两端，单个区间最多 10,000 页。缺少页码映射时只能读全文。用 `--outline` 读现有书签或标题层级，缺失时不会生成大纲。 |
+| 表格 | `--sheet '销售 Q1' --range B3:D4` 读取工作表单元格。也可用 `/slide/18#table=2&cell=B3:C4` 结尾的完整引用。图表引用 `#chart=1` 只读已有文字。 |
+| 图片与媒体 | 仅读取该版本已有且仍获准的 OCR 或转写。现有自动转写流程仅覆盖视频，音频须已有转写。用 `--at 12.5` 或 `--start 10 --end 15` 选取时间点或与区间相交的整句。单位为秒，最多三位小数，包含起点、不含终点。 |
+| ZIP 与画板 | 不能用 `cat` 读取归档成员或画板。ZIP 目录可用 `ls` 查看。 |
+
+`-n`、`-b`、`-s`、`-E`、`-T`、`-A` 在文本选区和拼接后处理行号与空白。`-b` 优先于 `-n`。`--format markdown` 保留正文并把大纲层级显示为标题。`--format csv` 仅接受单表或其选区，以双引号保护逗号、引号和换行。`--format json` 保留解析项结构或解析 JSON 原文。`--json` 单独控制输出信封。
+
+`--json` 返回 `file_id`、`revision_id`、`source`、`locator`、`content`、`status`、`coverage`、`missing`、`snapshot` 和 `next_cursor`。默认自动续读。显式分页需单文件与 `--json`，传 `--limit 1` 至 `--limit 100`，保持身份、实例、版本、选区和输出格式一致，用 `--cursor TOKEN` 续读。每页都重新鉴权。逻辑项随来源为原文行、页、段落、标题、表格行或转写句。`coverage` 给出总数、返回数与偏移，默认正文的各项位置见 `locations`，选择 `--format json` 时位置与正文保存在同一项中。
+
+`empty` 表示有效的空内容，`partial` 表示只读到了部分范围。即使没有下一页，也要检查 `missing`。无可读选区、未生成、处理中、解析失败、不支持、版本失效或无权限均非零退出。`--dry-run` 不传回正文。原文预检只验证授权和表示信息，不校验字节、行数或 JSON 节点。复杂文档需要服务端 `revision.parsed`，无需原件下载、页图或向量，不启动识别、渲染、索引或付费任务。
+
+新上传或换版的 XLSX 在校验时保存单元格，随版本计入容量。旧版本没有保存时返回 `worksheet_not_saved`。公式只取缓存值，不重新计算。上限为 64 张表、50,000 个单元格、每个 XML 部件 4 MiB、累计 XML 12 MiB、结果 8 MiB。损坏或超限会记录提取失败。稀疏表展开超过 50,000 行或 100 万格时请缩小选区。
 
 `view` 可保存长边不超过 1280 像素的已有 WebP 预览。--page 指定单个 .webp 文件，批量保存指定目录。仅保存本批次，按 page-0001.webp 等命名，不覆盖已有文件。检查 missing、coverage 和 next_cursor 了解缺页与续页情况。
 
 ```sh
 deckflow open id:FILE_ID
+deckflow open 'deckflow://ws_123/doc_456/rev_7/slide/18' --json
 deckflow cat /notes.txt --lines 2-5 -n
+deckflow cat id:FILE_ID --revision R1 --page 18 --json
+deckflow cat 'deckflow://ws_123/doc_456/rev_7/slide/18' --dry-run --json
+deckflow cat /slides.pptx --outline --format markdown
+deckflow cat /sales.xlsx --sheet 'Sales Q1' --range B3:D4 --format csv
+deckflow cat /interview.mp4 --start 12 --end 20 --format json --json
 deckflow view /slides.pptx --revision R1 --page 2 --output ./p2.webp
 deckflow view /slides.pptx --pages 1-3 --output ./pages/ --json
 ```

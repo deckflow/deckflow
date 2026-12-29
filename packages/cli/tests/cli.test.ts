@@ -325,7 +325,11 @@ describe("v0.3 contract", () => {
     expect(first.items[0].kind).toBe("directory");
     expect(first.items[0].path).toBe("/A");
     expect(Object.keys(first.items[0]).sort()).toEqual(
-      ["id", "name", "kind", "path"].sort(),
+      ["id", "name", "kind", "path", "ref"].sort(),
+    );
+    const instance = encodeURIComponent(base + "/api");
+    expect(first.items[0].ref).toBe(
+      "deckflow://selected/@folder/d1?instance=" + instance,
     );
     expect(first.next_cursor).toBeTruthy();
     const second = result(
@@ -347,6 +351,7 @@ describe("v0.3 contract", () => {
       name: listedFile.name,
       kind: "file",
       path: "/" + listedFile.name,
+      ref: "deckflow://selected/f1/r1?instance=" + instance,
       format: listedFile.format,
       updatedAt: listedFile.updatedAt,
     });
@@ -1606,6 +1611,8 @@ describe("issue regressions: selectors, previews and credentials", () => {
       ],
     });
     handler = (_, res, path) => {
+      if (path.endsWith("/revisions/r1"))
+        return json(res, { id: "r1", fileId: "f1", format: "pdf" });
       if (path.endsWith("/content"))
         return json(res, { mediaType: "application/pdf", revisionId: "r1" });
       if (path.includes("/conversions"))
@@ -5108,10 +5115,25 @@ describe("issue 152: preview coverage and snapshot pagination", () => {
   });
 });
 
+const pendingParse = (fileId: string) => ({
+  fileId,
+  revisionId: "r1",
+  source: "parse",
+  status: "not_ready",
+  snapshot: "pending",
+  coverage: { total: 0, returned: 0, offset: 0 },
+  items: [],
+  missing: [{ reason: "not_generated" }],
+  nextCursor: null,
+});
 describe("document access and migration", () => {
   const body = "a\r\n\n\tb";
   beforeEach(() => {
     handler = (_, res, path) => {
+      if (path.endsWith("/revisions/r1"))
+        return json(res, { id: "r1", fileId: "f2", format: "pdf" });
+      if (path.includes("/revisions/r1/parsed"))
+        return json(res, pendingParse("f2"));
       if (path === "/raw") {
         res.end(body);
         return;
@@ -5127,7 +5149,9 @@ describe("document access and migration", () => {
       if (path.endsWith("/f3")) return json(res, {}, 404);
       return json(
         res,
-        path.endsWith("/f2") ? { ...sampleFile, id: "f2" } : sampleFile,
+        path.endsWith("/f2")
+          ? { ...sampleFile, id: "f2", format: "pdf" }
+          : sampleFile,
       );
     };
   });
@@ -5151,9 +5175,10 @@ describe("document access and migration", () => {
     ]) {
       expect(
         result(await cli(["cat", "id:f2", ...flags, "--json"]), 2).code,
-      ).toBe("TEXT_NOT_AVAILABLE");
+      ).toBe("PARSE_NOT_READY");
     }
     expect(requests.some((r) => r.path === "/raw")).toBe(false);
+    expect(requests.some((r) => r.path.endsWith("/content"))).toBe(false);
   });
   it("preserves duplicate inputs, failures and line endings", async () => {
     const partial = await cli(["cat", "id:f1", "id:f3", "id:f1"]);
@@ -5514,11 +5539,13 @@ it("issue 134 new previews expose a stable remote target without temporary paths
   expect(requests.every((r) => r.method === "GET")).toBe(true);
 });
 
-it("issue 143 cat previews reject unreadable MIME types without fetching bytes", async () => {
+it("issue 143 cat previews check the parse when only MIME is known, without fetching bytes", async () => {
   let mime = "application/pdf";
   handler = (_, res, path) => {
     if (path.endsWith("/files/f1")) return json(res, sampleFile);
     if (path.endsWith("/revisions/r1")) return json(res, { id: "r1" });
+    if (path.includes("/revisions/r1/parsed"))
+      return json(res, pendingParse("f1"));
     return json(res, {
       revisionId: "r1",
       mediaType: mime,
@@ -5531,7 +5558,7 @@ it("issue 143 cat previews reject unreadable MIME types without fetching bytes",
       expect(
         result(await cli(["cat", "id:f1", ...revision, ...dry, "--json"]), 2)
           .code,
-      ).toBe("TEXT_NOT_AVAILABLE");
+      ).toBe("PARSE_NOT_READY");
   mime = "text/plain";
   result(await cli(["cat", "id:f1", "--dry-run", "--json"]));
   expect(requests.some((r) => r.path === "/bytes")).toBe(false);
@@ -5664,4 +5691,456 @@ it("issue 160 stops at lookahead and skips consumed subtrees during sparse find"
     "folder1.pptx",
     "folder3.pptx",
   ]);
+});
+
+describe("issue 172: stable references across discovery and access", () => {
+  it("localizes reference help using the explicit language override", async () => {
+    const zh = await cli(["--lang", "zh", "open", "--help"], {
+      DECKFLOW_LANG: "en",
+    });
+    const en = await cli(["--lang", "en", "view", "--help"], {
+      DECKFLOW_LANG: "zh",
+    });
+    expect(zh.stdout).toContain("可复用 JSON 结果中的 deckflow:// 引用");
+    expect(en.stdout).toContain("Reuse deckflow:// references");
+  });
+  const webp = Buffer.from(
+    "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA",
+    "base64",
+  );
+  const reference = (path: string) =>
+    "deckflow://ws/" + path + "?instance=" + encodeURIComponent(base + "/api");
+  const hit = {
+    hitId: "h1",
+    fileId: "f1",
+    revisionId: "r1",
+    location: { page: 18 },
+  };
+  const revision = { id: "r1", fileId: "f1", spaceId: "ws", format: "pptx" };
+  const live = {
+    ...sampleFile,
+    currentRevisionId: "r2",
+    name: "更名 & #.pptx",
+    format: "pptx",
+    folderId: "new_dir",
+  };
+  beforeEach(() => {
+    handler = (_, res, path) => {
+      if (path.endsWith("/find")) return json(res, { hits: [hit] });
+      if (path.endsWith("/files/f1")) return json(res, live);
+      if (path.endsWith("/folders/new_dir"))
+        return json(res, { id: "new_dir", name: "变更", parentId: null });
+      if (path.endsWith("/revisions/r1")) return json(res, revision);
+      if (path === "/slide-18.webp") return res.end(webp);
+      if (path.includes("/revisions/r1/conversions/old/outputs/a16"))
+        return json(res, {
+          operationId: "old",
+          revisionId: "r1",
+          artifactId: "a16",
+          url: base + "/slide-18.webp",
+          mediaType: "image/webp",
+          bytes: webp.length,
+          sha256: hash(webp),
+          deliveryStatus: { deliverable: true },
+        });
+      if (path.endsWith("/revisions/r1/content"))
+        return json(res, {
+          fileId: "f1",
+          revisionId: "r1",
+          mediaType:
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          bytes: 35,
+        });
+      if (path.includes("/revisions/r1/conversions"))
+        return json(res, {
+          items: [
+            {
+              operationId: "old",
+              revisionId: "r1",
+              target: "screenshots",
+              status: "succeeded",
+              outputs: [10, 15, 16].map((ordinal) => ({
+                ordinal,
+                locator: { page: ordinal + 2, total: 20 },
+                artifactId: "a" + ordinal,
+                mediaType: "image/webp",
+              })),
+            },
+          ],
+        });
+    };
+  });
+
+  it("keeps the R1 slide after a rename, move and R2 switch, with no new processing", async () => {
+    const item = result(await cli(["grep", "MARKER", "--json"])).items[0];
+    const ref = reference("f1/r1/slide/18");
+    expect(item).toMatchObject({
+      path: "/变更/更名 & #.pptx",
+      revision_id: "r1",
+      ref,
+      ref_status: "pinned",
+      hit,
+    });
+    expect(item.ref).not.toContain("test-token");
+    expect(result(await cli(["info", item.ref, "--json"]))).toMatchObject({
+      currentRevisionId: "r2",
+      revision_id: "r1",
+      ref,
+      revision_format: "pptx",
+      size_bytes: 35,
+    });
+    const view = result(
+      await cli(["view", item.ref, "--output", "slide.webp", "--json"]),
+    );
+    expect(await readFile(join(temp, "slide.webp"))).toEqual(webp);
+    expect(view).toMatchObject({
+      revision: "r1",
+      ref,
+      pages: [
+        {
+          page: 18,
+          artifact_id: "a16",
+          retrieval: { params: { revisionId: "r1" } },
+        },
+      ],
+    });
+    const range = result(
+      await cli(["view", reference("f1/r1") + "#pages=17-18", "--json"]),
+    );
+    expect(range.pages.map((page: { page: number }) => page.page)).toEqual([
+      17, 18,
+    ]);
+    expect(result(await cli(["open", item.ref, "--json"]))).toMatchObject({
+      ref,
+      revision_id: "r1",
+      locator: { page: 18 },
+      url: base + "/web/s/ws/files/f1?revision=r1&page=18",
+    });
+    expect(
+      result(await cli(["view", reference("f1/r1/slide/19"), "--json"]), 2)
+        .code,
+    ).toBe("PREVIEW_NOT_AVAILABLE");
+    expect(
+      requests.filter((r) => r.method !== "GET").map((r) => r.path),
+    ).toEqual([expect.stringMatching(/\/find$/)]);
+    expect(
+      requests.some(
+        (r) => r.path.includes("/r2") || r.path.includes("/f1/content"),
+      ),
+    ).toBe(false);
+  });
+
+  it("round-trips the SDK examples through info with a locally bound instance", async () => {
+    const examples = JSON.parse(
+      await readFile(
+        new URL("../../sdk/reference.examples.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    for (const { canonical, ref, format } of examples.positive) {
+      const { fileId, spaceId } = ref;
+      const revisionId = ref.revisionId ?? "current";
+      const uri = canonical.replace(
+        encodeURIComponent(examples.binding.instance),
+        encodeURIComponent(base + "/api"),
+      );
+      handler = (_, res, path) => {
+        if (path.endsWith("/files/" + fileId))
+          return json(res, {
+            ...sampleFile,
+            id: fileId,
+            spaceId,
+            format,
+            currentRevisionId: "current",
+          });
+        if (path.endsWith("/revisions/" + revisionId))
+          return json(res, { id: revisionId, spaceId, fileId, format });
+        if (path.endsWith("/revisions/" + revisionId + "/content"))
+          return json(res, {
+            revisionId,
+            fileId,
+            mediaType: "application/octet-stream",
+            bytes: 18,
+          });
+      };
+      const actual = result(
+        await cli(["info", uri, "--ws", spaceId, "--json"]),
+      );
+      expect(actual.ref, uri).toBe(
+        ref.revisionId
+          ? uri
+          : uri.replace("/" + fileId, "/" + fileId + "/current"),
+      );
+    }
+  }, 20000);
+
+  it("scopes discovery to a folder ref even when names collide", async () => {
+    const folder = reference("@folder/d-1");
+    handler = (_, res, path, body) => {
+      if (path.endsWith("/folders/d-1"))
+        return json(res, {
+          id: "d-1",
+          spaceId: "ws",
+          name: "同名",
+          parentId: null,
+        });
+      if (path.endsWith("/find")) {
+        expect(JSON.parse(body.toString()).scope).toEqual({
+          type: "folder",
+          folderId: "d-1",
+        });
+        return json(res, { hits: [] });
+      }
+      const url = new URL(path, base);
+      if (
+        url.pathname.endsWith("/folders") &&
+        url.searchParams.get("parentId") === "d-1"
+      )
+        return json(res, { count: 0, rows: [] });
+      if (
+        url.pathname.endsWith("/files") &&
+        url.searchParams.get("folderId") === "d-1"
+      )
+        return json(res, {
+          count: 2,
+          rows: [sampleFile, { ...sampleFile, id: "f2" }],
+        });
+    };
+    expect(result(await cli(["info", folder, "--json"])).ref).toBe(folder);
+    for (const command of ["find", "ls"])
+      expect(
+        result(await cli([command, folder, "--json"])).items.map(
+          (item: { ref: string }) => item.ref,
+        ),
+      ).toEqual([reference("f1/r1"), reference("f2/r1")]);
+    expect(
+      result(await cli(["grep", "MARKER", folder, "--json"])).items,
+    ).toEqual([]);
+  });
+
+  it("keeps a selected page in the returned ref and never guesses an unlocated slide", async () => {
+    const file = reference("f1/r1");
+    const selected = result(
+      await cli(["view", file, "--page", "18", "--json"]),
+    );
+    expect(selected.ref).toBe(file + "#pages=18");
+    expect(
+      result(await cli(["open", selected.ref, "--json"])).locator.page,
+    ).toBe(18);
+    const count = requests.length;
+    expect(
+      result(await cli(["get", selected.ref, "bad", "--json"]), 2).code,
+    ).toBe("UNSUPPORTED_OPERATION");
+    expect(requests).toHaveLength(count);
+    const fallback = handler;
+    handler = (req, res, path, body) =>
+      path.includes("/conversions")
+        ? json(res, {
+            items: [
+              {
+                operationId: "incomplete",
+                revisionId: "r1",
+                target: "screenshots",
+                status: "succeeded",
+                outputs: [
+                  {
+                    ordinal: 17,
+                    artifactId: "different",
+                    mediaType: "image/webp",
+                  },
+                ],
+              },
+            ],
+          })
+        : fallback(req, res, path, body);
+    expect(result(await cli(["view", selected.ref, "--json"]), 2).code).toBe(
+      "PREVIEW_LOCATION_UNAVAILABLE",
+    );
+  });
+
+  it("uses one workspace and API configuration throughout a read even when defaults change", async () => {
+    const directory = join(temp, ".deckflow");
+    await mkdir(directory);
+    const config = join(directory, "credentials");
+    await writeFile(
+      config,
+      JSON.stringify({
+        spaceId: "ws",
+        apiRoot: base + "/api",
+        webRoot: base + "/web",
+      }),
+    );
+    const fallback = handler;
+    handler = async (req, res, path, body) => {
+      if (path.endsWith("/files/f1"))
+        await writeFile(
+          config,
+          JSON.stringify({
+            spaceId: "other",
+            apiRoot: base + "/elsewhere",
+            webRoot: base + "/wrong",
+          }),
+        );
+      return fallback(req, res, path, body);
+    };
+    const opened = await cli(["open", reference("f1/r1/slide/18"), "--json"], {
+      DECKFLOW_API_URL: "",
+      DECKFLOW_WEB_URL: "",
+      DECKFLOW_WORKSPACE: "",
+    });
+    expect(result(opened).url).toBe(
+      base + "/web/s/ws/files/f1?revision=r1&page=18",
+    );
+    expect(requests.every((r) => r.path.startsWith("/api/spaces/ws/"))).toBe(
+      true,
+    );
+  });
+
+  it("does not substitute a current version for missing or repeated answer evidence", async () => {
+    const response = handler;
+    handler = (req, res, path, body) =>
+      path.endsWith("/answer")
+        ? json(res, {
+            answer: "ok",
+            citations: ["h1", "h2", "h1", "missing"],
+            hits: [hit, { ...hit, hitId: "h2", revisionId: undefined }],
+          })
+        : response(req, res, path, body);
+    const answered = result(await cli(["ask", "question", "--json"]));
+    expect(answered.citations).toMatchObject([
+      { hit_id: "h1", ref: reference("f1/r1/slide/18"), revision_id: "r1" },
+      {
+        hit_id: "h2",
+        ref: null,
+        revision_id: null,
+        ref_status: "missing_revision",
+      },
+      { hit_id: "h1", ref: reference("f1/r1/slide/18") },
+      { hit_id: "missing", ref: null, ref_status: "missing_evidence" },
+    ]);
+    expect(requests.filter((r) => r.path.endsWith("/files/f1"))).toHaveLength(
+      1,
+    );
+    expect(answered.raw_citations).toEqual(["h1", "h2", "h1", "missing"]);
+  });
+
+  it("pins an unversioned reference and consumes an exact line range or whole-file grant", async () => {
+    const body = "第一行\n表格 ✓\nend";
+    handler = (_, res, path, request) => {
+      if (path.endsWith("/files/f1"))
+        return json(res, { ...sampleFile, format: "txt" });
+      if (path.endsWith("/revisions/r1"))
+        return json(res, { ...revision, format: "txt" });
+      if (path.endsWith("/revisions/r1/content"))
+        return json(res, {
+          fileId: "f1",
+          revisionId: "r1",
+          bytes: Buffer.byteLength(body),
+          mediaType: "text/plain",
+          sha256: hash(body),
+          url: base + "/bytes",
+        });
+      if (path.endsWith("/download")) {
+        expect(JSON.parse(request.toString()).revisionId).toBe("r1");
+        return json(res, {
+          downloadId: "audit",
+          revisionId: "r1",
+          url: base + "/bytes",
+        });
+      }
+      if (path === "/bytes") return res.end(body);
+    };
+    const text = result(
+      await cli(["cat", reference("f1") + "#lines=2", "--json"]),
+    );
+    expect(text).toMatchObject({
+      text: "表格 ✓\n",
+      ref: reference("f1/r1") + "#lines=2",
+      revision: "r1",
+    });
+    const line = result(
+      await cli(["cat", reference("f1/r1"), "--line", "2", "--json"]),
+    );
+    expect(line.ref).toBe(text.ref);
+    expect(
+      result(await cli(["cat", reference("f1/r1") + "#lines=5", "--json"]), 2)
+        .code,
+    ).toBe("INVALID_ARGUMENT");
+    const lookups = requests.filter((r) => r.path.endsWith("/files/f1")).length;
+    expect(
+      result(await cli(["get", reference("f1"), "output", "--json"])),
+    ).toMatchObject({
+      revisionId: "r1",
+      download_id: "audit",
+      ref: reference("f1/r1"),
+    });
+    expect(requests.filter((r) => r.path.endsWith("/files/f1"))).toHaveLength(
+      lookups + 1,
+    );
+    expect(await readFile(join(temp, "output"), "utf8")).toBe(body);
+    expect(requests.filter((r) => r.path.endsWith("/download"))).toHaveLength(
+      1,
+    );
+    expect(requests.some((r) => r.path.endsWith("/f1/content"))).toBe(false);
+  });
+
+  it("rejects conflicts, unsupported selectors and foreign identities before any remote action", async () => {
+    const slide = reference("f1/r1/slide/18");
+    for (const [args, code] of [
+      [
+        ["info", slide.replace("//ws/", "//other/")],
+        "REFERENCE_SPACE_MISMATCH",
+      ],
+      [
+        ["view", slide.replace("%2Fapi", "%2Fforeign")],
+        "REFERENCE_INSTANCE_MISMATCH",
+      ],
+      [["open", slide, "--page", "1"], "REFERENCE_CONFLICT"],
+      [["info", slide, "--revision", "r2"], "REFERENCE_CONFLICT"],
+      [
+        ["cat", reference("f1/r1") + "#lines=4-5", "--line", "3"],
+        "REFERENCE_CONFLICT",
+      ],
+      [["info", reference("f1/r1/slide/18/table/2")], "INVALID_REFERENCE"],
+      [["info", reference("f1/r1/entry/123/page/2")], "INVALID_REFERENCE"],
+      [["info", "deckflow://ws/f1/r1?v=2"], "INVALID_REFERENCE"],
+      [["open", slide + "#table=2&cell=B3"], "UNSUPPORTED_OPERATION"],
+      [["view", slide, "--url"], "UNSUPPORTED_OPERATION"],
+      [["get", slide, "forbidden"], "UNSUPPORTED_OPERATION"],
+      [["cat", reference("f1/r1/master/M1")], "UNSUPPORTED_OPERATION"],
+      [["cat", slide, "--pages", "1-3"], "REFERENCE_CONFLICT"],
+      [["ask", "question", slide], "UNSUPPORTED_OPERATION"],
+      [["ask", "question", reference("@folder/root")], "INVALID_REFERENCE"],
+      [["ls", reference("@folder/root")], "INVALID_REFERENCE"],
+    ] as const) {
+      expect(
+        result(await cli([...args, "--json"]), 2).code,
+        args.join(" "),
+      ).toBe(code);
+    }
+    expect(requests).toEqual([]);
+  });
+
+  it.each([403, 410])(
+    "does not fall back to R2 when R1 is unavailable (%i)",
+    async (status) => {
+      handler = (_, res, path) => {
+        if (path.endsWith("/files/f1"))
+          return json(res, { ...live, folderId: null });
+        if (path.endsWith("/revisions/r1"))
+          return json(res, { code: "REVISION_UNAVAILABLE" }, status);
+      };
+      for (const command of ["info", "open", "view"]) {
+        const run = await cli([command, reference("f1/r1/slide/18"), "--json"]);
+        expect(run.code).not.toBe(0);
+        expect(JSON.parse(run.stdout).error.details.status).toBe(status);
+      }
+      expect(
+        requests.every(
+          (r) =>
+            r.path.endsWith("/files/f1") || r.path.endsWith("/revisions/r1"),
+        ),
+      ).toBe(true);
+    },
+  );
 });

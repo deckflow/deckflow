@@ -1,5 +1,6 @@
+import { readParsed, usesParse, validateCat, jsonNode } from "./cat.js";
 import { once } from "node:events";
-import { savePreviews } from "./preview.js";
+import { savePreviews, sourcePages } from "./preview.js";
 import { featureCommands } from "./features.js";
 import { doctor } from "./doctor.js";
 import { t } from "./i18n.mjs";
@@ -23,6 +24,18 @@ import {
   type ApiCall,
 } from "./core.js";
 import { upload, replayUpload, download, finishFile } from "./files.js";
+import { evidenceReference } from "./evidence.js";
+import {
+  checkFormat,
+  containerPath,
+  encodeReference,
+  isContainerReference,
+  listingReference,
+  objectReference,
+  readInput,
+  referenceBinding,
+  referenceConflict,
+} from "./references.js";
 
 type Options = Record<string, string | undefined>;
 type Run = (ctx: Context, args: string[], opts: Options) => Promise<unknown>;
@@ -43,7 +56,7 @@ const fail = (code: string, message: string, exit = 2): never => {
 };
 function remote(value: string) {
   if (value.startsWith("id:")) {
-    if (!/^[A-Za-z0-9_]+$/.test(value.slice(3))) throw usage(t("无效对象 ID"));
+    if (!/^[A-Za-z0-9_-]+$/.test(value.slice(3))) throw usage(t("无效对象 ID"));
     return value;
   }
   if (
@@ -184,7 +197,7 @@ async function resolveObject(
   value = remote(value);
   const ws = await ctx.space(),
     api = await ctx.client();
-  if (value === "/" || value === "id:root")
+  if (value === "/" || (value === "id:root" && expectedKind !== "file"))
     return {
       id: "root",
       name: "",
@@ -205,6 +218,15 @@ async function resolveObject(
                 spaceId: ws,
                 folderId: value.slice(3),
               });
+        if (
+          expectedKind &&
+          (row.id !== value.slice(3) || (row.spaceId && row.spaceId !== ws))
+        )
+          throw new CliError(
+            "REFERENCE_MISMATCH",
+            t("引用无效、不受支持或不属于当前实例和工作区"),
+            6,
+          );
         hits.push(
           await canonical(api, ws, {
             ...row,
@@ -265,6 +287,35 @@ export async function file(ctx: Context, path: string) {
   const row = await resolveObject(ctx, path, "file");
   if (row.kind !== "file") return fail("TYPE_MISMATCH", t("需要文件"));
   return row;
+}
+
+type ReadInput = Awaited<ReturnType<typeof readInput>>;
+
+async function readRevision(ctx: Context, row: ObjectRow, input: ReadInput) {
+  const revisionId =
+    input.options.revision ?? (input.ref ? row.currentRevisionId : undefined);
+  if (!revisionId) {
+    if (input.ref)
+      throw new CliError("CONTENT_NOT_AVAILABLE", t("文件尚无可下载版本"), 6);
+    return;
+  }
+  const spaceId = await ctx.space();
+  const detail = await (
+    await ctx.client()
+  )("revision.detail", {
+    spaceId,
+    fileId: row.id,
+    revisionId,
+  });
+  if (
+    detail.id !== revisionId ||
+    (detail.fileId && detail.fileId !== row.id) ||
+    (detail.spaceId && detail.spaceId !== spaceId) ||
+    (input.ref && input.ref.fileId !== row.id)
+  )
+    throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
+  if (input.ref) checkFormat(input.ref, detail.format);
+  return detail;
 }
 async function destination(ctx: Context, path: string, name: string) {
   remote(path);
@@ -408,6 +459,11 @@ async function screenshotOutputs(
 ) {
   if (outputs.length < 100) return outputs;
   const complete = await api("conversion.screenshots", params);
+  if (
+    complete.revisionId !== params.revisionId ||
+    complete.operationId !== params.operationId
+  )
+    throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
   return complete.pages.map((page) => ({
     ...page,
     format: page.mediaType.split("/")[1],
@@ -531,7 +587,28 @@ export function commands(root: Command, register: Register) {
   ) => {
     let c = parent.command(syntax).description(description);
     if (options) c = options(c);
+    const usesReferences =
+      parent === root &&
+      [
+        "ls",
+        "info",
+        "find",
+        "grep",
+        "seek",
+        "ask",
+        "open",
+        "view",
+        "cat",
+        "get",
+      ].includes(c.name());
+    if (usesReferences)
+      c.addHelpText("after", () =>
+        t(
+          "可复用 JSON 结果中的 deckflow:// 引用。引用仍需当前实例和工作区的访问权限。",
+        ),
+      );
     register(c, async (ctx, args, o) => {
+      if (usesReferences) await ctx.bindReadContext();
       if (o.role && !["manager", "teammate"].includes(o.role))
         throw usage(t("角色必须是 manager 或 teammate"));
       if (o.set && !["manager", "teammate"].includes(o.set))
@@ -566,7 +643,8 @@ export function commands(root: Command, register: Register) {
     t("列出文件与目录"),
     async (ctx, [path = "/"], o) => {
       pagination(o);
-      const scope = await directory(ctx, path);
+      const scope = await directory(ctx, await containerPath(ctx, path));
+      const binding = await referenceBinding(ctx);
       const pageKey = JSON.stringify([
         await ctx.apiUrl(),
         await ctx.space(),
@@ -576,11 +654,12 @@ export function commands(root: Command, register: Register) {
       pagination(o, pageKey);
       return listing(
         (await tree(ctx, scope, !!o.recursive)).map(
-          ({ id, name, kind, path, format, updatedAt }) => ({
+          ({ id, name, kind, path, format, updatedAt, currentRevisionId }) => ({
             id,
             name,
             kind,
             path,
+            ...listingReference(binding, { id, kind, currentRevisionId }),
             ...(format == null ? {} : { format }),
             ...(updatedAt == null ? {} : { updatedAt }),
           }),
@@ -591,77 +670,276 @@ export function commands(root: Command, register: Register) {
     },
     (c) => paginate(c).option("--recursive"),
   );
-  add(root, "info <object>", t("读取对象信息"), async (ctx, [path]) => {
-    const row = objectOutput(await resolveObject(ctx, path));
-    if (row.kind === "directory") return row;
-    const api = await ctx.client();
-    if (!row.currentRevisionId)
-      return { ...row, content_status: "not_available" };
-    const content = await api("revision.content", {
-      spaceId: await ctx.space(),
-      fileId: row.id,
-      revisionId: row.currentRevisionId,
-    }).catch((error) => {
-      const status = (error as { status?: number }).status;
-      if (![403, 404].includes(status ?? 0)) throw error;
-      return null;
-    });
-    if (!content) return { ...row, content_status: "unavailable" };
-    return { ...row, mime_type: content.mediaType, size_bytes: content.bytes };
-  });
+  add(
+    root,
+    "info <object>",
+    t("读取对象信息"),
+    async (ctx, [path], o) => {
+      const folder = isContainerReference(path);
+      const input = await readInput(
+        ctx,
+        folder ? await containerPath(ctx, path) : path,
+        o,
+        "info",
+      );
+      const found = await resolveObject(
+        ctx,
+        input.path,
+        folder ? "directory" : input.ref ? "file" : undefined,
+      );
+      const binding = await referenceBinding(ctx);
+      const row = objectOutput(found);
+      if (row.kind === "directory") {
+        if (o.revision) referenceConflict();
+        return { ...row, ref: objectReference(binding, found) };
+      }
+      if (
+        !row.currentRevisionId &&
+        !input.options.revision &&
+        !input.ref?.child &&
+        !input.ref?.selectors
+      )
+        return {
+          ...row,
+          ref: objectReference(binding, found),
+          content_status: "not_available",
+        };
+      const detail = await readRevision(ctx, found, input);
+      const revisionId = detail?.id ?? row.currentRevisionId!;
+      const selected = {
+        ...row,
+        revision_id: revisionId,
+        ...(detail ? { revision_format: detail.format } : {}),
+        ref: encodeReference({
+          ...binding,
+          version: 1,
+          fileId: row.id,
+          ...input.ref,
+          revisionId,
+        }),
+      };
+      const api = await ctx.client();
+      const content = await api("revision.content", {
+        spaceId: await ctx.space(),
+        fileId: row.id,
+        revisionId,
+      }).catch((error) => {
+        const status = (error as { status?: number }).status;
+        if (input.ref || o.revision || ![403, 404].includes(status ?? 0))
+          throw error;
+        return null;
+      });
+      if (!content) return { ...selected, content_status: "unavailable" };
+      if (
+        (content.revisionId && content.revisionId !== revisionId) ||
+        (content.fileId && content.fileId !== row.id)
+      )
+        fail("REVISION_MISMATCH", t("内容版本不匹配"), 6);
+      return {
+        ...selected,
+        mime_type: content.mediaType,
+        size_bytes: content.bytes,
+      };
+    },
+    (c) => c.option("--revision <id>", t("读取指定历史版本")),
+  );
   add(
     root,
     "open <file>",
     t("获取文档查看器链接"),
     async (ctx, [path], o) => {
-      if (o.revision || Object.keys(o).some((k) => locations.includes(k)))
-        throw unsupported(t("历史版本的 Web 深链接"));
-      const row = await file(ctx, path);
-      const url =
+      const input = await readInput(ctx, path, o, "open");
+      o = input.options;
+      if (locations.some((k) => k !== "page" && o[k] !== undefined))
+        throw unsupported(t("该命令不支持引用中的选区"));
+      const page = o.page === undefined ? undefined : integer(o.page, 1);
+      const row = await file(ctx, input.path);
+      const revision = await readRevision(ctx, row, input);
+      const revisionId = revision?.id ?? row.currentRevisionId;
+      const format = revision?.format ?? row.format;
+      const binding = await referenceBinding(ctx);
+      const ref = {
+        ...binding,
+        version: 1 as const,
+        fileId: row.id,
+        ...(revisionId ? { revisionId } : {}),
+        ...(page
+          ? {
+              child: {
+                kind: /^(pptx|key|keynote)$/i.test(String(format))
+                  ? ("slide" as const)
+                  : ("page" as const),
+                id: String(page),
+              },
+            }
+          : {}),
+      };
+      checkFormat(ref, format);
+      const url = new URL(
         (await ctx.webUrl()) +
-        "/s/" +
-        encodeURIComponent(await ctx.space()) +
-        "/files/" +
-        encodeURIComponent(row.id);
+          "/s/" +
+          encodeURIComponent(binding.spaceId) +
+          "/files/" +
+          encodeURIComponent(row.id),
+      );
+      if (input.ref || o.revision || page) {
+        if (!revisionId)
+          throw new CliError(
+            "CONTENT_NOT_AVAILABLE",
+            t("文件尚无可下载版本"),
+            6,
+          );
+        url.searchParams.set("revision", revisionId);
+        if (page) url.searchParams.set("page", String(page));
+      }
       return {
-        url,
+        url: url.href,
+        ref: encodeReference(ref),
         document_id: row.id,
-        revision_id: row.currentRevisionId ?? null,
-        locator: null,
+        revision_id: revisionId ?? null,
+        locator: page ? { page } : null,
       };
     },
     (c) => locate(c).option("--revision <id>"),
   );
-  async function readText(ctx: Context, path: string, o: Options) {
-    const row = await file(ctx, path),
+  async function writeChunk(chunk: string) {
+    if (!process.stdout.write(chunk)) await once(process.stdout, "drain");
+  }
+  async function textCursorKey(
+    ctx: Context,
+    o: Options,
+    row: { file_id: string; revision_id?: string | null; snapshot?: string },
+  ) {
+    return createHash("sha256")
+      .update(
+        JSON.stringify([
+          await ctx.apiUrl(),
+          await ctx.space(),
+          await ctx.credentialScope(),
+          row.file_id,
+          row.revision_id,
+          row.snapshot,
+          o.line,
+          o.lines,
+          o.format ?? "text",
+        ]),
+      )
+      .digest("hex");
+  }
+  async function readText(ctx: Context, input: ReadInput, stream: boolean) {
+    const row = await file(ctx, input.path),
       api = await ctx.client();
-    if (o.revision)
-      await api("revision.detail", {
-        spaceId: await ctx.space(),
-        fileId: row.id,
-        revisionId: o.revision,
-      });
-    const c = o.revision
+    const revision = await readRevision(
+      ctx,
+      row,
+      row.format === "binary" &&
+        row.currentRevisionId &&
+        !input.options.revision
+        ? {
+            ...input,
+            options: { ...input.options, revision: row.currentRevisionId },
+          }
+        : input,
+    );
+    const format = String(revision?.format ?? row.format ?? "").toLowerCase();
+    const revisionId = revision?.id ?? row.currentRevisionId;
+    const o = input.options;
+    const parsed = () => {
+      if (!revisionId)
+        throw new CliError("CONTENT_NOT_AVAILABLE", t("文件尚无可下载版本"), 6);
+      return readParsed(
+        ctx,
+        row,
+        revisionId,
+        format,
+        o,
+        input.ref,
+        stream ? writeChunk : undefined,
+      );
+    };
+    if (
+      usesParse(format, o) ||
+      (format === "binary" &&
+        (revision
+          ? /^(audio|video)\//.test(revision.detectedMediaType ?? "") ||
+            /^\.?(mp4|m4v|mov|webm|mkv)$/i.test(revision.extension ?? "")
+          : row.mediaKind))
+    )
+      return parsed();
+    if (
+      o.path !== undefined &&
+      format &&
+      !["json", "text", "txt"].includes(format)
+    )
+      throw usage(t("所选位置或输出格式不适用"));
+    const c = revision
       ? await api("revision.content", {
           spaceId: await ctx.space(),
           fileId: row.id,
-          revisionId: o.revision,
+          revisionId: revision.id,
         })
       : await api("file.content", {
           spaceId: await ctx.space(),
           fileId: row.id,
         });
-    if (o.revision && c.revisionId !== o.revision)
+    if (
+      (revision && c.revisionId !== revision.id) ||
+      (revisionId && c.revisionId && revisionId !== c.revisionId) ||
+      (c.fileId && c.fileId !== row.id)
+    )
       fail("REVISION_MISMATCH", t("内容版本不匹配"), 6);
-    if (!/^(text\/|application\/(json|xml))/i.test(c.mediaType))
+    const ref = o.path
+      ? null
+      : input.ref && revision
+        ? encodeReference({ ...input.ref, revisionId: revision.id })
+        : revisionId
+          ? encodeReference({
+              ...(await referenceBinding(ctx)),
+              version: 1,
+              fileId: row.id,
+              revisionId,
+              ...(o.line || o.lines
+                ? { selectors: { lines: o.line ?? o.lines! } }
+                : {}),
+            })
+          : undefined;
+    const locator = o.line
+      ? { line: Number(o.line) }
+      : o.lines
+        ? { lines: o.lines }
+        : o.path
+          ? { path: o.path }
+          : null;
+    const metadata = {
+      ref,
+      file_id: row.id,
+      path: row.path,
+      revision: c.revisionId ?? revisionId,
+      revision_id: c.revisionId ?? revisionId,
+      source: "original_text" as const,
+      locator,
+      snapshot: c.sha256,
+    };
+    if (!/^(text\/|application\/(json|xml))/i.test(c.mediaType)) {
+      if (
+        !o.source &&
+        revisionId &&
+        (format === "binary" ||
+          (!format &&
+            /^(image|video|audio)\/|^application\/(pdf|vnd\.)/i.test(
+              c.mediaType,
+            )))
+      )
+        return parsed();
       fail("TEXT_NOT_AVAILABLE", t("没有可读文本表示"));
+    }
+    if (o.cursor && metadata.snapshot)
+      pagination(o, await textCursorKey(ctx, o, metadata));
     if (ctx.opts.dryRun)
       return {
         dry_run: true,
         text_chunks: undefined,
-        file_id: row.id,
-        path: row.path,
-        revision: c.revisionId ?? row.currentRevisionId,
+        ...metadata,
         size_bytes: c.bytes,
         mime_type: c.mediaType,
       };
@@ -700,28 +978,34 @@ export function commands(root: Command, register: Register) {
     } finally {
       reader?.releaseLock();
     }
+    const snapshot = digest.digest("hex");
     if (
       (typeof c.bytes === "number" && size !== c.bytes) ||
-      (c.sha256 && digest.digest("hex") !== c.sha256)
+      (c.sha256 && snapshot !== c.sha256)
     )
       fail("DOWNLOAD_INTEGRITY_FAILED", t("下载内容与服务端校验值不一致"), 9);
-    const metadata = {
-      file_id: row.id,
-      path: row.path,
-      revision: c.revisionId ?? row.currentRevisionId,
-      source: "original_text",
-    };
-    return { ...metadata, text_chunks: chunks };
+    return { ...metadata, snapshot, text_chunks: chunks };
   }
   add(
     root,
     "cat <file...>",
-    t("读取已有 UTF-8 文本"),
+    t("读取原文、已有解析正文或大纲"),
     async (ctx, args, o) => {
       const paths = args.flat();
+      const inputs = await Promise.all(
+        paths.map((path) => readInput(ctx, path, o, "cat")),
+      );
+      if (paths.length === 1) o = inputs[0].options;
+      else if (
+        inputs.some(
+          (input) =>
+            input.ref?.selectors || input.ref?.child || input.ref?.revisionId,
+        )
+      )
+        throw usage("cat <file...> --format text|markdown");
       const format = o.format ?? "text";
       const paged = o.limit !== undefined || o.cursor !== undefined;
-      if (!["text", "markdown", "json"].includes(format))
+      if (!["text", "markdown", "json", "csv"].includes(format))
         throw unsupported("--format " + format);
       if (o.cursor === "") throw usage("--cursor");
       if (paged && !ctx.opts.json) throw usage("--limit / --cursor: --json");
@@ -730,16 +1014,12 @@ export function commands(root: Command, register: Register) {
         paths.length > 1 &&
         (o.revision ||
           paged ||
-          format === "json" ||
+          !["text", "markdown"].includes(format) ||
+          o.outline ||
           locations.some((k) => o[k] !== undefined))
       )
         throw usage("cat <file...> --format text|markdown");
-      if (
-        locations.some(
-          (k) => o[k] !== undefined && !["line", "lines"].includes(k),
-        )
-      )
-        throw unsupported("Parse");
+      validateCat(o);
       if (o.line !== undefined && o.lines !== undefined)
         throw usage("--line / --lines");
       let start = 1,
@@ -757,23 +1037,27 @@ export function commands(root: Command, register: Register) {
         o.showEnds ||
         o.showTabs ||
         o.showAll;
+      if (transform && !["text", "markdown"].includes(format))
+        throw usage(t("所选位置或输出格式不适用"));
+      if (o.path !== undefined && transform)
+        throw usage(t("所选位置或输出格式不适用"));
       const plain =
         !ctx.opts.json &&
         !ctx.opts.dryRun &&
         !transform &&
         !o.line &&
         !o.lines &&
+        !o.path &&
         format !== "json";
       const entries: Awaited<ReturnType<typeof readText>>[] = [];
       const errors: { path: string; code: string }[] = [];
-      for (const path of paths) {
+      for (const [index, path] of paths.entries()) {
         try {
-          const entry = await readText(ctx, path, o);
+          const entry = await readText(ctx, inputs[index], plain);
           if (plain) {
             // Flush only verified inputs. A later failure cannot corrupt previous output.
             for (const chunk of entry.text_chunks ?? [])
-              if (!process.stdout.write(chunk))
-                await once(process.stdout, "drain");
+              await writeChunk(chunk);
           } else entries.push(entry);
         } catch (e) {
           if (paths.length === 1) throw e;
@@ -803,25 +1087,44 @@ export function commands(root: Command, register: Register) {
           ),
         );
       const raw = chunks.join("");
-      let lines = (raw.match(/[^\n]*\n|[^\n]+$/g) ?? ([] as string[])).slice(
-        start - 1,
-        end,
-      );
+      if (paths.length === 1 && meta.source !== "original_text") {
+        const text = transform
+          ? displayLines(raw.match(/[^\n]*\n|[^\n]+$/g) ?? [], o)
+          : raw;
+        return {
+          ...meta,
+          text,
+          content: format === "json" ? JSON.parse(raw) : text,
+        };
+      }
+      if (o.path) {
+        const content = jsonNode(raw, o.path);
+        const text =
+          typeof content === "string" && format !== "json"
+            ? content
+            : JSON.stringify(content);
+        return {
+          ...meta,
+          text,
+          content,
+          coverage: { total: 1, returned: 1, offset: 0 },
+          missing: [],
+          next_cursor: null,
+          status: "ready",
+        };
+      }
+      const allLines = raw.match(/[^\n]*\n|[^\n]+$/g) ?? ([] as string[]);
+      if ((o.lines || o.line) && end > allLines.length)
+        throw usage(t("行号超出范围"));
+      let lines = allLines.slice(start - 1, end);
+      const total = lines.length;
+      let offset = 0;
       let next_cursor: string | null = null;
       if (paged) {
-        const key = createHash("sha256")
-          .update(
-            JSON.stringify([
-              await ctx.space(),
-              await ctx.credentialScope(),
-              metadata,
-              start,
-              end,
-              format,
-              raw,
-            ]),
-          )
-          .digest("hex");
+        const key = await textCursorKey(ctx, o, meta);
+        offset = pagination(o, key).offset;
+        if (o.cursor && offset >= total)
+          throw usage(t("无效或范围不符的 cursor"));
         const batch = listing(lines, o, key);
         lines = batch.items as string[];
         next_cursor = batch.next_cursor;
@@ -830,20 +1133,47 @@ export function commands(root: Command, register: Register) {
       let content: unknown = text;
       if (format === "json") {
         try {
-          content = JSON.parse(text);
+          content = JSON.parse(text.replace(/^\uFEFF/, ""));
         } catch {
           throw usage("--format json");
         }
       }
-      return { ...metadata, text, content, ...(paged ? { next_cursor } : {}) };
+      return {
+        ...metadata,
+        text,
+        content,
+        ...(paths.length === 1
+          ? {
+              next_cursor,
+              coverage: { total, returned: lines.length, offset },
+              missing: [],
+              status: total ? "ready" : "empty",
+            }
+          : {}),
+      };
     },
     (c) =>
-      locate(c)
+      c
+        .option("--page <n>", t("按原页码读取，页码从 1 开始"))
+        .option("--pages <N-M>", t("页区间，包含两端"))
+        .option("--line <n>", t("读取原文行号，从 1 开始"))
+        .option("--lines <N-M>", t("原文行区间，包含两端"))
+        .option("--sheet <name>", t("指定工作表名称"))
+        .option("--range <A1:B3>", t("选择工作表中的 A1 区域"))
+        .option("--at <seconds>", t("读取覆盖该秒数的已有转写"))
+        .option("--start <seconds>", t("转写起点秒数，包含起点"))
+        .option("--end <seconds>", t("转写终点秒数，不含终点"))
+        .option("--path <path>", t("选择 JSON 节点，例如 $.items[0]"))
         .option("--revision <id>", t("读取指定历史版本"))
-        .option("--format <format>")
-        .option("--source")
-        .option("--limit <n>")
-        .option("--cursor <token>")
+        .option(
+          "--format <format>",
+          t("输出格式为 text、markdown、json 或单表 csv"),
+        )
+        .option("--outline", t("只读已有大纲和标题位置"))
+        .option("--source", t("仅读取获准的文本源码"))
+        .option("--limit <n>", t("每次返回 1 至 100 项，需配合 --json"))
+        .option("--cursor <token>", t("继续游标"))
+        .addHelpText("after", t("仅访问已有内容，不会创建转换或识别任务。"))
         .option("-n, --number")
         .option("-b, --number-nonblank")
         .option("-s, --squeeze-blank")
@@ -930,12 +1260,31 @@ export function commands(root: Command, register: Register) {
     root,
     "get <source> <local-path>",
     t("下载原始字节"),
-    async (ctx, [source, path], o) =>
-      download(ctx, (await file(ctx, source)).id, {
-        output: path,
-        overwrite: !!o.force,
-        revision: o.revision,
-      }),
+    async (ctx, [source, path], o) => {
+      const input = await readInput(ctx, source, o, "get");
+      const row = await file(ctx, input.path);
+      if (input.ref && !input.options.revision && !row.currentRevisionId)
+        throw new CliError("CONTENT_NOT_AVAILABLE", t("文件尚无可下载版本"), 6);
+      const revision =
+        input.options.revision ??
+        (input.ref ? row.currentRevisionId! : undefined);
+      const saved = await download(
+        ctx,
+        row.id,
+        {
+          output: path,
+          overwrite: !!o.force,
+          revision,
+        },
+        row,
+      );
+      return input.ref
+        ? {
+            ...saved,
+            ref: encodeReference({ ...input.ref, revisionId: revision }),
+          }
+        : saved;
+    },
     (c) => c.option("--force").option("--revision <id>", t("读取指定历史版本")),
   );
   const put: Run = async (ctx, [local, path], o) => {
@@ -1342,14 +1691,17 @@ export function commands(root: Command, register: Register) {
     "view <file>",
     t("读取已有视觉预览"),
     async (ctx, [path], o) => {
+      const input = await readInput(ctx, path, o, "view");
+      o = input.options;
       if (o.output !== undefined && (o.url || !o.output))
         throw usage("--output");
       if (o.page && o.pages) throw usage(t("--page 与 --pages 互斥"));
       integer(o.limit ?? "50", 1, 100);
       if (o.url && (o.page !== undefined || o.pages !== undefined))
         throw usage(t("--url 不支持页面选择"));
-      if (o.url && o.revision) throw unsupported(t("历史版本的 Web 深链接"));
-      const row = await file(ctx, path);
+      if (o.url && (o.revision || input.ref))
+        throw unsupported(t("历史版本的 Web 深链接"));
+      const row = await file(ctx, input.path);
       const binding = JSON.stringify([
         await ctx.apiUrl(),
         await ctx.space(),
@@ -1370,7 +1722,8 @@ export function commands(root: Command, register: Register) {
             key.v !== 1 ||
             key.binding !== binding ||
             typeof key.revision !== "string" ||
-            !/^[A-Za-z0-9_]+$/.test(key.revision) ||
+            (o.revision && key.revision !== o.revision) ||
+            !/^[A-Za-z0-9_-]+$/.test(key.revision) ||
             typeof key.snapshot !== "string"
           )
             throw Error();
@@ -1391,13 +1744,12 @@ export function commands(root: Command, register: Register) {
       const api = await ctx.client(),
         spaceId = await ctx.space();
       if (!revisionId) fail("PREVIEW_NOT_AVAILABLE", t("没有当前版本预览"));
-      const historical = Boolean(o.revision || pinned);
+      const historical = Boolean(input.ref || o.revision || pinned);
       let detail = historical
-        ? await api("revision.detail", {
-            spaceId,
-            fileId: row.id,
-            revisionId: revisionId!,
-          })
+        ? (await readRevision(ctx, row, {
+            ...input,
+            options: { ...o, revision: revisionId! },
+          }))!
         : row;
       const representation = historical
         ? await api("revision.content", {
@@ -1406,8 +1758,14 @@ export function commands(root: Command, register: Register) {
             revisionId: revisionId!,
           })
         : await api("file.content", { spaceId, fileId: row.id });
-      if (historical && representation.revisionId !== revisionId)
+      if (
+        (historical && representation.revisionId !== revisionId) ||
+        (representation.fileId && representation.fileId !== row.id)
+      )
         fail("REVISION_MISMATCH", t("内容版本不匹配"), 6);
+      const pinnedRef = input.ref
+        ? encodeReference({ ...input.ref, revisionId: revisionId! })
+        : undefined;
       if (
         typeof representation.mediaType === "string" &&
         representation.mediaType.startsWith("image/")
@@ -1419,6 +1777,7 @@ export function commands(root: Command, register: Register) {
           fail("PREVIEW_OUTDATED", t("视觉资源版本已变化"));
         return {
           file_id: row.id,
+          ref: pinnedRef,
           path: row.path,
           revision: revisionId,
           status: "ready",
@@ -1449,9 +1808,9 @@ export function commands(root: Command, register: Register) {
         fileId: row.id,
         revisionId: revisionId!,
       });
-      const task = tasks.items.find(
+      const candidates = tasks.items.filter(
         (t) =>
-          (!t.revisionId || t.revisionId === revisionId) &&
+          ((!input.ref && !t.revisionId) || t.revisionId === revisionId) &&
           (!o.output ||
             !t.options?.resolution ||
             t.options.resolution <= 1280) &&
@@ -1459,6 +1818,18 @@ export function commands(root: Command, register: Register) {
           t.status === "succeeded" &&
           t.outputs.length > 0,
       );
+      const target = o.page ? integer(o.page, 1) : undefined;
+      const task =
+        (target &&
+          candidates.find((t) =>
+            t.outputs.some(
+              (x) =>
+                x.locator?.page === target &&
+                x.locator.hidden !== true &&
+                x.locator.visible !== false,
+            ),
+          )) ||
+        candidates[0];
       if (!task) fail("PREVIEW_NOT_AVAILABLE", t("没有当前版本预览"));
       const complete = await screenshotOutputs(
         api,
@@ -1472,8 +1843,15 @@ export function commands(root: Command, register: Register) {
       );
       if (!complete.length)
         fail("PREVIEW_NOT_AVAILABLE", t("没有可用预览产物"));
-      const pages = complete.map((x) => ({
-        page: x.ordinal + 1,
+      const mapped = sourcePages(
+        task!.outputs,
+        complete,
+        input.ref ? String(detail.format) : undefined,
+      );
+      if (mapped.length !== complete.length && !o.page && !o.pages)
+        fail("PREVIEW_LOCATION_UNAVAILABLE", t("无法确认预览的原始页码"));
+      const pages = mapped.map(({ output: x, page }) => ({
+        page,
         artifact_id: x.artifactId,
         retrieval: {
           method: "conversion.content",
@@ -1488,6 +1866,8 @@ export function commands(root: Command, register: Register) {
         },
         mime_type: x.mediaType,
       }));
+      if (!pages.length)
+        fail("PREVIEW_LOCATION_UNAVAILABLE", t("无法确认预览的原始页码"));
       pages.sort((a, b) => a.page - b.page);
       // Only resolved document metadata (or explicit truncation metadata) proves
       // a document's length. The number of available images does not.
@@ -1521,6 +1901,8 @@ export function commands(root: Command, register: Register) {
       }
       if (total !== null && to > total) throw usage(t("页码超出范围"));
       const selected = pages.filter((x) => x.page >= from && x.page <= to);
+      if (mapped.length !== complete.length && to > pages.at(-1)!.page)
+        fail("PREVIEW_LOCATION_UNAVAILABLE", t("无法确认预览的原始页码"));
       const coverage = [...new Set(selected.map((x) => x.page))];
       // Compact ranges avoid allocating an unbounded array for a large request.
       const missing: { from: number; to: number }[] = [];
@@ -1538,8 +1920,7 @@ export function commands(root: Command, register: Register) {
       if (!selected.length)
         fail("PREVIEW_NOT_AVAILABLE", t("请求页面暂无预览"));
       if (
-        !o.revision &&
-        !pinned &&
+        !historical &&
         (await file(ctx, "id:" + row.id)).currentRevisionId !== revisionId
       )
         fail("PREVIEW_OUTDATED", t("预览版本已变化"));
@@ -1566,6 +1947,7 @@ export function commands(root: Command, register: Register) {
         );
       return {
         file_id: row.id,
+        ref: pinnedRef,
         path: row.path,
         revision: revisionId,
         status: missing.length ? "partial" : "ready",
@@ -1621,7 +2003,12 @@ export function commands(root: Command, register: Register) {
         resume = trail;
       }
 
-      const scope = await resolveObject(ctx, path);
+      const scope = await resolveObject(
+        ctx,
+        await containerPath(ctx, path),
+        isContainerReference(path) ? "directory" : undefined,
+      );
+      const binding = await referenceBinding(ctx);
       if (
         o.type &&
         !["document", "image", "audio", "video"].includes(
@@ -1716,7 +2103,7 @@ export function commands(root: Command, register: Register) {
           ).toString("base64url");
           break;
         }
-        items.push(objectOutput(r));
+        items.push({ ...objectOutput(r), ...listingReference(binding, r) });
       }
       const result = { items, next_cursor };
       return unavailable.length
@@ -1734,7 +2121,11 @@ export function commands(root: Command, register: Register) {
         .option("--before <date>"),
   );
   const scopeOf = async (ctx: Context, path: string) => {
-    const row = await resolveObject(ctx, path);
+    const row = await resolveObject(
+      ctx,
+      await containerPath(ctx, path),
+      isContainerReference(path) ? "directory" : undefined,
+    );
     return row.id === "root"
       ? { type: "space" as const }
       : row.kind === "file"
@@ -1753,6 +2144,7 @@ export function commands(root: Command, register: Register) {
         const api = await ctx.client(),
           spaceId = await ctx.space(),
           scope = await scopeOf(ctx, path);
+        const binding = await referenceBinding(ctx);
         const params = {
           spaceId,
           scope,
@@ -1782,13 +2174,18 @@ export function commands(root: Command, register: Register) {
             );
           });
           const citations = [];
+          const files = new Map<string, Promise<ObjectRow>>();
+          const hits = new Map(
+            (answered.hits ?? []).map((hit) => [hit.hitId, hit]),
+          );
           for (const citation of answered.citations ?? []) {
-            const hit = (answered.hits ?? []).find(
-              (h: Record<string, unknown>) => h.hitId === citation,
-            );
+            const hit = hits.get(citation);
             if (!hit) {
               citations.push({
                 hit_id: citation,
+                ref: null,
+                revision_id: null,
+                ref_status: "missing_evidence",
                 path: null,
                 path_status: "unavailable",
                 lookup_error: { code: "MISSING_EVIDENCE" },
@@ -1796,8 +2193,14 @@ export function commands(root: Command, register: Register) {
               continue;
             }
             try {
-              const object = await file(ctx, "id:" + hit.fileId);
+              let lookup = files.get(hit.fileId);
+              if (!lookup) {
+                lookup = file(ctx, "id:" + hit.fileId);
+                files.set(hit.fileId, lookup);
+              }
+              const object = await lookup;
               citations.push({
+                ...evidenceReference(binding, hit, object.format),
                 file_id: object.id,
                 path: object.path,
                 location: hit.location,
@@ -1805,6 +2208,7 @@ export function commands(root: Command, register: Register) {
               });
             } catch (error) {
               citations.push({
+                ...evidenceReference(binding, hit),
                 file_id: hit.fileId,
                 path: null,
                 path_status: "unavailable",
@@ -1846,6 +2250,7 @@ export function commands(root: Command, register: Register) {
             objects.set(hit.fileId, object);
           }
           items.push({
+            ...evidenceReference(binding, hit, object.format),
             file_id: object.id,
             path: object.path,
             score: hit.ranking?.score,

@@ -52,6 +52,39 @@ export async function listFiles(credential: string, spaceId: string) {
 
 `call` 根据方法名推断参数和返回类型。封装自己的函数时，可用 `Method`、`Params<M>` 和 `Result<M>` 约束方法和数据，也可通过 `DeckbaseApi` 查阅完整契约。时间字段按 JSON 返回字符串。
 
+## 工作区引用
+
+使用 `@deckflow/sdk/reference` 在调用方已确认的工作区中解析链接。实例地址应包含 API 路径前缀。校验选区时，传入服务端返回的对应版本的实际格式。
+
+```ts
+import { formatReference, parseReference, validateReference } from "@deckflow/sdk/reference";
+
+const binding = { instance: "https://api.example.com/api", spaceId: "ws_123" };
+const ref = parseReference("deckflow://ws_123/doc_456/rev_7/slide/18#table=2&cell=B3", binding);
+validateReference(ref, "pptx");
+console.log(formatReference(ref));
+```
+
+格式化生成的链接都含实例地址。输入链接省略 `?instance=` 时，解析器使用调用方传入的实例地址。两种形式都要求空间 ID 一致。以上函数在本地运行，访问权限、版本是否可用和选区是否越界仍需服务端确认。
+
+任意文件均可引用，包括 ZIP 和无扩展名文件。支持定位的格式最多允许一层子资源，例如 `/sheet/Revenue#cell=B3:C4`。页、行、表格和图表编号从 1 开始。空间和目录使用 `parseContainerReference`、`formatContainerReference` 处理 `/@root` 和 `/@folder/f123`，只有 `/@root` 代表整个空间。
+
+SDK 通过 `@deckflow/sdk/reference.schema.json` 和 `@deckflow/sdk/reference.examples.json` 导出 [v1 结构定义](https://github.com/deckflow/deckflow/blob/main/packages/sdk/reference.schema.json)和[正反例](https://github.com/deckflow/deckflow/blob/main/packages/sdk/reference.examples.json)。各命令的支持范围见 [CLI 引用指南](https://github.com/deckflow/deckflow/blob/main/docs/references.md)。
+
+## 读取已有解析结果
+
+使用获准命中对应的文件和版本。服务每次续页都会重新检查权限。
+
+```ts
+const page = await client.call('revision.parsed', {
+  spaceId: 'ws_123', fileId: 'doc_456', revisionId: 'rev_7',
+  representation: 'body', page: 18,
+});
+console.log(page.status, page.source, page.coverage, page.missing);
+```
+
+设 `dryRun: true` 仅返回覆盖信息，不传正文。用 `representation: 'outline'` 读取已有标题。可选 `pages`、`sheet` 配合 `range`、`at` 或以秒为单位的 `start` 和 `end`。`limit` 取 1 至 100，按 `items` 分页。将 `nextCursor` 作为相同选区的 `cursor` 并核对 `snapshot`。空白和缺失通过不同状态表示。读取不会触发新处理。
+
 ## 请求与错误处理
 
 - `createClient` 的第三个参数可传入兼容 `fetch` 的函数，默认使用全局 `fetch`。

@@ -17,8 +17,8 @@ Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to sel
 | cp                  | Files and recursive directories; existing destinations cannot be overwritten                                     |
 | mv                  | Rename in place or move with the same name; simultaneous move and rename is unsupported                          |
 | trash               | TARGET [--recursive] / ls / restore id:ID / delete id:ID --yes / empty --yes                                     |
-| cat                 | Existing UTF-8 original content only; no automatic extraction or AI interpretation                               |
-| open                | Print the current document URL without launching a browser                                                       |
+| cat                 | Read original UTF-8 text or saved document text, worksheets, OCR, transcripts and outlines by revision           |
+| open                | Print the document URL with an optional revision and page, without launching a browser                          |
 | view                | Existing selected-revision previews; artifact retrieval descriptors; --url prints only the viewer link           |
 | find                | Metadata name glob, type and creation date filters                                                               |
 | grep / seek / ask   | RE2 content matching, semantic retrieval and grounded answers                                                    |
@@ -46,7 +46,7 @@ deckflow app convert /Reports/report.docx --to pdf --output /Reports/export.pdf 
 
 Listings default to 50 entries; `--limit` accepts 1–100. Continue with `--cursor`. Cursors are bound to scope and filters. Offset adaptation does not provide snapshot consistency; large directory traversals read all accessible metadata.
 
-Plain and JSON `ls` entries retain only id, name, kind, path and available format and updatedAt fields. Recursive output uses the same fields. Use `info` for full metadata; object output (including `mkdir`, `mv`, `find` and directory copy previews) does not expose the internal `version` token. `rowVersion` is retained in full metadata for backend concurrency control.
+`ls` entries include `id`, `name`, `kind`, `path`, `ref` and available `format` and `updatedAt` fields. Recursive output uses the same fields. Use `info` for full metadata. Object output (including `mkdir`, `mv`, `find` and directory copy previews) omits the internal `version` token. Full metadata retains `rowVersion` for backend concurrency control.
 
 `--if-version` accepts an object version token; stale revisions are not silently refreshed. `--dry-run` submits no jobs or resource writes. Permanent deletion and restoration require `--yes` or interactive confirmation. `--timeout` is positive integer seconds, default 30. `--wait-timeout` accepts a duration such as 10m, default 10m.
 
@@ -56,7 +56,7 @@ API key compatibility for `ws members` and `ws usage/quota/balance` depends on t
 
 ## Historical revisions
 
-`get`, `cat` and `view` accept `--revision <id>` with either an absolute remote path or `id:<id>`. Omitting it reads the current revision.
+`get`, `cat`, `view`, `info` and `open` accept `--revision <id>` with an absolute remote path, `id:<id>` or a [document reference](references.en.md). The current revision applies when both the reference and the flags omit the revision. Quote the entire `ref` from the search result to reuse the matched revision. Downloads require a whole file.
 
 ```sh
 deckflow version ls /report.pdf --json
@@ -198,15 +198,40 @@ Move-to-trash uses dedicated `POST /spaces/:spaceId/trash`. Unsupported or unkno
 
 ## Reading and saving existing content
 
-`open FILE` prints a document URL. JSON includes the observed revision, but the link follows the current document. The viewer does not support pinned revisions or in-document locations. Such requests fail explicitly. The legacy `view FILE --url` still works.
+`open FILE` with a plain path or ID prints a link that follows the current document. A `ref`, `--revision` or `--page` pins the link to a revision. Single-page links use source page numbers and require a signed-in user with access. Deploy a compatible Viewer before delivering these links, as older versions may ignore the page. `view FILE --url` only supports the current document via plain path or ID.
 
-`cat` reads original UTF-8 text. Pass multiple files to concatenate them in order. A failed input leaves the other text intact and exits 10. Use `--line N` or `--lines N-M` for one file (one-based, inclusive). Use `-n`, `-b`, `-s`, `-E`, `-T` or `-A` for line numbers, nonblank numbering, blank suppression and visible whitespace. Text and Markdown preserve the source. `--format json --json` parses JSON into data.content. Use `--limit 1..100 --json` and `--cursor` to page by line. Preflight checks the representation without fetching the body. There is no implicit Parse or conversion.
+### Read content at a specific revision
+
+`cat` writes only content to stdout. Multiple inputs retain their order and duplicates with no added headings or separators. Failed inputs go to stderr. The remaining content is preserved and the command exits 10. Multiple inputs accept text or markdown only, without explicit revisions, selections, outlines or pagination.
+
+| Target | Options and limits |
+| --- | --- |
+| Original UTF-8 | `--source` requires an authorized text original. `--line N` and `--lines N-M` are one-based and inclusive. The CLI verifies the complete text before slicing. BOM, CRLF and the original final newline behavior are preserved. |
+| JSON nodes | `--path '$.items[0].name'` accepts the root, named keys and zero-based array indexes. Only stored keys are accessible. Expressions are never evaluated. |
+| PDF, PPTX, Keynote and DOCX | Use `--page N` or `--pages N-M` for one-based original pages, inclusive, up to 10,000 pages per range. Documents without page mapping support full text only. `--outline` reads existing bookmarks or heading levels without generating an outline. |
+| Tables | Select a worksheet with `--sheet 'Sales Q1' --range B3:D4` or use a full reference ending in `/slide/18#table=2&cell=B3:C4`. A chart reference such as `#chart=1` reads stored labels only. |
+| Images and media | Read available, authorized OCR or transcript data. Automatic transcription currently covers video. Audio requires an existing transcript. Use `--at 12.5` or `--start 10 --end 15` for sentences overlapping a point or interval. Times are seconds with up to three decimal places, inclusive start and exclusive end. |
+| ZIP and artboards | `cat` cannot read archive members or artboards. Use `ls` to inspect ZIP entries. |
+
+`-n`, `-b`, `-s`, `-E`, `-T` and `-A` adjust numbering and whitespace after selection and concatenation. `-b` overrides `-n`. `--format markdown` preserves body text and renders outline levels as headings. `--format csv` requires a single table or range and quotes commas, quotes and line breaks. `--format json` keeps structured records or parses JSON source. `--json` controls the envelope separately.
+
+Single-file JSON includes `file_id`, `revision_id`, `source`, `locator`, `content`, `status`, `coverage`, `missing`, `snapshot` and `next_cursor`. By default the CLI follows all pages. For explicit pagination, pass one file with `--json` and `--limit 1` through `--limit 100`. Resume with `--cursor TOKEN` and the same identity, instance, revision, selection and format. Access is checked on every request. Items can be source lines, pages, paragraphs, headings, rows or sentences. Coverage includes total, returned and offset. Inspect `locations` for each item or use `--format json` to keep each location with its text.
+
+`empty` means a valid empty result. `partial` means incomplete coverage. Check `missing` even on the last page. Unreadable selections, pending, failed or unsupported parses, expired revisions and access errors exit nonzero. `--dry-run` returns no body. For original text it checks access and representation metadata only. Bytes, line counts and JSON paths are checked at read time. Complex documents require the `revision.parsed` endpoint. No original download, page images or vectors are required. Reading never schedules recognition, rendering, indexing or paid processing.
+
+XLSX cells are saved and counted toward storage on new uploads and revisions. Older revisions without saved cells report `worksheet_not_saved`. Only cached formula results are read. Extraction limits are 64 sheets, 50,000 cells, 4 MiB per XML part, 12 MiB total XML and 8 MiB of output. Invalid or oversized workbooks record an extraction failure. Select a smaller range if expansion exceeds 50,000 rows or one million cells.
 
 `view` saves existing WebP previews up to 1280 px on the long side. Use a .webp file with --page and a directory for batches. Each batch saves only the returned pages, named page-0001.webp and so on. Existing files are never replaced. Check missing, coverage and next_cursor for gaps and continuation.
 
 ```sh
 deckflow open id:FILE_ID
+deckflow open 'deckflow://ws_123/doc_456/rev_7/slide/18' --json
 deckflow cat /notes.txt --lines 2-5 -n
+deckflow cat id:FILE_ID --revision R1 --page 18 --json
+deckflow cat 'deckflow://ws_123/doc_456/rev_7/slide/18' --dry-run --json
+deckflow cat /slides.pptx --outline --format markdown
+deckflow cat /sales.xlsx --sheet 'Sales Q1' --range B3:D4 --format csv
+deckflow cat /interview.mp4 --start 12 --end 20 --format json --json
 deckflow view /slides.pptx --revision R1 --page 2 --output ./p2.webp
 deckflow view /slides.pptx --pages 1-3 --output ./pages/ --json
 ```

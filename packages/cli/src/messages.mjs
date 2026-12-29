@@ -1,4 +1,31 @@
 export default {
+  "按原页码读取，页码从 1 开始": "Read by original page number, starting at 1",
+  "页区间，包含两端": "Inclusive page range",
+  "读取原文行号，从 1 开始": "Read an original text line, starting at 1",
+  "原文行区间，包含两端": "Inclusive original text line range",
+  指定工作表名称: "Select a worksheet by name",
+  "选择工作表中的 A1 区域": "Select an A1 range on the worksheet",
+  读取覆盖该秒数的已有转写: "Read saved speech at this point in seconds",
+  "转写起点秒数，包含起点": "Transcript start in seconds, inclusive",
+  "转写终点秒数，不含终点": "Transcript end in seconds, exclusive",
+  "选择 JSON 节点，例如 $.items[0]": "Select a JSON node such as $.items[0]",
+  "每次返回 1 至 100 项，需配合 --json":
+    "Return 1 to 100 items per request with --json",
+  "仅访问已有内容，不会创建转换或识别任务。":
+    "Reads existing content without starting conversions or recognition jobs.",
+  "可复用 JSON 结果中的 deckflow:// 引用。引用仍需当前实例和工作区的访问权限。":
+    "Reuse deckflow:// references from JSON results. Access to the current instance and workspace is still required.",
+  无法确认预览的原始页码:
+    "The source page of the preview could not be verified",
+  行号超出范围: "Line number out of range",
+  "引用无效、不受支持或不属于当前实例和工作区":
+    "The reference is invalid, unsupported or outside this instance or workspace",
+  此命令的文档版本或选区引用:
+    "Document revision or selection references for this command",
+  显式参数与引用中的版本或选区冲突:
+    "Explicit options conflict with the referenced revision or selection",
+  局部引用不能用于整件读取: "Reading a whole document from a partial reference",
+  该命令不支持引用中的选区: "The referenced selection for this command",
   请查询空间删除进度: "Check workspace deletion status",
   空间删除被阻止: "Workspace deletion is blocked",
   获取文档查看器链接: "Get the document viewer URL",
@@ -348,7 +375,21 @@ export default {
   "区域 ID": "Region ID",
   列出文件与目录: "List files and directories",
   读取对象信息: "Read object information",
-  "读取已有 UTF-8 文本": "Read existing UTF-8 text",
+  "读取原文、已有解析正文或大纲":
+    "Read original text, an existing parse or an outline",
+  "输出格式为 text、markdown、json 或单表 csv":
+    "Output text, markdown, json or single-table csv",
+  只读已有大纲和标题位置: "Read an existing outline and heading locations",
+  仅读取获准的文本源码: "Read only authorized original text",
+  所选位置或输出格式不适用: "The selection or output format does not apply",
+  "JSON 路径不存在或内容无效": "JSON path not found or invalid content",
+  该版本没有已保存的解析结果: "No saved parse for this revision",
+  "解析仍在进行，请稍后再读取": "Parsing is in progress. Read again later.",
+  该版本解析失败或结果损坏: "The parse failed or is corrupt for this revision",
+  该格式不支持所选表示:
+    "This format does not support the requested representation",
+  该版本没有可用的选区或大纲:
+    "The selection or outline is unavailable for this revision",
   创建目录: "Create directory",
   下载原始字节: "Download original bytes",
   上传原始字节: "Upload original bytes",
