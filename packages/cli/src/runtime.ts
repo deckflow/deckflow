@@ -1573,7 +1573,13 @@ export function commands(root: Command, register: Register) {
     t("邀请成员"),
     async (ctx, [email], o) =>
       ctx.opts.dryRun
-        ? { dry_run: true, email }
+        ? {
+            dry_run: true,
+            operation: "ws invite",
+            spaceId: await ctx.space(),
+            email,
+            role: o.role,
+          }
         : (await ctx.client())("space.addInvite", {
             spaceId: await ctx.space(),
             email,
@@ -1590,7 +1596,16 @@ export function commands(root: Command, register: Register) {
         if (userId.includes("@")) throw unsupported(t("按邮箱解析成员"));
         const api = await ctx.client(),
           spaceId = await ctx.space();
-        if (ctx.opts.dryRun) return { dry_run: true, userId };
+        if (ctx.opts.dryRun)
+          return action === "role"
+            ? {
+                dry_run: true,
+                operation: "ws role",
+                spaceId,
+                userId,
+                role: o.set,
+              }
+            : { dry_run: true, userId };
         return action === "remove"
           ? api("spaceUser.remove", { spaceId, userId })
           : api("spaceUser.changeRole", {

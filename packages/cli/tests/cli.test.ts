@@ -4697,3 +4697,25 @@ it("issue 157 scopes workspace pages to API and credential", async () => {
   ])
     expect(result(await cli(more, env), 2).code).toBe("INVALID_ARGUMENT");
 });
+
+it("issue 158 previews the workspace, member and requested role without writes", async () => {
+  for (const role of ["manager", "teammate"]) {
+    for (const [action, member, flag] of [
+      ["invite", "test@example.invalid", "--role"],
+      ["role", "u1", "--set"],
+    ]) {
+      const args = ["ws", action, member, flag, role, "--dry-run", "--json"];
+      expect(result(await cli(args))).toMatchObject({
+        dry_run: true,
+        operation: "ws " + action,
+        spaceId: "ws",
+        role,
+        ...(action === "invite" ? { email: member } : { userId: member }),
+      });
+      expect(result(await cli(args, { DECKFLOW_WORKSPACE: "" }), 2).code).toBe(
+        "WORKSPACE_REQUIRED",
+      );
+    }
+  }
+  expect(requests).toHaveLength(0);
+});
