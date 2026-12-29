@@ -1,0 +1,38 @@
+# 离线能力与命令契约
+
+[English](manifest.en.md) · [工作区归档](archive.md) · [问答](ask.md)
+
+```sh
+deckflow capabilities --json
+deckflow capabilities app --json
+deckflow schema --json
+deckflow schema find --json
+deckflow schema app create --json
+deckflow schema page.item.add --json
+```
+
+两条命令都从当前安装包的命令树生成结果。无需登录、联网或选择工作区，也不会初始化身份、提交任务或扣费。推荐脚本始终传 `--json`。成功时从 `data` 读取下列字段。切换 `--lang en` 和 `--lang zh` 不改变机器字段。每次请求的 `meta.request_id` 会变化。
+
+| 字段             | 含义                                                           |
+| ---------------- | -------------------------------------------------------------- |
+| `schema_version` | 当前契约为 1，独立于安装包版本 `cli_version`                   |
+| `commands`       | 命令与分组列表。选择叶命令时只有一项，选择分组时还包括全部后代 |
+| `commands[].id`  | 点分命令名。查询时 `app.create` 与 `app create` 等价           |
+| `global_options` | 全局选项。命令自己的选项在 `commands[].options`                |
+| `envelopes`      | `schema` 给出的成功与错误 JSON 外层结构                        |
+
+## 能力
+
+先看 `kind`。分组需要继续选择子命令。叶命令的 `implemented` 表明该版本客户端是否实现了处理逻辑。比如 `pptx.info` 尚未实现，`pptx.capabilities` 能报告这一状态。工作区解包使用 `app create extract`，旧的 `app.extract` 是未实现的占位命令。已移除的命令不在清单中，按未知 ID 查询会得到 `INVALID_ARGUMENT`。
+
+`availability` 和 `authorization` 分别表示服务可用性与当前授权。离线无法确认时为 `unknown`，本地功能或占位项为 `not_applicable`。`permissions`、`input_formats` 和 `output_formats` 列出运行条件及主要数据类型。`may_charge` 为 true 时应先核对费用类别 `charge_types`，null 表示未判定，不能视为免费。实际格式、访问权限与价格需要结合指定资源和服务端预检确认。应用自有参数请继续查看 `app capabilities <app-id>`，部分应用需要访问服务。
+
+## 参数与结果
+
+`schema` 用 `arguments` 顺序描述位置参数。`options[].name` 包含前导连字符。`required` 表示必须提供，`value_required` 表示传入该选项时必须附值。检查 `type`、`enum`、`default`、`minimum`、`maximum`、`conflicts`、`repeatable` 以及 `supported`。例如 `find --limit` 是 1–100 的整数，默认为 50。`share --off` 不能同时传 `--ttl`，可以通过名称限定撤销范围。
+
+`rules` 补充条件约束。使用位置参数名或选项全名匹配显式输入。`if_any`、`if_equal` 和 `if_in` 指定触发条件，`unless` 和 `unless_in` 指定例外。`require`、`require_any`、`forbid`、`together`、`exactly_one` 分别要求全部、至少一项、禁止、成组、恰好一项。默认值只在显式参数冲突检查后应用。
+
+`result` 描述成功时的 `data`，`error` 描述失败时的 `error`。结构允许附加字段，空结构 `{}` 表示对该服务结果尚未施加字段约束。预检与正式执行的结果可以不同。命令树以外的动态业务校验仍由具体处理器和服务完成。
+
+`channels` 区分成功与失败输出。JSON 成功写 stdout，JSON 失败通常也写 stdout，`share` 失败写 stderr。纯文本错误写 stderr。脚本应检查退出状态、`ok` 及 `error.code`、`error.details`、`error.retryable`，避免解析本地化提示。

@@ -114,3 +114,7 @@ Set `dryRun: true` to receive coverage without text. Use `representation: 'outli
 ## Feedback
 
 Use [GitHub Issues](https://github.com/deckflow/deckflow/issues) to report bugs or request features. For bugs, include the SDK version, runtime environment, a minimal reproduction, and the expected and actual results. Remove tokens, API keys, signed URLs, and private file contents before posting.
+
+## Direct members and discovery
+
+The CLI uses `ls` to enumerate an object’s direct members. Inspect `file.capabilities` for declared subsets, use `file.discover` for filtered resources, `revision.members` for saved document structure, and `fileLink.list` with `direction=sources` for visible references. Keep pagination bound to the original account, parent, revision and conditions.

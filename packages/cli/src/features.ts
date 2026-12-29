@@ -1,3 +1,4 @@
+import { workspaceApp, workspaceOptions } from "./archive.js";
 import { t } from "./i18n.mjs";
 import { documentFile, shareCommand, shareDocument } from "./sharing.js";
 import { Command } from "commander";
@@ -37,11 +38,14 @@ export function featureCommands(root: Command, register: Register) {
         options.push("idempotencyKey");
       if (action === "capabilities") command.option("--input-format <format>");
       if (action === "list") options.push("cursor");
+      if (action === "create") workspaceOptions(command);
       if (action === "create")
         command.addHelpText(
           "after",
           [
             "",
+            '  deckflow app create extract --source-ref "$ZIP_REF" --dry-run',
+            '  deckflow app create compress --source-ref "$PDF_REF" --target-size 10MB --dry-run',
             "  deckflow app create merge-docs cover.pdf report.pdf --dry-run",
             "  deckflow app create html-to-office slides.zip --dry-run",
             "  deckflow app create render-web https://example.org --dry-run",
@@ -186,7 +190,9 @@ export function featureCommands(root: Command, register: Register) {
     );
   const actions = {
     "capabilities [app-id]": t("查看应用能力"),
-    "create <app-id> <file-or-url...>": t("用本地文件或网页地址创建任务"),
+    "create <app-id> [file-or-url...]": t(
+      "用工作区引用、本地文件或网页地址创建任务",
+    ),
     "batch <app-id>": t("从 JSON 批量提交应用任务"),
     "list <app-id>": t("列出应用任务"),
     "get <app-id> <job-id>": t("查看应用任务"),
@@ -225,6 +231,22 @@ export function featureCommands(root: Command, register: Register) {
           availability: "unknown",
           next_cursor: null,
         };
+      if (toolId === "extract" || toolId === "compress")
+        return workspaceApp(ctx, action, toolId, targets, options);
+      if (
+        action === "create" &&
+        (!targets.length ||
+          [
+            "sourceRef",
+            "destination",
+            "targetSize",
+            "quality",
+            "name",
+            "wait",
+            "plan",
+          ].some((k) => options[k] !== undefined))
+      )
+        throw usage("app create <app-id> <file-or-url...>");
       if (options.inputFormat)
         throw usage("app capabilities --input-format <format>");
       if (action === "create" || action === "batch")

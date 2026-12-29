@@ -1,0 +1,9 @@
+{
+  "requests": 5,
+  "image_requests": 1,
+  "image_bytes": 64,
+  "output_bytes": 64,
+  "width": 32,
+  "height": 18,
+  "sha256": "f0bc2f22c5f7d41ed7a0fe19b5f8f31d3c5ede0b480b176fdb4e54203369e364"
+}

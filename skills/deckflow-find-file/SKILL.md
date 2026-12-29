@@ -18,4 +18,6 @@ deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --lim
 5. Check the exit status and `ok`. Follow the returned cursor with `--cursor` if needed. If several files match, show just the names and locations needed to disambiguate them. Never choose by list order. If none match, check the pattern and scope.
 6. Verify a selected ID using `deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json info "id:$FILE_ID"`. Set `FILE_ID` to the returned identifier. Report the confirmed file ID, location and any revision supplied. Stop before any separate share, write or paid operation.
 
+For an exact phrase, use `deckflow grep PHRASE SCOPE --literal --json`. For ranked evidence use `deckflow search QUERY SCOPE --json`. Choose `--mode semantic` for conceptual similarity or `--mode hybrid` to combine signals. Check coverage and preserve `ref` when passing a hit to the reader.
+
 If access fails, report the error code and request the missing workspace access. Retry only a transient read failure. Never print a credential, signed link or full private listing.

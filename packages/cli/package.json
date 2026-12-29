@@ -2,7 +2,7 @@
   "name": "deckflow",
   "version": "0.5.2",
   "type": "module",
-  "description": "Manage DeckBase files from the command line. Search workspace content, share files, run processing jobs and track revisions.",
+  "description": "Manage deckflow files from the command line. Search workspace content, share files, run processing jobs and track revisions.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -42,13 +42,16 @@
   },
   "devDependencies": {
     "@deckflow/sdk": "workspace:*",
+    "@jsquash/webp": "1.5.0",
     "@types/node": "22",
     "@types/proper-lockfile": "4.1.4",
     "commander": "13.1.0",
     "esbuild": "latest",
+    "fflate": "0.8.4",
     "open": "10.2.0",
     "prettier": "latest",
     "proper-lockfile": "4.1.2",
+    "re2js": "^2.13.1",
     "typescript": "7.0.2",
     "vitest": "latest"
   },

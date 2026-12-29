@@ -1,11 +1,13 @@
 import "./contracts.mjs";
 import { build } from "esbuild";
-import { chmod, mkdtemp, rm } from "node:fs/promises";
+import { chmod, copyFile, mkdtemp, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 const options = {
   bundle: true,
+  loader: { ".wasm": "binary" },
   platform: "node",
   format: "esm",
   target: "node18",
@@ -28,6 +30,12 @@ await build({
   outfile: "dist/cli.js",
 });
 await chmod("dist/cli.js", 0o755);
+const resolve = createRequire(import.meta.url).resolve;
+await copyFile(resolve("@jsquash/webp/LICENSE"), "dist/LICENSE.jsquash-webp");
+await copyFile(
+  join(dirname(resolve("fflate/package.json")), "LICENSE"),
+  "dist/LICENSE.fflate",
+);
 
 const scratch = await mkdtemp(join(tmpdir(), "deckflow-build-"));
 try {

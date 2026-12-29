@@ -90,7 +90,13 @@ it.each(["two", "First"])(
     const preview = run(selector);
     expect(preview.status).toBe(0);
     const id = selector === "First" ? "one" : "two";
-    expect(preview.output.data).toEqual({ dryRun: true, account_id: id });
+    expect(preview.output.data).toMatchObject({
+      dryRun: true,
+      dry_run: true,
+      account_id: id,
+      submitted: false,
+      target: { account_id: id },
+    });
     expect(readFileSync(path, "utf8")).toBe(before);
     expect(existsSync(join(home, ".deckflow", "auth-uuid"))).toBe(false);
     const actual = run(selector, false);

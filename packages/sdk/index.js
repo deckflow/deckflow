@@ -27,18 +27,12 @@ module.exports = __toCommonJS(sdk_exports);
 // src/service/routes-map.ts
 var routesMap = {
   "billing.admin": ["/admin/billing", "post"],
-  "billing.checkout": ["/spaces/:spaceId/billing/checkout", "post"],
-  "billing.detail": ["/spaces/:spaceId/billing", "get"],
   "billing.records": ["/spaces/:spaceId/billing/records", "get"],
   "billing.change": ["/spaces/:spaceId/billing/change", "post"],
-  "home.index": ["/", "get"],
   "slave.list": ["/slaves", "get"],
-  "slave.add": ["/slaves", "post"],
-  "slave.report": ["/slaves/info", "put"],
   "slave.detail": ["/slaves/:id", "get"],
   "slave.changeStatus": ["/slaves/:id/status", "put"],
   "slave.remove": ["/slaves/:id", "delete"],
-  "slave.modify": ["/slaves/:id", "put"],
   "slave.resetSecret": ["/slaves/:id/secret", "put"],
   "slave.changeScopes": ["/slaves/:id/scopes", "put"],
   "slave.deploy": ["/deploys", "post"],
@@ -47,26 +41,18 @@ var routesMap = {
   "wechat.jsapiSignature": ["/wechat/OfficialAccount/signature", "post"],
   "wechat.callback": ["/wechat/callback", "post"],
   "auth.addByClerk": ["/clerk/session", "post"],
-  "auth.addByVerifyCode": ["/session", "post"],
   "auth.remove": ["/session", "delete"],
   "user.list": ["/users", "get"],
   "user.detail": ["/users/:id", "get"],
   "user.changeStatus": ["/users/:id/status/:value", "put"],
   "user.changeRole": ["/users/:id/role/:value", "put"],
   "user.setLang": ["/users/:id/lang/:lang", "put"],
-  "user.changeMobile": ["/users/:id/mobile/:mobile", "put"],
   "demand.user": ["/demands/sessions", "post"],
   "demand.destroy": ["/demands/users/:userId/destroys", "post"],
   "demand.oldMobile": ["/demands/users/:userId/mobile/old", "post"],
-  "demand.newMobile": ["/demands/users/:userId/mobile/new", "post"],
   "demand.oldEmail": ["/demands/users/:userId/email/old", "post"],
-  "demand.newEmail": ["/demands/users/:userId/email/new", "post"],
   "demand.verify": ["/demands/verify", "put"],
-  "my.spaceInvites": ["/my/space-invites", "get"],
-  "my.respondSpaceInvite": ["/my/space-invites/:id/respond", "post"],
-  "my.spaces": ["/my/spaces", "get"],
   "my.addSpace": ["/my/spaces", "post"],
-  "space.detail": ["/spaces/:id", "get"],
   "space.setAvatar": ["/spaces/:id/avatar", "put"],
   "space.rename": ["/spaces/:id/name", "put"],
   "space.packages": ["/spaces/:spaceId/packages", "get"],
@@ -74,13 +60,9 @@ var routesMap = {
   "space.list": ["/spaces", "get"],
   "space.users": ["/spaces/:spaceId/users", "get"],
   "space.invites": ["/spaces/:spaceId/invites", "get"],
-  "spaceUser.remove": ["/spaces/:spaceId/users/:userId", "delete"],
-  "spaceUser.changeRole": ["/spaces/:spaceId/users/:userId/role", "put"],
   "spaceUser.setAvatar": ["/spaces/:spaceId/users/:userId/avatar", "put"],
   "spaceUser.rename": ["/spaces/:spaceId/users/:userId/name", "put"],
-  "spaceUser.changeStatus": ["/spaces/:spaceId/users/:userId/status", "put"],
   "spaceUser.detail": ["/spaces/:spaceId/users/:userId", "get"],
-  "space.joinByInviteCode": ["/spaces/invites/:code/users", "post"],
   "invite.resendInfo": ["/spaces/invites/:code/send/info", "post"],
   "invite.remove": ["/spaces/invites/:code", "delete"],
   "admin.delCache": ["/admin/models/:model/cache/:pk", "delete"],
@@ -101,6 +83,48 @@ var routesMap = {
   "admin.users": ["/admin/users", "get"],
   "admin.spaces": ["/admin/spaces", "get"],
   "admin.space": ["/admin/spaces/:id", "get"],
+  "slave.add": ["/slaves", "post"],
+  "slave.envDetail": ["/slaves/env/detail", "get"],
+  "slave.envBatch": ["/slaves/env/batch", "get"],
+  "slave.envControl": ["/slaves/env/control", "post"],
+  "slave.envPublish": ["/slaves/env/publish", "post"],
+  "slave.envReveal": ["/slaves/env/reveal", "post"],
+  "slave.envSync": ["/slaves/env/sync", "post"],
+  "slave.modify": ["/slaves/:id", "put"],
+  "slave.report": ["/slaves/info", "put"],
+  "shareTransfer.confirm": ["/share-transfers/:id/confirm", "post"],
+  "shareTransfer.claim": ["/share-transfers/claim", "post"],
+  "sharePublic.createTransferTicket": [
+    "/public/share-pages/:slug/transfer-tickets",
+    "post"
+  ],
+  "sharePublic.report": ["/public/share-pages/:slug/reports", "post"],
+  "admin.shareReports": ["/admin/share-reports", "get"],
+  "shareDomain.detail": ["/spaces/:spaceId/share-domains", "get"],
+  "shareDomain.subdomain": ["/spaces/:spaceId/share-domains/subdomain", "put"],
+  "shareDomain.custom": ["/spaces/:spaceId/share-domains/custom", "post"],
+  "shareDomain.verify": [
+    "/spaces/:spaceId/share-domains/custom/:id/verify",
+    "post"
+  ],
+  "shareDomain.remove": ["/spaces/:spaceId/share-domains/:id", "delete"],
+  "shareDomain.resolve": ["/internal/share-domains/resolve", "post"],
+  "billing.checkout": ["/spaces/:spaceId/billing/checkout", "post"],
+  "billing.detail": ["/spaces/:spaceId/billing", "get"],
+  "home.index": ["/", "get"],
+  "space.detail": ["/spaces/:id", "get"],
+  "my.spaces": ["/my/spaces", "get"],
+  "authoring.add": ["/spaces/:spaceId/authoring", "post"],
+  "authoring.list": ["/spaces/:spaceId/authoring", "get"],
+  "authoring.detail": ["/spaces/:spaceId/authoring/:id", "get"],
+  "authoring.update": ["/spaces/:spaceId/authoring/:id", "put"],
+  "authoring.outlineStart": ["/spaces/:spaceId/authoring/:id/outline", "post"],
+  "authoring.outlineDetail": ["/spaces/:spaceId/authoring/:id/outline", "get"],
+  "authoring.outlineUpdate": ["/spaces/:spaceId/authoring/:id/outline", "put"],
+  "authoring.outlineCancel": [
+    "/spaces/:spaceId/authoring/:id/outline/runs/:runId/cancel",
+    "post"
+  ],
   "glossary.removeByTargetLang": [
     "/spaces/:spaceId/glossaries/target/:targetLang",
     "delete"
@@ -110,6 +134,21 @@ var routesMap = {
   "glossary.add": ["/spaces/:spaceId/glossaries", "post"],
   "glossary.detail": ["/spaces/:spaceId/glossaries/:id", "get"],
   "glossary.list": ["/spaces/:spaceId/glossaries", "get"],
+  "tag.list": ["/spaces/:spaceId/tags", "get"],
+  "tag.add": ["/spaces/:spaceId/tags", "post"],
+  "tag.modify": ["/spaces/:spaceId/tags/:tagId", "put"],
+  "tag.remove": ["/spaces/:spaceId/tags/:tagId", "delete"],
+  "tag.getFavorites": ["/spaces/:spaceId/tag-favorites", "get"],
+  "tag.setFavorites": ["/spaces/:spaceId/tag-favorites", "put"],
+  "library.setStar": [
+    "/spaces/:spaceId/library/:targetType/:targetId/star",
+    "put"
+  ],
+  "library.updateTags": [
+    "/spaces/:spaceId/library/:targetType/:targetId/tags",
+    "put"
+  ],
+  "library.listMarked": ["/spaces/:spaceId/library/marked", "get"],
   "translation.submitFeedback": [
     "/spaces/:spaceId/translations/:id/feedbacks",
     "post"
@@ -143,6 +182,12 @@ var routesMap = {
   "space.deletionStatus": ["/spaces/:spaceId/deletion", "get"],
   "space.requestDeletion": ["/spaces/:spaceId/deletion", "post"],
   "space.deletionPreflight": ["/spaces/:spaceId/deletion/preflight", "get"],
+  "spaceUser.changeRole": ["/spaces/:spaceId/users/:userId/role", "put"],
+  "spaceUser.changeStatus": ["/spaces/:spaceId/users/:userId/status", "put"],
+  "spaceUser.remove": ["/spaces/:spaceId/users/:userId", "delete"],
+  "space.joinByInviteCode": ["/spaces/invites/:code/users", "post"],
+  "my.spaceInvites": ["/my/space-invites", "get"],
+  "my.respondSpaceInvite": ["/my/space-invites/:id/respond", "post"],
   "space.addInvite": ["/spaces/:spaceId/invites", "post"],
   "temporaryLink.detail": [
     "/spaces/:spaceId/files/:fileId/temporary-links/:id",
@@ -204,6 +249,7 @@ var routesMap = {
     "get"
   ],
   "folder.package": ["/spaces/:spaceId/folders/:folderId/package", "post"],
+  "library.compress": ["/spaces/:spaceId/library/compress", "post"],
   "revision.enableDeckPreview": [
     "/spaces/:spaceId/files/:fileId/revisions/:revisionId/enable-deck-preview",
     "post"
@@ -249,6 +295,8 @@ var routesMap = {
     "get"
   ],
   "albumPublic.report": ["/albums/:albumId/reports", "post"],
+  "admin.deletionReviews": ["/admin/deletion-reviews", "get"],
+  "admin.resolveDeletionReview": ["/admin/deletion-reviews/:spaceId", "post"],
   "admin.albumReports": ["/admin/album-reports", "get"],
   "admin.restoreAlbum": ["/admin/albums/:albumId/restore", "post"],
   "albumPublic.subscribe": ["/albums/:albumId/subscribe", "post"],
@@ -419,6 +467,7 @@ var routesMap = {
   "file.add": ["/spaces/:spaceId/files", "post"],
   "file.detail": ["/spaces/:spaceId/files/:fileId", "get"],
   "file.modify": ["/spaces/:spaceId/files/:fileId", "put"],
+  "file.previews": ["/spaces/:spaceId/files/:fileId/previews", "get"],
   "file.move": ["/spaces/:spaceId/files/:fileId/folder", "put"],
   "file.remove": ["/spaces/:spaceId/files/:fileId", "delete"],
   "uploadSession.add": ["/spaces/:spaceId/upload-sessions", "post"],
@@ -436,6 +485,7 @@ var routesMap = {
   ],
   "file.content": ["/spaces/:spaceId/files/:fileId/content", "get"],
   "file.download": ["/spaces/:spaceId/files/:fileId/download", "post"],
+  "file.duplicate": ["/spaces/:spaceId/files/:fileId/duplicate", "post"],
   "billing.traffic": ["/spaces/:spaceId/billing/traffic", "get"],
   "revision.parsed": [
     "/spaces/:spaceId/files/:fileId/revisions/:revisionId/parsed",
@@ -493,7 +543,34 @@ var routesMap = {
     "/spaces/:spaceId/files/:fileId/quotes/:linkId",
     "delete"
   ],
+  "accessGrant.candidates": [
+    "/spaces/:spaceId/access-grants/candidates",
+    "get"
+  ],
   "accessGrant.list": ["/spaces/:spaceId/access-grants", "get"],
+  "accessGrant.effective": ["/spaces/:spaceId/access-grants/effective", "get"],
+  "accessGrant.review": ["/spaces/:spaceId/access-grants/review", "get"],
+  "accessGrant.apply": ["/spaces/:spaceId/access-grants/apply", "post"],
+  "search.answerCoverage": ["/spaces/:spaceId/search/answer-coverage", "post"],
+  "file.discover": ["/spaces/:spaceId/discovery", "post"],
+  "revision.members": [
+    "/spaces/:spaceId/files/:fileId/revisions/:revisionId/members",
+    "post"
+  ],
+  "file.capabilities": ["/spaces/:spaceId/resource-capabilities", "get"],
+  "lifecycle.review": ["/spaces/:spaceId/lifecycle/review", "post"],
+  "lifecycle.apply": ["/spaces/:spaceId/lifecycle/apply", "post"],
+  "library.archivePreview": [
+    "/spaces/:spaceId/library/archive-preview",
+    "post"
+  ],
+  "library.archive": ["/spaces/:spaceId/library/archive", "post"],
+  "library.archiveJob": [
+    "/spaces/:spaceId/library/archive-jobs/:operationId",
+    "get"
+  ],
+  "temporaryLink.review": ["/spaces/:spaceId/temporary-links/review", "post"],
+  "temporaryLink.apply": ["/spaces/:spaceId/temporary-links/apply", "post"],
   "accessGrant.add": ["/spaces/:spaceId/access-grants", "post"],
   "accessGrant.modify": ["/spaces/:spaceId/access-grants/:id", "put"],
   "accessGrant.remove": ["/spaces/:spaceId/access-grants/:id", "delete"],
@@ -530,6 +607,10 @@ var routesMap = {
   "cliAuth.cancel": ["/cli/authorizations/cancel", "post"],
   "user.unlinkWechat": ["/users/:userId/wechat", "delete"],
   "auth.detail": ["/session", "get"],
+  "auth.addByVerifyCode": ["/session", "post"],
+  "user.changeMobile": ["/users/:id/mobile/:mobile", "put"],
+  "demand.newMobile": ["/demands/users/:userId/mobile/new", "post"],
+  "demand.newEmail": ["/demands/users/:userId/email/new", "post"],
   "auth.addByWechat": ["/wechat/:type/session", "post"],
   "wechat.loginOptions": ["/wechat/login/options", "get"],
   "wechat.websiteLogin": ["/wechat/website/login", "post"],
@@ -593,6 +674,11 @@ async function readEventFrames(reader, signal, onChunk, onFrame) {
   return false;
 }
 function createClient(baseURL, credential, request = fetch, clientUUID) {
+  function appendQuery(url, input) {
+    for (const [key, value] of Object.entries(input))
+      if (value !== void 0 && value !== null)
+        url.searchParams.set(key, String(value));
+  }
   async function send(method, params, options = {}, multipart = false, toolFiles) {
     const [pattern, verb] = routesMap[method];
     const input = { ...params };
@@ -604,11 +690,7 @@ function createClient(baseURL, credential, request = fetch, clientUUID) {
       return encodeURIComponent(value);
     });
     const url = new URL(baseURL.replace(/\/$/, "") + route);
-    if (verb === "get") {
-      for (const [key, value] of Object.entries(input))
-        if (value !== void 0 && value !== null)
-          url.searchParams.set(key, String(value));
-    }
+    if (verb === "get") appendQuery(url, input);
     const headers = new Headers(options.headers);
     if (clientUUID) headers.set("X-Auth-UUID", clientUUID);
     if (credential) headers.set("Authorization", "Bearer " + credential);

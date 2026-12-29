@@ -21,6 +21,38 @@ pnpm --dir packages/cli exec vitest run tests/financing.test.ts
 | `A/`、`B/`      | 两组相互隔离的样本。每组含初版和替换版。                   |
 | `controls/`     | 两份共用干扰文件。每组都要加入。                           |
 
+## 本地隔离联验 / Isolated local check
+
+在 macOS 上将 CLI、`deckbase`、`platform-slave` 作为同级源码目录，分别安装开发依赖。需已安装 WebUI 测试用的 Chromium。将 `CANDIDATE` 指向待测 CLI 安装包的绝对路径。以下第一段生成合成样本，在本机调用演示文稿解析器，并用 Quick Look 渲染每份文件的一张目标页。为取缩略图，脚本只调整临时副本的页序，实际上传的是原始合成文件。
+
+```sh
+CHECK="$(mktemp -d)"
+node packages/cli/tests/financing/prepare-domain.mjs "$CHECK/input"
+npm install --prefix "$CHECK" --offline --ignore-scripts --no-save --no-audit --no-fund "${CANDIDATE:?}"
+export DECKFLOW_TEST_BINARY="$CHECK/node_modules/deckflow/dist/cli.js"
+export DECKFLOW_FINANCING_FIXTURE="$CHECK/input"
+export DECKFLOW_FINANCING_BROWSER=yes
+```
+
+**下段测试会重置数据库，严禁使用已有服务或数据。** 在干净环境中启动本次专用、空白、仅回环可达的 PostgreSQL 17（含 `vector`、`pg_trgm`）和 Redis。显式设置 `DECKBASE_TEST_PG_PORT`、`DECKBASE_TEST_DB_USER`、`DECKBASE_TEST_DB_NAME`（以 `_integration` 结尾）、`DECKBASE_PG_TEST_URL`、`DECKBASE_TEST_REDIS_PORT`，以及 `REDIS_HOST=127.0.0.1`。核对端口、实例进程、数据目录和测试库名全部属于本次临时环境后，才可在同一终端运行。
+
+```sh
+(
+  : "${DECKBASE_TEST_PG_PORT:?}" "${DECKBASE_TEST_DB_USER:?}" "${DECKBASE_TEST_DB_NAME:?}"
+  : "${DECKBASE_PG_TEST_URL:?}" "${DECKBASE_TEST_REDIS_PORT:?}"
+  case "$DECKBASE_TEST_DB_NAME" in *_integration) ;; *) exit 1 ;; esac
+  export REDIS_HOST=127.0.0.1 DECKBASE_TEST_PG_HOST=127.0.0.1
+  cd ../deckbase || exit 1
+  DECKBASE_INTEGRATION=yes node node_modules/jest/bin/jest.js \
+    --selectProjects=domain --runInBand --runTestsByPath \
+    src/domain/search/spec/integration/financing-cli.domain.test.ts
+)
+```
+
+测试走真实本机 HTTP、授权、检索、文件存储和登录后 Viewer。测试夹具预先写入正文及带原页码的单张页图，未经过线上转换队列。核对 A、B 两组均实际运行，随后停止临时服务、清除本次测试目录。完整盲测与正式渲染仍按下节复测。
+
+On macOS, use sibling checkouts of the CLI, `deckbase` and `platform-slave` with development dependencies and WebUI's Chromium installed. Set `CANDIDATE` to the absolute archive path. The first block prepares six synthetic decks, parses them locally and renders one page per deck using Quick Look. Only disposable copies are reordered. **The second block resets the database.** Use fresh, disposable loopback-only PostgreSQL 17 with `vector` and `pg_trgm`, plus a dedicated Redis. Set all test variables listed above explicitly, including a database name ending in `_integration`. Confirm both processes, ports and data directories belong to the current run. Never use existing services. Check both cases actually ran. Stop and discard the temporary instances afterwards. The test exercises real local HTTP, access checks, storage and Chromium with preloaded text and page images. Production conversion and independent Agent runs require separate verification.
+
 ## 授权环境联验
 
 1. **准备工作区。** 每组使用单独的授权测试空间。按 `workspace.txt` 固定测试环境时钟和时区，记录上个自然年。将本组 `R1/` 和 `controls/` 之下的年份目录保持原样放到空间根目录。不要上传外层目录或说明文件。核对文件的年份、名称和文档内容。上传时间可能是今天，若要测试创建日期过滤，需另用受控测试数据设置服务端日期。

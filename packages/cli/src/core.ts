@@ -743,7 +743,16 @@ export function methodOf(value: string): Method {
   return value as Method;
 }
 export const isRead = (method: Method) =>
-  (["search.find", "search.query"].includes(method) ||
+  ([
+    "library.archivePreview",
+    "file.discover",
+    "revision.members",
+    "search.find",
+    "search.query",
+    "search.answerCoverage",
+    "lifecycle.review",
+    "temporaryLink.review",
+  ].includes(method) ||
     methods[method] === "get") &&
   ![
     "auth.checkSceneScan",

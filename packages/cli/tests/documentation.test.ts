@@ -1,0 +1,226 @@
+import { readFile } from "node:fs/promises";
+import { join, resolve, dirname } from "node:path";
+import { describe, it, expect, afterEach } from "vitest";
+import { objectCLI } from "./object-cli.js";
+
+type Option = {
+  name: string;
+  short?: string;
+  value_required: boolean;
+  supported: boolean;
+  enum?: string[];
+};
+type Schema = {
+  global_options: Option[];
+  commands: {
+    id: string;
+    kind: string;
+    implemented: boolean;
+    options: Option[];
+  }[];
+};
+const installed = process.env.DECKFLOW_TEST_BINARY;
+const base = installed ? resolve(dirname(installed), "..") : resolve("../..");
+const examples = (text: string) =>
+  text
+    .replace(/\\\n\s*/g, " ")
+    .split("\n")
+    .flatMap((line) => {
+      const command = line.match(
+        /^(?:\w+="\$\()?deckflow\s+(.+?)(?:\)")?$/,
+      )?.[1];
+      return command ? [command] : [];
+    });
+const apikey = "auth login --mode apikey --no-input --json";
+const mime = "new /a.txt --type text/plain --dry-run --json";
+const token = "auth login --mode token --dry-run --json";
+
+// Inspect every literal flag against the installed executable. Never execute shell text from a document.
+function validate(file: string, text: string, schema: Schema) {
+  const find = (options: Option[], flag: string) =>
+    options.find((o) => o.name === flag || o.short === flag);
+  for (const line of examples(text)) {
+    if ([apikey, mime, token].includes(line)) continue;
+    const tokens = line.match(/"[^"]*"|'[^']*'|\S+/g)!;
+    const fail = (reason: string) => {
+      throw new Error(file + " → deckflow " + line + " (" + reason + ")");
+    };
+    let name = "";
+    for (let i = 0; i < tokens.length; i++) {
+      const word = tokens[i];
+      if (word === "--help" || word === "--version") break;
+      if (word === "--" || word === "|" || word === ">") break;
+      if (word.startsWith("-") && word !== "-") {
+        const flag = word.split("=")[0];
+        const option =
+          find(schema.global_options, flag) ??
+          find(schema.commands.find((c) => c.id === name)?.options ?? [], flag);
+        if (!option || option.supported === false) fail(flag);
+        if (option?.value_required) {
+          const value = word.includes("=")
+            ? word.slice(word.indexOf("=") + 1)
+            : tokens[++i];
+          if (!value || value.startsWith("--")) fail(flag);
+          if (
+            option.enum &&
+            !value.includes("$") &&
+            !option.enum.includes(value.replace(/^['"]|['"]$/g, ""))
+          )
+            fail(flag);
+        }
+      } else if (
+        !name ||
+        schema.commands.find((c) => c.id === name)?.kind === "group"
+      ) {
+        name = name ? name + "." + word : word;
+        const cmd = schema.commands.find((c) => c.id === name);
+        if (!cmd || cmd.implemented === false) fail(name);
+      }
+    }
+  }
+}
+let client: Awaited<ReturnType<typeof objectCLI>>;
+afterEach(async () => {
+  await client?.close();
+});
+describe("issue 167 packaged documentation", () => {
+  it("checks both READMEs and references and diagnoses a broken example", async () => {
+    client = await objectCLI(() => undefined);
+    const schema = (await client.data("schema")) as Schema;
+    for (const file of [
+      "README.md",
+      installed ? "docs/README.zh-CN.md" : "README.zh-CN.md",
+      "docs/commands.md",
+      "docs/commands.en.md",
+    ]) {
+      const text = await readFile(join(base, file), "utf8");
+      expect(examples(text).length).toBeGreaterThan(10);
+      validate(file, text, schema);
+      expect(() =>
+        validate(file, text + "\ndeckflow ls / --broken-option", schema),
+      ).toThrow(file + " → deckflow ls / --broken-option");
+      expect(() =>
+        validate(file, "deckflow search query --mode broken", schema),
+      ).toThrow(file + " → deckflow search query --mode broken");
+      if (file.includes("README")) {
+        const good = "--no-input --json config get lang";
+        expect(examples(text)).toContain(good);
+        const result = await client.run(...good.split(" "));
+        expect(result.code).toBe(0);
+        expect(JSON.parse(result.stdout)).toMatchObject({
+          ok: true,
+          data: { key: "lang" },
+        });
+      } else {
+        for (const command of [
+          apikey,
+          mime,
+          "new /a.txt --dry-run --json",
+          token,
+          "ls / --ws WORKSPACE_ID --json",
+        ])
+          expect(examples(text)).toContain(command);
+      }
+    }
+    expect(client.calls).toEqual([]);
+  });
+  it.each(["zh", "en"])(
+    "keeps search, grep and ask help aligned with offline rejections in %s",
+    async (lang) => {
+      client = await objectCLI(() => undefined);
+      for (const command of [[], ["ask"]]) {
+        const help = await client.run("--lang", lang, ...command, "--help");
+        expect(help.code).toBe(0);
+        for (const text of [
+          "grep",
+          "search",
+          "ok=true",
+          "answered",
+          "no_answer",
+          "coverage.completeness=partial",
+          "--idempotency-key",
+        ])
+          expect(help.stdout).toContain(text);
+        expect(help.stdout).not.toMatch(/^\s+seek\b/m);
+      }
+      const legacy = await client.run(
+        "--lang",
+        lang,
+        "seek",
+        "foo",
+        "--ignore-case",
+        "--json",
+      );
+      expect(legacy.code).toBe(2);
+      expect(JSON.parse(legacy.stdout).error.message).toMatch(
+        /search .*--mode semantic/,
+      );
+      for (const flag of ["--session=a", "--session="]) {
+        const result = await client.run(
+          "--lang",
+          lang,
+          "ask",
+          "foo",
+          flag,
+          "--json",
+        );
+        expect(result.code).toBe(2);
+        expect(JSON.parse(result.stdout).error.code).toBe(
+          "UNSUPPORTED_OPERATION",
+        );
+      }
+      expect(
+        (await client.run("--lang", lang, "search", "--help")).stdout,
+      ).not.toContain("--ignore-case");
+      expect(
+        (await client.run("--lang", lang, "grep", "--help")).stdout,
+      ).toContain("--ignore-case");
+      expect(client.calls).toEqual([]);
+    },
+  );
+  it.each(["zh", "en"])(
+    "exercises successful, unsupported and deprecated examples in %s with isolated credentials",
+    async (lang) => {
+      client = await objectCLI(({ route, method }) => {
+        if (method !== "GET") return undefined;
+        if (route === "") return { regionId: "reg" };
+        if (route.includes("/regions"))
+          return { rows: [{ id: "reg", capabilities: {} }], count: 1 };
+        if (route.match(/^\/(folders|files)$/)) return { rows: [], count: 0 };
+        return undefined;
+      });
+      expect(
+        await client.data("--lang", lang, "ls", "/", "--ws", "ws"),
+      ).toMatchObject({ items: [] });
+      const help = await client.run("--lang", lang, "new", "--help");
+      expect(help.stdout).toMatch(/--type <mime>.*(Unsupported|不支持)/);
+      expect(help.stdout).toContain("deckflow new /a.txt --dry-run --json");
+      expect(
+        await client.data("--lang", lang, "new", "/a.txt", "--dry-run"),
+      ).toMatchObject({ dry_run: true, submitted: false });
+      const unsupported = await client.run("--lang", lang, ...mime.split(" "));
+      expect(unsupported.code).toBe(2);
+      expect(JSON.parse(unsupported.stdout)).toMatchObject({
+        ok: false,
+        error: { code: "UNSUPPORTED_OPERATION" },
+      });
+      expect(client.calls.every((c) => c.method === "GET")).toBe(true);
+      await client.close();
+      client = await objectCLI(() => undefined, "");
+      const invalid = await client.run("--lang", lang, ...apikey.split(" "));
+      expect(invalid.code).toBe(2);
+      expect(JSON.parse(invalid.stdout)).toMatchObject({
+        ok: false,
+        error: { code: "INVALID_ARGUMENT" },
+      });
+      const deprecated = await client.run("--lang", lang, ...token.split(" "));
+      expect(deprecated.code).toBe(0);
+      expect(deprecated.stderr).toMatch(/--mode/);
+      expect(JSON.parse(deprecated.stdout)).toMatchObject({
+        ok: true,
+        data: { dry_run: true, submitted: false },
+      });
+      expect(client.calls).toEqual([]);
+    },
+  );
+});

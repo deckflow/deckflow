@@ -1,39 +1,45 @@
 # Command reference
 
+[Discovery](discovery.en.md) · [Capabilities](info.en.md) · [References](references.en.md) · [Viewer](open.en.md) · [Previews](view.en.md) · [Answers](ask.en.md) · [Permissions](permissions.en.md) · [Copies and moves](lifecycle.en.md) · [Tags and stars](marks.en.md) · [Temporary links](sharing.en.md) · [ZIP and compression](archive.en.md) · [Downloads](download-tree.en.md) · [Batch actions](batch.en.md) · [Agent commands](manifest.en.md)
+
 [中文](commands.md) | **English**
 
 All commands support `--json`; consult each command's `--help`. Remote objects accept absolute workspace paths or `id:<id>`. Local paths apply to transfers and app input files. Relative remote paths are unsupported.
 
 Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to select a language. These sources take precedence in that order; `auto` selects the system language. See [language configuration](../README.md#language).
 
-| Command             | Behavior                                                                                                         |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| auth                | Browser callback login; --mode apikey/token, --no-browser, --token-stdin; status/logout                          |
-| config              | list/get/set; apiUrl, webUrl, space and lang                                                                     |
-| ls / info           | Mixed listings, recursion, metadata and opaque revision identifiers                                              |
-| mkdir               | Create directory; --parents creates ancestors                                                                    |
-| new                 | Empty text, --content text or --from-stdin bytes; explicit MIME currently accepts only text/plain                |
-| put / get           | Raw upload/download; --force overwrites; remote overwrite appends a revision of the same type and retains the ID |
-| cp                  | Files and recursive directories; existing destinations cannot be overwritten                                     |
-| mv                  | Rename in place or move with the same name; simultaneous move and rename is unsupported                          |
-| trash               | TARGET [--recursive] / ls / restore id:ID / delete id:ID --yes / empty --yes                                     |
-| cat                 | Read original UTF-8 text or saved document text, worksheets, OCR, transcripts and outlines by revision           |
-| open                | Print the document URL with an optional revision and page, without launching a browser                          |
-| view                | Existing selected-revision previews; artifact retrieval descriptors; --url prints only the viewer link           |
-| find                | Metadata name glob, type and creation date filters                                                               |
-| grep / seek / ask   | RE2 content matching, semantic retrieval and grounded answers                                                    |
-| search              | Lexical/hybrid endpoints unavailable; NOT_IMPLEMENTED                                                            |
-| ws                  | ls/info/use, usage/quota/balance/members, invite/remove/role, edit --name                                        |
-| app                 | capabilities, convert --to pdf, render --to webp; --output creates managed files                                 |
-| jobs                | status/result accept portable dfj1 handles; ls/cancel unsupported                                                |
-| version             | ls and restore --to REVISION_ID; restoring creates a new revision                                                |
-| share               | Create or disable temporary links for a document                                                                 |
-| page                | Manage pages, documents, sections and their order                                                                |
-| album               | Manage workspace albums and subscriptions. See SDK limits below.                                                 |
-| app create/list/get | Run apps, inspect jobs and retrieve results                                                                      |
-| pptx / docx         | capabilities; structural info unimplemented                                                                      |
+| Command               | Behavior                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| auth                  | Browser callback login; --with-token, --no-browser, --token-stdin; status/logout                                 |
+| config                | list/get/set; apiUrl, webUrl, space and lang                                                                     |
+| ls / info             | List direct members, inspect versions, check access and availability                                             |
+| mkdir                 | Create directory; --parents creates ancestors                                                                    |
+| new                   | Empty text, --content text or --from-stdin bytes; MIME is detected automatically                                 |
+| put / get             | Raw upload/download; --force overwrites; remote overwrite appends a revision of the same type and retains the ID |
+| cp                    | Copy to a specified destination or create a sibling copy. Folders require --recursive                            |
+| mv                    | Move and rename in one request, with an access preview                                                           |
+| trash                 | TARGET [--recursive] / ls / restore id:ID / delete id:ID --yes / empty --yes                                     |
+| cat                   | Read original UTF-8 text or saved document text, worksheets, OCR, transcripts and outlines by revision           |
+| open                  | Print a pinned viewer URL without launching a browser                                                            |
+| view                  | Existing selected-revision previews; artifact retrieval descriptors; --url prints only the viewer link           |
+| find                  | Match name, format, size, dates and marks. Use --inside to locate existing document elements                     |
+| grep / search / ask   | Exact text or RE2, ranked retrieval and answers with citations                                                   |
+| ws                    | ls/info/use, usage/quota/balance/members, invite/remove/role, edit --name                                        |
+| app                   | capabilities, convert --to pdf, render --to webp; --output creates managed files                                 |
+| jobs                  | status/result accept portable dfj1 handles; ls/cancel unsupported                                                |
+| version               | ls and restore --to REVISION_ID; restoring creates a new revision                                                |
+| tag / star            | Manage workspace labels and personal stars                                                                       |
+| grant / revoke        | Review or change a member or role grant                                                                          |
+| zip / app create      | Pack workspace objects, extract ZIP archives or compress PDF and PPTX files                                      |
+| batch                 | Review a fixed selection and retry failed steps                                                                  |
+| capabilities / schema | Offline command metadata and constraints                                                                         |
+| share                 | List, create or revoke temporary document links                                                                  |
+| page                  | Manage pages, documents, sections and their order                                                                |
+| album                 | Manage workspace albums and subscriptions. See SDK limits below.                                                 |
+| app create/list/get   | Run apps, inspect jobs and retrieve results                                                                      |
+| pptx / docx           | capabilities; structural info unimplemented                                                                      |
 
-`ws new/rm/stats`, workspace descriptions, answer sessions and whole-file extract/resize/crop/trim/transcribe/thumbnail are strict placeholders. Public roles are manager and teammate. Member management uses user IDs; email resolution is unsupported.
+`ws new/rm/stats`, workspace descriptions, answer sessions and the legacy `app extract` subcommand remain unavailable. Use `app create extract` for workspace ZIP files.
 
 ```sh
 deckflow ls / --ws WORKSPACE_ID --json
@@ -88,16 +94,16 @@ For `app convert/render`, `--pages` and `--idempotency-key` remain accepted for 
 
 ```sh
 deckflow share doc_123
-deckflow share /Reports/report.pdf --ttl 48h --label "AI Weekly" --feedback --download --json
-url="$(deckflow share id:doc_123 --ttl 3h)"
-deckflow share doc_123 --off --json
+deckflow share --list --json
+deckflow share /Reports/report.pdf "AI Weekly" --ttl 48h --feedback --download --json
+url="$(deckflow share id:doc_123 Review --ttl 3h)"
+deckflow share doc_123 --off --id "$LINK_ID" --json
+deckflow share doc_123 --off --dry-run --json
 ```
 
-Pass a document ID, `id:<id>` or an absolute workspace path. Each call creates a distinct link. The default is read-only access for 24 hours. The only lifetimes are `3h`, `24h` and `48h`. Links show the active revision and allow up to three browser identities. `--download` and `--feedback` grant separate permissions. A label is a private note. Creating a link sends nothing to the recipient.
+`share DOC` lists active links. To create a link, provide a label after the document or use `--label`. Repeating an active label with the same policy returns your original link without extending it. Lifetimes are `3h`, `24h` (default) and `48h`. `--download` and `--feedback` grant separate permissions.
 
-**`--off` closes all active links for this document, including links created on the web.** It cannot be combined with creation flags. Repeating it succeeds with a count of zero. Pages, albums, workspace membership, other documents and feedback are unaffected. Manage individual links on the web.
-
-Neither operation prompts. Success prints only the server URL and a newline or a short confirmation for `--off`. Treat links as secrets. [Automation](automation.en.md) covers JSON, error output and retries.
+`--off` defaults to your own links from the web and CLI. Use `--id` to revoke one unnamed link. A document manager can include other creators with `--off --all`. Confirm bulk changes explicitly. See [temporary links](sharing.en.md) for exact selection, previews and retry behavior.
 
 ## Share pages
 
@@ -198,20 +204,20 @@ Move-to-trash uses dedicated `POST /spaces/:spaceId/trash`. Unsupported or unkno
 
 ## Reading and saving existing content
 
-`open FILE` with a plain path or ID prints a link that follows the current document. A `ref`, `--revision` or `--page` pins the link to a revision. Single-page links use source page numbers and require a signed-in user with access. Deploy a compatible Viewer before delivering these links, as older versions may ignore the page. `view FILE --url` only supports the current document via plain path or ID.
+[`open FILE`](open.en.md) always pins a revision, including for plain paths and IDs. The viewer requires sign-in and access. Supported locations include a page, source lines, a JSON path, a sheet or a media timestamp. `view FILE --url` follows the current revision.
 
 ### Read content at a specific revision
 
 `cat` writes only content to stdout. Multiple inputs retain their order and duplicates with no added headings or separators. Failed inputs go to stderr. The remaining content is preserved and the command exits 10. Multiple inputs accept text or markdown only, without explicit revisions, selections, outlines or pagination.
 
-| Target | Options and limits |
-| --- | --- |
-| Original UTF-8 | `--source` requires an authorized text original. `--line N` and `--lines N-M` are one-based and inclusive. The CLI verifies the complete text before slicing. BOM, CRLF and the original final newline behavior are preserved. |
-| JSON nodes | `--path '$.items[0].name'` accepts the root, named keys and zero-based array indexes. Only stored keys are accessible. Expressions are never evaluated. |
-| PDF, PPTX, Keynote and DOCX | Use `--page N` or `--pages N-M` for one-based original pages, inclusive, up to 10,000 pages per range. Documents without page mapping support full text only. `--outline` reads existing bookmarks or heading levels without generating an outline. |
-| Tables | Select a worksheet with `--sheet 'Sales Q1' --range B3:D4` or use a full reference ending in `/slide/18#table=2&cell=B3:C4`. A chart reference such as `#chart=1` reads stored labels only. |
-| Images and media | Read available, authorized OCR or transcript data. Automatic transcription currently covers video. Audio requires an existing transcript. Use `--at 12.5` or `--start 10 --end 15` for sentences overlapping a point or interval. Times are seconds with up to three decimal places, inclusive start and exclusive end. |
-| ZIP and artboards | `cat` cannot read archive members or artboards. Use `ls` to inspect ZIP entries. |
+| Target                      | Options and limits                                                                                                                                                                                                                                                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Original UTF-8              | `--source` requires an authorized text original. `--line N` and `--lines N-M` are one-based and inclusive. The CLI verifies the complete text before slicing. BOM, CRLF and the original final newline behavior are preserved.                                                                                          |
+| JSON nodes                  | `--path '$.items[0].name'` accepts the root, named keys and zero-based array indexes. Only stored keys are accessible. Expressions are never evaluated.                                                                                                                                                                 |
+| PDF, PPTX, Keynote and DOCX | Use `--page N` or `--pages N-M` for one-based original pages, inclusive, up to 10,000 pages per range. Documents without page mapping support full text only. `--outline` reads existing bookmarks or heading levels without generating an outline.                                                                     |
+| Tables                      | Select a worksheet with `--sheet 'Sales Q1' --range B3:D4` or use a full reference ending in `/slide/18#table=2&cell=B3:C4`. A chart reference such as `#chart=1` reads stored labels only.                                                                                                                             |
+| Images and media            | Read available, authorized OCR or transcript data. Automatic transcription currently covers video. Audio requires an existing transcript. Use `--at 12.5` or `--start 10 --end 15` for sentences overlapping a point or interval. Times are seconds with up to three decimal places, inclusive start and exclusive end. |
+| ZIP and artboards           | `cat` cannot read archive members or artboards. Use `ls` to inspect ZIP entries.                                                                                                                                                                                                                                        |
 
 `-n`, `-b`, `-s`, `-E`, `-T` and `-A` adjust numbering and whitespace after selection and concatenation. `-b` overrides `-n`. `--format markdown` preserves body text and renders outline levels as headings. `--format csv` requires a single table or range and quotes commas, quotes and line breaks. `--format json` keeps structured records or parses JSON source. `--json` controls the envelope separately.
 
@@ -234,4 +240,36 @@ deckflow cat /sales.xlsx --sheet 'Sales Q1' --range B3:D4 --format csv
 deckflow cat /interview.mp4 --start 12 --end 20 --format json --json
 deckflow view /slides.pptx --revision R1 --page 2 --output ./p2.webp
 deckflow view /slides.pptx --pages 1-3 --output ./pages/ --json
+```
+
+## Ranked search
+
+```sh
+deckflow search "竞品" /Reports --limit 5
+deckflow search "竞品" /Reports --mode semantic --limit 5
+deckflow search "竞品" /Reports --mode hybrid --json
+```
+
+The first example uses lexical ranking. Semantic uses the vector index. Hybrid combines the two ranks with reciprocal rank fusion and merges hits on the same file revision and segment. Compare scores only within a mode. Check `revision_status`, `ref`, `coverage` and `provenance` before reusing evidence. A changed scope or index requires a new query without `--cursor`. Search never starts indexing or calls ask.
+
+## Signing in and creating files
+
+Run `deckflow auth login` to sign in interactively through a browser. Use `--with-token` to import an existing credential from standard input. The compatibility alias is `--token-stdin`. For automation, set `DECKFLOW_TOKEN` without saving a credential locally. The deprecated `--mode apikey` prints a warning and fails. The deprecated `--mode token` warns and continues with browser login.
+
+The service detects the MIME type for `new`. An explicit `--type` is rejected. This preflight leaves the workspace unchanged.
+
+```sh
+deckflow new /a.txt --dry-run --json
+```
+
+## Preflight and compatibility
+
+Use `ws role <member-id> --set manager` or `ws remove <member-id>`. An email is accepted by `ws invite <account>`. For writes, `--dry-run --json` reports `dry_run`, `command`, `action`, `target`, `impact`, `verified`, `unverified`, `cost.status` and `submitted: false`. The transitional alias `dryRun` remains available. Only `free` confirms zero cost. `unknown` means the estimate is unavailable. No job is submitted.
+
+The first two examples below are rejected with exit code 2. The last one accepts the deprecated flag and warns on stderr.
+
+```sh
+deckflow auth login --mode apikey --no-input --json
+deckflow new /a.txt --type text/plain --dry-run --json
+deckflow auth login --mode token --dry-run --json
 ```

@@ -21,17 +21,19 @@ deckflow open "$slide" --json
 
 If slide 18 came from an earlier revision, `info` can report `rev_7` in `data.revision_id` while `data.currentRevisionId` already names a newer revision. Use the former to verify the evidence. When `view` returns `data.pages[].retrieval`, follow those instructions to fetch the image before drawing visual conclusions.
 
-| Command               | Accepted references                                                        | Result and limits                                                                                                                    |
-| --------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `ls`, `find`          | Workspace or folder                                                        | Read file and folder references from `data.items[].ref`. File references include the active revision when available.                 |
-| `info`                | Workspace, folder, file, revision or a selection valid for the format      | Returns metadata and preserves the selection. Check separately whether a particular page, table or cell exists.                      |
-| `open`                | File, revision, single slide, single page or a one-page `#pages` selection | Generates a Viewer URL that requires sign-in. Multi-page, table, chart and cell targets are unsupported.                             |
-| `view`                | File, revision, single slide, single page or `#pages=N-M`                  | Reads existing previews. Omit `--url` when using a reference. Check `status`, `coverage` and `missing` for completeness.             |
-| `cat`                 | File, revision, lines, pages, slide, worksheet, table range or chart       | Reads authorized originals or saved text. Use `--outline` for stored structure.                                                      |
-| `get`                 | Whole file or whole revision                                               | Requires a local destination. Download authorization, billing and audit rules apply. Any partial selection is rejected.              |
-| `grep`, `seek`, `ask` | Workspace or folder scope, plus existing paths and `id:<id>`               | File, revision and selection URIs are unsupported as scopes. Read hits in `data.items[]` and answer citations in `data.citations[]`. |
+| Command      | Accepted references                                                   | Result and limits                                                                                                        |
+| ------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `ls`, `find` | Space, folder or supported document                                   | Use `items[].ref` to reopen a result. Check `parent_ref`, `enumerable` and `member_id` for members.                      |
+| `info`       | Workspace, folder, file, revision or a selection valid for the format | Returns metadata and preserves the selection. Check separately whether a particular page, table or cell exists.          |
+| `open`       | File or supported selection                                           | [Pinned viewer link](open.en.md), sign-in required                                                                       |
+| `view`       | File, revision, single slide, single page or `#pages=N-M`             | Reads existing previews. Omit `--url` when using a reference. Check `status`, `coverage` and `missing` for completeness. |
+| `cat`        | File, revision, lines, pages, slide, worksheet, table range or chart  | Reads authorized originals or saved text. Use `--outline` for stored structure.                                          |
+| `get`        | Whole file or whole revision                                          | Requires a local destination. Download authorization, billing and audit rules apply. Any partial selection is rejected.  |
+| `grep`       | Space, folder, file or supported selection                            | Exact matches preserve revision and location where available.                                                            |
+| `search`     | Workspace, directory or file                                          | Ranked evidence is returned in `items[]`.                                                                                |
+| `ask`        | Workspace, folder, file, revision or supported selection              | Pass several `--ref` values for a fixed evidence set. Inspect `citations[]`.                                             |
 
-With a plain path, the URL from `open` follows the active revision. With a file reference, `--revision` or `--page`, the URL pins the revision and includes a page when selected, for example `/s/ws_123/files/doc_456?revision=rev_7&page=18`. The command prints the URL without launching a browser or creating a share. Landing on a particular page of a PPTX, Keynote, PDF or DOCX file depends on existing screenshots for that revision and support in the deployed Viewer. Check the actual revision and page after signing in.
+[`open FILE`](open.en.md) always pins a revision, including for plain paths and IDs. The viewer requires sign-in and access. Supported locations include a page, source lines, a JSON path, a sheet or a media timestamp. `view FILE --url` follows the current revision.
 
 `view` prefers the original page number in the artifact's `locator.page`. Hidden slides can shift screenshot numbers. For presentation references, the CLI rejects ambiguous page mappings instead of guessing from screenshot order. A result can be `partial` even when `next_cursor` is null. Inspect `missing` for gaps.
 
@@ -103,7 +105,6 @@ Paths, `id:`, `hit` and `location` remain available. Existing scripts can migrat
 The accompanying service keeps existing PDF, PPTX, DOCX and Keynote text and structure with each revision after a revision change or when search is disabled. These results still count towards workspace storage. Search-only copies of OCR results, transcripts, figures, frames and vectors follow the existing cleanup rules. Permanent revision deletion removes the corresponding artifacts. This change cannot restore previously discarded data.
 
 - [#153](https://github.com/deckflow/deckflow/issues/153) uses `revision.parsed` for complex documents. Check availability of original text, parsed text, page images and vectors separately.
-- [#155](https://github.com/deckflow/deckflow/issues/155) tracks unified search. Today `search` returns `NOT_IMPLEMENTED`. The plan is to remove `seek` in the same release in which `search` passes equivalence checks.
 - [#175](https://github.com/deckflow/deckflow/issues/175) tracks questions scoped to a selection. `ask` depends on a ready vector index and may incur charges. Retained parsed text cannot replace a reclaimed index.
 
 Shared cases verify parsing and formatting. Validate the live service, MCP resources and the Viewer after sign-in separately. See the [financing deck check](financing-check.md) for revision changes, revoked access and missing screenshots.

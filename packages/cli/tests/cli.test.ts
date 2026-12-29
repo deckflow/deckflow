@@ -147,7 +147,6 @@ describe("v0.3 contract", () => {
       "find",
       "grep",
       "search",
-      "seek",
       "ask",
       "ws",
       "open",
@@ -246,7 +245,6 @@ describe("v0.3 contract", () => {
   });
   it("registers strict discoverable unsupported capabilities", async () => {
     for (const args of [
-      ["search", "hello"],
       ["app", "extract", "/x", "--type", "text"],
       ["jobs", "cancel", "x"],
       ["pptx", "info", "/x"],
@@ -325,7 +323,7 @@ describe("v0.3 contract", () => {
     expect(first.items[0].kind).toBe("directory");
     expect(first.items[0].path).toBe("/A");
     expect(Object.keys(first.items[0]).sort()).toEqual(
-      ["id", "name", "kind", "path", "ref"].sort(),
+      ["id", "name", "kind", "path", "ref", "parent_ref", "enumerable"].sort(),
     );
     const instance = encodeURIComponent(base + "/api");
     expect(first.items[0].ref).toBe(
@@ -352,6 +350,8 @@ describe("v0.3 contract", () => {
       kind: "file",
       path: "/" + listedFile.name,
       ref: "deckflow://selected/f1/r1?instance=" + instance,
+      parent_ref: first.parent_ref,
+      enumerable: true,
       format: listedFile.format,
       updatedAt: listedFile.updatedAt,
     });
@@ -829,7 +829,8 @@ describe("processing adapters", () => {
         .retrieval_mode,
     ).toBe("regex");
     expect(
-      result(await cli(["seek", "concept", "--json"])).retrieval_mode,
+      result(await cli(["search", "concept", "--mode", "semantic", "--json"]))
+        .retrieval_mode,
     ).toBe("semantic");
   });
 });
@@ -968,7 +969,28 @@ describe("issue regressions: configuration and object identity", () => {
 
 describe("issue regressions: content and list scopes", () => {
   function objects() {
-    handler = (_, res, path) => {
+    handler = (_, res, path, body) => {
+      if (path.endsWith("/search/capabilities"))
+        return json(res, { filters: { collection: ["createdBefore"] } });
+      if (path.endsWith("/discovery")) {
+        const { createdBefore } = JSON.parse(body.toString());
+        const createdAt = "2026-01-01T00:00:00Z";
+        return json(res, {
+          items:
+            Date.parse(createdAt) < Date.parse(createdBefore)
+              ? [
+                  {
+                    ...sampleFile,
+                    createdAt,
+                    kind: "file",
+                    path: "/" + sampleFile.name,
+                  },
+                ]
+              : [],
+          snapshot: "files",
+          nextCursor: null,
+        });
+      }
       if (path.includes("/folders")) return json(res, { rows: [], count: 0 });
       if (path.includes("/files"))
         return json(res, {
@@ -1569,8 +1591,18 @@ describe("issue regressions: selectors, previews and credentials", () => {
     );
     const count = requests.length;
     expect(
-      result(await cli(["seek", "query", "--ignore-case", "--json"]), 2).code,
-    ).toBe("UNSUPPORTED_OPERATION");
+      result(
+        await cli([
+          "search",
+          "query",
+          "--mode",
+          "semantic",
+          "--ignore-case",
+          "--json",
+        ]),
+        2,
+      ).code,
+    ).toBe("INVALID_ARGUMENT");
     expect(requests).toHaveLength(count);
   });
   it("binds image retrieval to its revision and validates all view parameters", async () => {
@@ -1935,7 +1967,7 @@ it("issue 2: preserves safe backend reasons for disabled content search", async 
       },
       403,
     );
-  for (const command of ["grep", "seek", "ask"]) {
+  for (const command of ["grep", "search", "ask"]) {
     const error = result(await cli([command, "query", "--json"]), 3);
     expect(error.details.server_code).toBe("notAllowed");
     expect(error.details.server_reason).toEqual([
@@ -1950,7 +1982,10 @@ it("issue 92: keeps search index profile conflicts distinct from file version co
     { code: "resourceDuplicateAdd", data: ["INDEX_PROFILE_MISMATCH"] },
   ]) {
     handler = (_, res) => json(res, payload, 409);
-    const error = result(await cli(["seek", "query", "--json"]), 4);
+    const error = result(
+      await cli(["search", "query", "--mode", "semantic", "--json"]),
+      4,
+    );
     expect(error.code).toBe("INDEX_PROFILE_MISMATCH");
     expect(error.retryable).toBe(false);
   }
@@ -2060,25 +2095,182 @@ it("issue 85: direct file permissions do not require readable parent directories
 it("issue 36: info metadata belongs to the same immutable revision snapshot", async () => {
   handler = (_, res, path) => {
     if (path.includes("/folders")) return json(res, { rows: [], count: 0 });
-    if (path.endsWith("/revisions/r1/content"))
+    if (path.includes("/resource-capabilities?")) {
+      const params = new URL(path, base).searchParams;
+      expect(params.get("revisionId")).toBe("r1");
       return json(res, {
+        resourceType: "file",
+        resourceId: "f1",
         revisionId: "r1",
         bytes: 100,
         mediaType: "image/webp",
       });
-    if (path.endsWith("/content"))
-      return json(res, {
-        revisionId: "r2",
-        bytes: 400,
-        mediaType: "image/webp",
-      });
+    }
     return json(res, { rows: [sampleFile], count: 1 });
   };
   const data = result(await cli(["info", "/" + sampleFile.name, "--json"]));
   expect(data.currentRevisionId).toBe("r1");
   expect(data.size_bytes).toBe(100);
-  expect(requests.some((r) => r.path.endsWith("/files/f1/content"))).toBe(
-    false,
+  expect(requests.some((r) => r.path.endsWith("/content"))).toBe(false);
+});
+
+describe("issue 168: read-only capability discovery", () => {
+  let current: string | null;
+  let state: Record<string, unknown>;
+  let status: number;
+  beforeEach(() => {
+    current = "r1";
+    status = 200;
+    state = {
+      resourceType: "file",
+      resourceId: "f1",
+      revisionId: "r1",
+      format: "pptx",
+      bytes: 0,
+      pageCount: 20,
+      sheetCount: null,
+      durationSeconds: null,
+      subsets: ["references", "slides"],
+      defaultSubset: "slides",
+      role: "reader",
+      capabilities: {
+        cat: {
+          supported: true,
+          access: "allowed",
+          state: "ready",
+          source: "parse",
+          selectors: ["page", "pages"],
+        },
+        view: {
+          supported: true,
+          access: "allowed",
+          state: "partial",
+          selectors: ["page"],
+        },
+        get: {
+          supported: true,
+          access: "denied",
+          state: "unavailable",
+          reason: "read_only_key",
+          selectors: [],
+        },
+        search: {
+          supported: true,
+          access: "allowed",
+          state: "not_indexed",
+          selectors: [],
+        },
+      },
+      actions: {
+        copy: { state: "requires_target", reason: "destination_required" },
+        share: { state: "denied", reason: "manager_required" },
+      },
+    };
+    handler = (req, res, path) => {
+      const { pathname, searchParams } = new URL(path, base);
+      expect(req.method).toBe("GET");
+      const row = {
+        ...sampleFile,
+        name: "deck.pptx",
+        currentRevisionId: current,
+        format: "pptx",
+      };
+      if (pathname.endsWith("/folders"))
+        return json(res, { rows: [], count: 0 });
+      if (pathname.endsWith("/files"))
+        return json(res, { rows: [row], count: 1 });
+      if (pathname.endsWith("/files/f1")) return json(res, row);
+      if (pathname.endsWith("/folders/f1")) return json(res, {}, 404);
+      if (pathname.endsWith("/revisions/r1"))
+        return json(res, { fileId: "f1", id: "r1", format: "pptx" });
+      if (pathname.endsWith("/resource-capabilities")) {
+        expect(searchParams.get("resourceType")).toBe("file");
+        expect(searchParams.get("resourceId")).toBe("f1");
+        expect(searchParams.get("revisionId")).toBe(current ? "r1" : null);
+        return json(res, state, status);
+      }
+      throw Error("Unexpected probe " + pathname);
+    };
+  });
+
+  it("pins the same zero-byte snapshot by path, ID and reference after a revision change", async () => {
+    const byId = result(await cli(["info", "id:f1", "--json"]));
+    expect(byId).toMatchObject({
+      file_id: "f1",
+      revision_id: "r1",
+      page_count: 20,
+      sheet_count: null,
+      duration_seconds: null,
+      size_bytes: 0,
+      default_subset: "slides",
+      capabilities: {
+        ...(state.capabilities as object),
+        open: { state: "unknown", reason: "metadata_unavailable" },
+      },
+      actions: state.actions,
+    });
+    const byPath = result(await cli(["info", "/deck.pptx", "--json"]));
+    expect(byPath.ref).toBe(byId.ref);
+    expect(byPath.capabilities).toEqual(byId.capabilities);
+    current = "r2";
+    for (const target of [[byId.ref], ["id:f1", "--revision", "r1"]]) {
+      expect(result(await cli(["info", ...target, "--json"]))).toMatchObject({
+        ref: byId.ref,
+        currentRevisionId: "r2",
+        revision_id: "r1",
+        size_bytes: 0,
+      });
+    }
+    expect(
+      requests.filter((r) => r.path.includes("/resource-capabilities?")),
+    ).toHaveLength(4);
+  });
+  it("never adopts a newer snapshot returned by the server", async () => {
+    state.revisionId = "r2";
+    expect(result(await cli(["info", "id:f1", "--json"]), 4).code).toBe(
+      "REVISION_MISMATCH",
+    );
+  });
+  it("reports files without revisions and does not request a version", async () => {
+    current = null;
+    state = {
+      resourceType: "file",
+      resourceId: "f1",
+      revisionId: null,
+      subsets: ["references"],
+      defaultSubset: null,
+    };
+    expect(result(await cli(["info", "id:f1", "--json"]))).toMatchObject({
+      content_status: "not_available",
+      revision_id: null,
+      default_subset: null,
+    });
+  });
+  it.each([
+    [404, "service_unsupported"],
+    [500, "metadata_unavailable"],
+  ] as const)(
+    "retains identity and unknown access on a %i service",
+    async (code, reason) => {
+      state = {};
+      status = code;
+      const metadata = result(await cli(["info", "id:f1", "--json"]));
+      expect(metadata).toMatchObject({
+        revision_id: "r1",
+        capabilities: { view: { access: "unknown", state: "unknown", reason } },
+        actions: { share: { state: "unknown", reason } },
+      });
+    },
+  );
+  it.each([403, 404])(
+    "does not mask an object access failure (%i)",
+    async (code) => {
+      status = code;
+      state = { code: "notFound" };
+      const reply = await cli(["info", "id:f1", "--json"]);
+      expect(reply.code).not.toBe(0);
+      expect(reply.stdout).not.toContain("deck.pptx");
+    },
   );
 });
 
@@ -3088,8 +3280,22 @@ it("trash scopes entry IDs to the current workspace and checks confirmation befo
     result(await cli([...args, "--json"]), 2);
   expect(requests).toHaveLength(0);
   handler = (req, res, path, body) => {
-    if (path.endsWith("/trash/entry/restore"))
-      return json(res, { targetId: "f1", targetType: "file" });
+    if (path.includes("/lifecycle/"))
+      return json(res, {
+        spaceId: "ws",
+        operation: "restore",
+        targetId: "f1",
+        targetType: "file",
+        name: "sample.pdf",
+        entryId: "entry",
+        rowVersion: 9,
+        planId: "a".repeat(64),
+        changed: true,
+        fileCount: 1,
+        folderCount: 0,
+        requiresConfirmation: false,
+        access: { gained: 0, lost: 0, upgraded: 0, downgraded: 0 },
+      });
     if (req.method === "DELETE" && path.endsWith("/trash/entry")) {
       expect(JSON.parse(body.toString()).expectedRowVersion).toBe(9);
       return json(res, { id: "job", status: "running" });
@@ -3110,6 +3316,7 @@ it("trash scopes entry IDs to the current workspace and checks confirmation befo
           {
             spaceId: path.split("/spaces/")[1].split("/")[0],
             id: "entry",
+            targetType: "file",
             targetId: "f1",
             rowVersion: 9,
           },
@@ -4257,88 +4464,126 @@ it("keeps task credentials stable when replaying the same submission", async () 
 
 describe("document sharing", () => {
   const filePath = "/api/spaces/ws/files/f1";
-  const links = filePath + "/temporary-links";
-  it("creates independent links and closes all active links without confirmation", async () => {
-    const keys = new Set<string>();
-    let count = 1; // Includes one link added on the web.
+  const links = "/api/spaces/ws/temporary-links";
+  const planId = "a".repeat(64);
+  const link = {
+    id: "tl1",
+    fileId: "f1",
+    label: "张 总",
+    url: "https://example.net/t/key1",
+    expiresAt: "2027-01-01T00:00:00Z",
+    allowDownload: true,
+    allowFeedback: true,
+    mine: true,
+  };
+  it("lists by default, creates by label and confirms scoped revocation without falling back to the old route", async () => {
+    let rows = [
+      { ...link, id: "other", mine: false },
+      { ...link, id: "legacy", label: null as string | null },
+    ];
     handler = (req, res, path, body) => {
       if (path === filePath) return json(res, sampleFile);
       expect(req.method).toBe("POST");
-      if (path === links + "/disable") {
-        expect(JSON.parse(body.toString())).toEqual({});
-        json(res, { deletedCount: count });
-        count = 0;
-        return;
-      }
-      expect(path).toBe(links);
+      expect([links + "/review", links + "/apply"]).toContain(path);
       const input = JSON.parse(body.toString());
-      expect(input.idempotencyKey).toBeTruthy();
-      keys.add(input.idempotencyKey);
-      count++;
-      const n = keys.size;
-      expect(input).toMatchObject(
-        n === 2
-          ? { ttl: 3, label: "张 总", allowDownload: true, allowFeedback: true }
-          : {
-              ttl: n === 3 ? 48 : 24,
-              allowDownload: false,
-              allowFeedback: false,
-            },
+      const applied = path.endsWith("/apply");
+      const selected = rows.filter(
+        (r) =>
+          (input.scope === "all" || r.mine) &&
+          (!input.id || input.id === r.id) &&
+          (!input.label || input.label === r.label),
       );
+      const requiresConfirmation =
+        input.operation === "disable" && selected.length > 1;
+      const response = {
+        ...input,
+        spaceId: "ws",
+        planId,
+        rows: selected,
+        changed: false,
+        requiresConfirmation,
+      };
+      if (applied) expect(input.planId).toBe(planId);
+      if (input.operation === "list") {
+        expect(applied).toBe(false);
+        return json(res, response);
+      }
+      if (input.operation === "create") {
+        expect(input).toMatchObject({
+          scope: "mine",
+          ttl: 3,
+          label: "张 总",
+          allowDownload: true,
+          allowFeedback: true,
+        });
+        if (applied && !selected.length) rows.push(link);
+        return json(res, {
+          ...response,
+          changed: !selected.length,
+          rows: applied ? [link] : selected,
+        });
+      }
+      if (applied) {
+        expect(input.confirmed).toBe(requiresConfirmation);
+        rows = rows.filter((r) => !selected.includes(r));
+      }
       return json(res, {
-        id: "tl" + n,
-        url: "https://example.net/t/key" + n,
-        expiresAt: "2027-01-01T00:00:00Z",
-        label: input.label ?? null,
-        allowDownload: input.allowDownload,
-        allowFeedback: input.allowFeedback,
-        token_hash: "internal",
-        deviceLimit: 3,
+        ...response,
+        changed: !!selected.length,
+        deletedCount: selected.length,
       });
     };
-    expect(await cli(["share", "f1"])).toEqual({
-      code: 0,
-      stdout: "https://example.net/t/key1\n",
-      stderr: "",
+    expect(result(await cli(["share", "f1", "--json"]))).toMatchObject({
+      operation: "temporaryLink.list",
+      scope: "all",
+      count: 2,
     });
+    expect(result(await cli(["share", "--list", "--json"]))).toMatchObject({
+      scope: "mine",
+      count: 1,
+    });
+    const args = ["share", "id:f1", "--ttl", "3h", "--download", "--feedback"];
     expect(
-      result(
-        await cli([
-          "share",
-          "id:f1",
-          "--ttl",
-          "3h",
-          "--label",
-          "张 总",
-          "--download",
-          "--feedback",
-          "--json",
-        ]),
-      ),
-    ).toEqual({
-      id: "tl2",
+      result(await cli([...args, "--label", "张 总", "--json"])),
+    ).toMatchObject({
+      operation: "temporaryLink.create",
+      id: "tl1",
       doc_id: "f1",
-      url: "https://example.net/t/key2",
-      expires_at: "2027-01-01T00:00:00Z",
+      url: link.url,
+      expires_at: link.expiresAt,
       label: "张 总",
       allow_download: true,
       allow_feedback: true,
+      changed: true,
     });
-    for (const deleted_count of [3, 0])
-      expect(result(await cli(["--json", "share", "f1", "--off"]))).toEqual({
-        doc_id: "f1",
-        deleted_count,
-      });
-    expect((await cli(["share", "--ttl=48h", "f1"])).stdout).toBe(
-      "https://example.net/t/key3\n",
-    );
-    expect((await cli(["--lang", "en", "share", "f1", "--off"])).stdout).toBe(
-      "Temporary links disabled.\n",
-    );
-    expect(keys.size).toBe(3);
-    expect(requests.filter((r) => r.path === links + "/disable")).toHaveLength(
-      3,
-    );
+    expect((await cli([...args, "张 总"])).stdout).toBe(link.url + "\n");
+    const off = ["share", "f1", "--off"];
+    expect(result(await cli([...off, "--dry-run", "--json"]))).toMatchObject({
+      operation: "temporaryLink.disable",
+      scope: "mine",
+      requires_confirmation: true,
+      impact: { count: 2 },
+    });
+    expect((await cli([...off, "--no-input"])).code).toBe(2);
+    expect(rows).toHaveLength(3);
+    for (const count of [1, 0]) {
+      expect(
+        result(await cli([...off, "--id", "legacy", "--json"])),
+      ).toMatchObject({ scope: "mine", deleted_count: count });
+    }
+    expect(rows.map((r) => r.id)).toEqual(["other", "tl1"]);
+    expect(result(await cli([...off, "张 总", "--json"]))).toMatchObject({
+      deleted_count: 1,
+    });
+    expect(rows.map((r) => r.id)).toEqual(["other"]);
+    expect(result(await cli([...off, "--json"]))).toMatchObject({
+      deleted_count: 0,
+    });
+    expect(
+      result(await cli([...off, "--all", "--yes", "--plan", planId, "--json"])),
+    ).toMatchObject({ scope: "all", deleted_count: 1 });
+    expect(rows).toHaveLength(0);
+    expect(requests.some((r) => r.path.endsWith("/disable"))).toBe(false);
   });
   it("rejects invalid and conflicting flags locally and keeps stdout empty", async () => {
     for (const flags of [
@@ -4347,7 +4592,13 @@ describe("document sharing", () => {
       ["--ttl", "0h"],
       ["--ttl", "24"],
       ["--off", "--ttl=24h"],
-      ["--off", "--label", "x"],
+      ["--off", "--label", "x", "--id", "legacy"],
+      ["--off", "--label", "x", "--all"],
+      ["--ttl", "24h"],
+      ["--download"],
+      ["--feedback"],
+      ["--list"],
+      ["--id", "legacy"],
       ["--download", "--off"],
       ["--feedback", "--off"],
       ["--devices", "3"],
@@ -4357,7 +4608,7 @@ describe("document sharing", () => {
       ["--reset"],
       ["--extend"],
       ["--renew"],
-      ["f2"],
+      ["f2", "f3"],
     ]) {
       const run = await cli(["share", "f1", ...flags, "--json"]);
       expect(run.code, flags.join(" ")).toBe(2);
@@ -4382,7 +4633,16 @@ describe("document sharing", () => {
     expect(requests).toEqual([]);
   });
   it("uses remote paths, previews without writes and supports reserved IDs via id:", async () => {
-    handler = (_, res, path) => {
+    handler = (_, res, path, body) => {
+      if (path === links + "/review")
+        return json(res, {
+          ...JSON.parse(body.toString()),
+          spaceId: "ws",
+          planId,
+          changed: true,
+          requiresConfirmation: false,
+          rows: [],
+        });
       if (path.startsWith("/api/spaces/ws/folders?"))
         return json(res, { rows: [], count: 0 });
       if (path.startsWith("/api/spaces/ws/files?"))
@@ -4395,30 +4655,41 @@ describe("document sharing", () => {
       ["id:list", "list"],
     ]) {
       expect(
-        result(await cli(["share", doc, "--dry-run", "--json"])),
-      ).toMatchObject({ doc_id: id, dryRun: true, ttl: 24 });
+        result(await cli(["share", doc, "private", "--dry-run", "--json"])),
+      ).toMatchObject({ doc_id: id, dry_run: true, ttl: 24 });
     }
-    expect(requests.every((r) => r.method === "GET")).toBe(true);
+    expect(
+      requests.every((r) => r.method === "GET" || r.path === links + "/review"),
+    ).toBe(true);
   });
   it("does not retry an uncertain creation and redacts tokens in diagnostics", async () => {
-    handler = (_, res, path) =>
-      path === filePath
-        ? json(res, sampleFile)
-        : json(
-            res,
-            {
-              code: "FAILED",
-              data: { message: "https://example.net/t/do-not-log" },
-            },
-            503,
-          );
-    const run = await cli(["share", "f1", "--json"]);
+    handler = (_, res, path, body) =>
+      path === links + "/review"
+        ? json(res, {
+            ...JSON.parse(body.toString()),
+            spaceId: "ws",
+            planId,
+            changed: true,
+            requiresConfirmation: false,
+            rows: [],
+          })
+        : path === filePath
+          ? json(res, sampleFile)
+          : json(
+              res,
+              {
+                code: "FAILED",
+                data: { message: "https://example.net/t/do-not-log" },
+              },
+              503,
+            );
+    const run = await cli(["share", "f1", "private", "--json"]);
     expect(run.code).toBe(5);
     expect(run.stdout).toBe("");
     expect(run.stderr).not.toContain("do-not-log");
-    expect(JSON.parse(run.stderr).error.retryable).toBe(false);
+    expect(JSON.parse(run.stderr).error.retryable).toBe(true);
     expect(JSON.parse(run.stderr).ok).toBe(false);
-    expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
+    expect(requests.filter((r) => r.path === links + "/apply")).toHaveLength(1);
   });
   it("reports permission and missing-document failures without a success URL", async () => {
     for (const status of [403, 404]) {
@@ -4606,7 +4877,7 @@ describe("pages", () => {
         "--yes",
         "--json",
       ]),
-      5,
+      10,
     );
     expect(error.details.id).toBe("p1");
     expect(error.details.results).toMatchObject([
@@ -5156,7 +5427,7 @@ describe("document access and migration", () => {
     };
   });
   it("opens the current document without sharing or silently ignoring locators", async () => {
-    const url = base + "/web/s/ws/files/f1";
+    const url = base + "/web/s/ws/files/f1?revision=r1";
     expect((await cli(["open", "id:f1"])).stdout).toBe(url + "\n");
     expect(result(await cli(["open", "id:f1", "--json"]))).toMatchObject({
       document_id: "f1",
@@ -5313,6 +5584,8 @@ describe("deckflow app jobs", () => {
       "render-web",
       "ocr-media",
       "asr-media",
+      "extract",
+      "compress",
     ]);
     expect(caps.app_ids.sort()).toEqual([...ids].sort());
     expect(requests).toEqual([]);
@@ -5751,6 +6024,16 @@ describe("issue 172: stable references across discovery and access", () => {
             "application/vnd.openxmlformats-officedocument.presentationml.presentation",
           bytes: 35,
         });
+      if (path.includes("/resource-capabilities?"))
+        return json(res, {
+          resourceType: "file",
+          resourceId: "f1",
+          format: "pptx",
+          revisionId: "r1",
+          mediaType:
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          bytes: 35,
+        });
       if (path.includes("/revisions/r1/conversions"))
         return json(res, {
           items: [
@@ -6109,7 +6392,6 @@ describe("issue 172: stable references across discovery and access", () => {
       [["get", slide, "forbidden"], "UNSUPPORTED_OPERATION"],
       [["cat", reference("f1/r1/master/M1")], "UNSUPPORTED_OPERATION"],
       [["cat", slide, "--pages", "1-3"], "REFERENCE_CONFLICT"],
-      [["ask", "question", slide], "UNSUPPORTED_OPERATION"],
       [["ask", "question", reference("@folder/root")], "INVALID_REFERENCE"],
       [["ls", reference("@folder/root")], "INVALID_REFERENCE"],
     ] as const) {
@@ -6143,4 +6425,126 @@ describe("issue 172: stable references across discovery and access", () => {
       ).toBe(true);
     },
   );
+});
+
+describe("issue 155 ranked retrieval", () => {
+  it("retires seek locally, including JSON, without registering a second entry", async () => {
+    for (const flags of [[], ["--help"], ["--mode", "hybrid"]]) {
+      const err = result(await cli(["seek", "reports", ...flags, "--json"]), 2);
+      expect(err.message).toContain(
+        "deckflow search <query> [scope] --mode semantic",
+      );
+    }
+    expect((await cli(["--help"])).stdout).not.toMatch(/\bseek\b/);
+    expect(requests).toEqual([]);
+  });
+  it("keeps the exact semantic payload, real revision, modes and opaque server cursor", async () => {
+    const received: Record<string, unknown>[] = [];
+    handler = (_, res, path, body) => {
+      if (path.endsWith("/files/f1"))
+        return json(res, {
+          ...sampleFile,
+          format: "pptx",
+          currentRevisionId: "r2",
+        });
+      const params = JSON.parse(body.toString());
+      received.push(params);
+      const hit = {
+        fileId: "f1",
+        revisionId: "r1",
+        location: { page: 18 },
+        ranking: { rank: 1, score: 2, scoreType: "z", matchedBy: ["vector"] },
+        evidence: { snippet: "sample" },
+      };
+      return json(res, {
+        hits: [hit],
+        requestedMode:
+          params.mode === "lexical" ? "fulltext" : (params.mode ?? "vector"),
+        nextCursor: "opaque",
+        status: "complete",
+        coverage: {
+          searchedFiles: 1,
+          eligibleFiles: 1,
+          completeness: "complete",
+        },
+      });
+    };
+    for (const mode of ["lexical", "semantic", "hybrid"]) {
+      const flags = [
+        "search",
+        "Sample 词",
+        "--json",
+        "--limit",
+        "5",
+        ...(mode === "lexical" ? [] : ["--mode", mode]),
+      ];
+      const data = result(await cli(flags));
+      expect(received.at(-1)).toEqual({
+        scope: { type: "space" },
+        query: "Sample 词",
+        rewrite: false,
+        limit: 5,
+        ...(mode === "semantic" ? {} : { mode }),
+      });
+      expect(data.items[0]).toMatchObject({
+        rank: 1,
+        mode,
+        revision_id: "r1",
+        revision_status: "stale",
+        snippet: "sample",
+        location: { page: 18 },
+      });
+      expect(data.items[0].ref).toContain("r1");
+      expect(data.items[0].ref).toContain("/slide/18");
+      result(await cli([...flags, "--cursor", data.next_cursor]));
+      expect(received.at(-1)?.cursor).toBe("opaque");
+      const count = requests.length;
+      result(
+        await cli([
+          "search",
+          "different",
+          "--cursor",
+          data.next_cursor,
+          "--json",
+        ]),
+        2,
+      );
+      result(
+        await cli([...flags, "--cursor", data.next_cursor], {
+          DECKFLOW_TOKEN: "other-account",
+        }),
+        2,
+      );
+      expect(requests).toHaveLength(count);
+    }
+  });
+  it("distinguishes unavailable modes and missing indices from a complete empty scope", async () => {
+    handler = (_, res) => json(res, { hits: [], requestedMode: "vector" });
+    expect(result(await cli(["search", "a", "--json"]), 3).code).toBe(
+      "MODE_UNAVAILABLE",
+    );
+    handler = (_, res) =>
+      json(res, {
+        hits: [],
+        requestedMode: "fulltext",
+        coverage: { eligibleFiles: 1, searchedFiles: 0 },
+      });
+    expect(result(await cli(["search", "a", "--json"]), 3).code).toBe(
+      "INDEX_NOT_READY",
+    );
+    handler = (_, res) =>
+      json(res, {
+        hits: [],
+        requestedMode: "fulltext",
+        coverage: {
+          eligibleFiles: 0,
+          searchedFiles: 0,
+          completeness: "complete",
+        },
+      });
+    expect(result(await cli(["search", "a", "--json"]))).toMatchObject({
+      items: [],
+      index_status: "complete",
+    });
+  });
 });

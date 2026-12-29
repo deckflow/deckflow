@@ -724,7 +724,12 @@ export async function upload(
 export async function download(
   ctx: Context,
   fileId: string,
-  opts: { revision?: string; output?: string; overwrite?: boolean },
+  opts: {
+    revision?: string;
+    output?: string;
+    overwrite?: boolean;
+    requestId?: string;
+  },
   resolved?: { id: string; name: string; currentRevisionId?: string | null },
 ) {
   const spaceId = await ctx.space();
@@ -786,7 +791,7 @@ export async function download(
     (content.fileId && content.fileId !== fileId)
   )
     throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
-  const requestId = randomUUID();
+  const requestId = opts.requestId ?? randomUUID();
   const grant = await api("file.download", {
     spaceId,
     fileId,

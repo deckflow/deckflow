@@ -15,6 +15,8 @@ import {
 import { t, type MessageKey } from "./i18n.mjs";
 
 export const apps = {
+  extract: "解包 ZIP 到工作区目录",
+  compress: "压缩工作区 PDF 或 PPTX 并保存同格式副本",
   "convert-docs": "将 DOCX 或 PPTX 转为 PDF",
   "render-docs": "将文档渲染为图片或 PDF",
   "split-docs": "拆分 PDF 或 PPTX",

@@ -13,7 +13,7 @@ Supply `DECKFLOW_API_URL`, `DECKFLOW_TOKEN`, `DECKFLOW_WORKSPACE` and use `--no-
 
 JSON results go to stdout with a trailing newline. The exception is a failed `share --json`, which writes its error object to stderr and leaves stdout empty. Diagnostics also go to stderr. Avoid `--verbose` when parsing that stream.
 
-`share` returns `data.id`, `doc_id`, `url`, `expires_at`, `label`, `allow_download` and `allow_feedback` in the data object. `share --off` returns `doc_id` and `deleted_count`. Each creation uses a fresh idempotency key. If the response is lost, check the web interface before running it again. A new invocation creates a new link. Repeating `--off` is safe.
+Use `data.operation` to distinguish `temporaryLink.list`, `temporaryLink.create` and `temporaryLink.disable`. Lists return `items`. Creation returns `id`, `doc_id`, `url`, `expires_at`, `label`, `allow_download` and `allow_feedback`. Retry with the same active label and policy to recover the original link without extending it. Revocation returns `scope` and `deleted_count`. Prefer `--id` for an exact retry. For multiple links, inspect the [preview](sharing.en.md) and pass `--plan` and `--yes`.
 
 ```json
 {
@@ -36,7 +36,7 @@ JSON results go to stdout with a trailing newline. The exception is a failed `sh
 }
 ```
 
-Exit statuses: 0 success; 1 internal failure; 2 usage or unsupported operation; 3 authentication/permissions; 4 missing object or conflict; 5 backend, job, network or billing failure. Machines should primarily inspect `error.code`. CLI messages and explanatory hints follow the selected language; JSON keys, codes, protocol enum values and original server reasons remain stable.
+Exit statuses: 0 success; 1 internal failure; 2 usage or unsupported operation; 3 authentication/permissions; 4 missing object or conflict; 5 backend, job, network or billing failure. Machines should primarily inspect `error.code`. CLI messages and explanatory hints follow the selected language; JSON keys, codes, protocol enum values and original server reasons remain stable. Exit status 10 means partial batch success. Inspect each result and retry only failed items.
 
 ```sh
 deckflow ls / --json --no-input
@@ -47,6 +47,6 @@ deckflow jobs status JOB_HANDLE --json
 
 A processing timeout does not cancel the server job. Retain its handle for status/result queries. Resume uploads with `put LOCAL DEST --resume OPERATION_ID`; the original API, workspace, credentials and local fingerprint must match. Legacy conversion resume does not automatically continue managed file creation.
 
-`grep` uses server RE2 with budgets of 2000 candidate chunks, 64 MiB and 3 seconds, returning at most 1000 hits. Final coverage and warnings are retained in provenance. `seek` is semantic and does not fall back to lexical retrieval. `ask` may incur charges; replay safely with `--idempotency-key`.
+`grep` uses server RE2 with budgets of 2000 candidate chunks, 64 MiB and 3 seconds, returning at most 1000 hits. Final coverage and warnings are retained in provenance. `search` defaults to lexical. Choose `--mode semantic` or `--mode hybrid` explicitly. `ask` may incur charges; replay safely with `--idempotency-key`.
 
 Real smoke tests require a dedicated workspace: set `DECKFLOW_SMOKE_SPACE` and authentication variables, build, then run `cd packages/cli && node scripts/live-smoke.mjs`. The script permanently deletes its own resources and waits for deletion.

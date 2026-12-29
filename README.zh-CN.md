@@ -113,8 +113,9 @@ deckflow ls / --ws OTHER_WORKSPACE_ID --json
 主要命令入口：
 
 - 诊断：`doctor --json` 检查配置、凭据来源、只读 API 和选定空间，不修改本地状态。
-- 对象管理：`ls/info/mkdir/new/put/get/cp/mv/rm`；`cat` 按版本和位置读取原文、已有解析正文或大纲，见[读取示例](docs/commands.md#读取与保存已有内容)，`view` 读取已有预览；`get/cat/view` 均支持 `--revision <id>` 读取历史版本。
-- 检索：`find` 查元数据，`grep` 做正则内容匹配，`seek` 做语义检索，`ask` 返回带依据的回答。`search` 的 lexical/hybrid 模式尚未接通。
+- 对象管理：`ls/info/mkdir/new/put/get/cp/mv/trash`；`cat` 按版本和位置读取原文、已有解析正文或大纲，见[读取示例](docs/commands.md#读取与保存已有内容)，`view` 读取已有预览；`get/cat/view` 均支持 `--revision <id>` 读取历史版本。
+- 参阅[文档发现](docs/discovery.md)、[预览](docs/view.md)、[打包与压缩](docs/archive.md)及[批量整理](docs/batch.md)。
+- 用 `find` 查属性，`grep` 查原文，`search` 默认按关键词排序。语义检索加 `--mode semantic`，混合检索加 `--mode hybrid`。`ask` 单独生成回答。[查看器链接](docs/open.md) 固定版本，访问时须登录。
 - 工作空间：`ws`；文件处理：`app`；任务查询：`jobs`；版本历史：`version`。
 - 结构化文件：`pptx/docx` 提供能力查询，深度结构读取和编辑尚未实现。
 
@@ -123,7 +124,7 @@ deckflow ls / --ws OTHER_WORKSPACE_ID --json
 使用 `app` 管理应用任务，`page` 管理分享页，`album` 管理工作区专辑。专辑草稿创建与退订限制、Bash 和 Zsh 补全安装见[命令参考](https://github.com/deckflow/deckflow/blob/main/docs/commands.md)。
 
 ```sh
-deckflow share /Reports/report.pdf --ttl 3h
+deckflow share /Reports/report.pdf "客户 A" --ttl 3h
 deckflow page create "AI Research"
 deckflow album ls
 ```

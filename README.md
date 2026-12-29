@@ -105,8 +105,9 @@ deckflow open id:FILE_ID
 Replace IDs with actual values. `ws use` persists the default workspace. Override it temporarily with `--ws OTHER_WORKSPACE_ID`. Workspace precedence is `--ws` → `DECKFLOW_WORKSPACE` → saved default; missing all three produces `WORKSPACE_REQUIRED`.
 
 - Diagnostics: `doctor --json` reports configuration, credential source, read API access and selected workspace checks without changing local state.
-- Objects: `ls/info/mkdir/new/put/get/cp/mv/rm`. `cat` reads original text, saved parses and outlines by revision and location. See the [command examples](docs/commands.en.md). `view` reads existing previews. All three read commands (`get/cat/view`) accept `--revision <id>` for historical content.
-- Retrieval: `find` filters metadata, `grep` matches content with RE2, `seek` performs semantic retrieval and `ask` returns grounded answers. Lexical/hybrid `search` is not connected.
+- Objects: `ls/info/mkdir/new/put/get/cp/mv/trash`. `cat` reads original text, saved parses and outlines by revision and location. See the [command examples](docs/commands.en.md). `view` reads existing previews. All three read commands (`get/cat/view`) accept `--revision <id>` for historical content.
+- See [document discovery](docs/discovery.en.md), [previews](docs/view.en.md), [workspace archives](docs/archive.en.md) and [batch actions](docs/batch.en.md).
+- Use `find` for metadata, `grep` for exact matches, `search` for ranked keywords (default), `--mode semantic` for meaning or `--mode hybrid` for both. Only `ask` generates an answer. [Viewer links](docs/open.en.md) pin a revision and require sign-in.
 - Workspaces: `ws`; file processing: `app`; jobs: `jobs`; history: `version`.
 - Structured files: `pptx/docx` expose capabilities; deep structure reading and editing are not implemented.
 
@@ -115,7 +116,7 @@ Unavailable backend capabilities return `NOT_IMPLEMENTED` or `UNSUPPORTED_OPERAT
 Use `app` for app jobs, `page` for share pages and `album` for workspace albums. See the [command reference](https://github.com/deckflow/deckflow/blob/main/docs/commands.en.md) for draft creation and unsubscribe limits, and instructions for Bash and Zsh completion.
 
 ```sh
-deckflow share /Reports/report.pdf --ttl 3h
+deckflow share /Reports/report.pdf "Customer A" --ttl 3h
 deckflow page create "AI Research"
 deckflow album ls
 ```

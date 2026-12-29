@@ -1,0 +1,331 @@
+import type { Params, Result } from "@deckflow/sdk";
+import { createHash, randomUUID } from "node:crypto";
+import { dirname, posix } from "node:path";
+import { CliError, usage, type Context } from "./core.js";
+import { t } from "./i18n.mjs";
+import { checkPlan } from "./permissions.js";
+import type { ObjectRow, Options } from "./runtime.js";
+
+type Request = Params<"lifecycle.review">;
+type Review = Result<"lifecycle.review">;
+type Destination = { parentId: string | null; name: string; path: string };
+type Entry = Result<"trash.list">["items"][number];
+
+function source(row: ObjectRow) {
+  if (row.id === "root" || row.rowVersion === undefined)
+    throw usage(t("请指定文件或目录，不能使用工作区根目录"));
+  return {
+    spaceId: row.workspace_id,
+    targetType: row.kind === "file" ? ("file" as const) : ("folder" as const),
+    targetId: row.id,
+    expectedRowVersion: row.rowVersion,
+  };
+}
+
+function verify(request: Request, review: Review, planId?: string) {
+  checkPlan({ plan: planId }, review.planId);
+  if (
+    request.spaceId !== review.spaceId ||
+    request.operation !== review.operation ||
+    request.targetType !== review.targetType ||
+    request.targetId !== review.targetId ||
+    (!planId && request.expectedRowVersion !== review.rowVersion) ||
+    typeof review.requiresConfirmation !== "boolean" ||
+    !review.access ||
+    ["gained", "lost", "upgraded", "downgraded"].some(
+      (key) =>
+        !Number.isSafeInteger(review.access[key as keyof Review["access"]]) ||
+        review.access[key as keyof Review["access"]] < 0,
+    ) ||
+    ((review.operation === "move" || review.operation === "restore") &&
+      !review.requiresConfirmation &&
+      (review.access.gained > 0 || review.access.upgraded > 0)) ||
+    (request.name !== undefined &&
+      review.name !== request.name.normalize("NFC")) ||
+    (request.entryId !== undefined && request.entryId !== review.entryId)
+  )
+    throw new CliError(
+      "LIFECYCLE_MISMATCH",
+      t("服务端返回的生命周期操作与请求不一致"),
+      6,
+    );
+}
+
+async function inspect(ctx: Context, request: Request) {
+  const review = await (await ctx.client())("lifecycle.review", request);
+  verify(request, review);
+  return { request, review };
+}
+
+export async function reviewMove(ctx: Context, row: ObjectRow, d: Destination) {
+  return inspect(ctx, {
+    ...source(row),
+    operation: "move",
+    parentId: d.parentId,
+    name: d.name,
+  });
+}
+export async function reviewTrash(ctx: Context, row: ObjectRow) {
+  return inspect(ctx, { ...source(row), operation: "trash" });
+}
+
+const copyPolicy = {
+  identity: "new",
+  revision: "pinned_source",
+  permissions: "destination_and_creator",
+  direct_grants: "not_copied",
+  tags: "not_copied",
+  personal_stars: "not_copied",
+  temporary_links: "not_copied",
+};
+const keepPolicy = {
+  identity: "preserved",
+  revision: "preserved",
+  direct_grants: "preserved",
+  tags: "preserved",
+  personal_stars: "preserved",
+};
+
+function preview(review: Review, path: string) {
+  const copy = review.operation === "duplicate";
+  return {
+    dry_run: true,
+    action_id: review.planId,
+    operation: review.operation,
+    workspace_id: review.spaceId,
+    target: {
+      id: review.targetId,
+      kind: review.targetType === "folder" ? "directory" : "file",
+      path,
+      row_version: review.rowVersion,
+      revision_id: review.revisionId ?? null,
+    },
+    requires_confirmation: review.requiresConfirmation,
+    impact: {
+      ...(copy
+        ? copyPolicy
+        : {
+            ...keepPolicy,
+            temporary_links:
+              review.operation === "restore"
+                ? "valid_uncleaned_links_may_reopen"
+                : review.operation === "trash"
+                  ? "sessions_revoked_links_unavailable"
+                  : "current_policy",
+          }),
+      files: review.fileCount,
+      folders: review.folderCount,
+      other_members: review.access,
+    },
+    verified: [
+      "source_version",
+      "permission_policy",
+      "subtree",
+      "parent_chain",
+    ],
+    unverified: [
+      ...(copy
+        ? ["allocated_name", "storage_capacity"]
+        : ["existing_signed_urls", "temporary_link_availability"]),
+    ],
+    cost: { status: copy ? "unknown" : "free" },
+  };
+}
+
+async function commit(
+  ctx: Context,
+  request: Request,
+  review: Review,
+  key?: string,
+) {
+  verify(request, review);
+  if (ctx.opts.dryRun) throw usage(t("不能在预检中提交操作"));
+  if (review.requiresConfirmation)
+    await ctx.confirm(review.operation, {
+      target_id: review.targetId,
+      other_members: review.access,
+      files: review.fileCount,
+      folders: review.folderCount,
+    });
+  const receipt = await (
+    await ctx.client()
+  )("lifecycle.apply", {
+    ...request,
+    planId: review.planId,
+    confirmed: review.requiresConfirmation,
+    ...(key ? { idempotencyKey: key } : {}),
+  });
+  verify(request, receipt, review.planId);
+  return receipt;
+}
+
+export async function applyMove(
+  ctx: Context,
+  request: Request,
+  review: Review,
+) {
+  if (request.operation !== "move")
+    throw usage(t("服务端返回的生命周期操作与请求不一致"));
+  return commit(ctx, request, review);
+}
+
+export async function applyTrash(
+  ctx: Context,
+  request: Request,
+  review: Review,
+) {
+  if (request.operation !== "trash")
+    throw usage(t("服务端返回的生命周期操作与请求不一致"));
+  return commit(ctx, request, review);
+}
+
+export async function move(
+  ctx: Context,
+  row: ObjectRow,
+  d: Destination,
+  o: Options,
+) {
+  const { request, review } = await reviewMove(ctx, row, d);
+  checkPlan(o, review.planId);
+  if (ctx.opts.dryRun)
+    return {
+      ...preview(review, row.path),
+      source: row.path,
+      destination: d.path,
+    };
+  const receipt = await applyMove(ctx, request, review);
+  return {
+    id: row.id,
+    kind: row.kind,
+    workspace_id: receipt.spaceId,
+    spaceId: receipt.spaceId,
+    ...(row.kind === "file"
+      ? { currentRevisionId: receipt.revisionId ?? null }
+      : {}),
+    name: receipt.name,
+    path: posix.join(posix.dirname(d.path), receipt.name),
+    rowVersion: receipt.rowVersion,
+    ...(row.kind === "file"
+      ? { folderId: d.parentId }
+      : { parentId: d.parentId }),
+    action_id: receipt.planId,
+    access: receipt.access,
+  };
+}
+
+export async function restore(ctx: Context, entry: Entry, o: Options) {
+  const { request, review } = await inspect(ctx, {
+    spaceId: entry.spaceId,
+    targetType: entry.targetType,
+    targetId: entry.targetId,
+    entryId: entry.id,
+    expectedRowVersion: entry.rowVersion,
+    operation: "restore",
+  });
+  checkPlan(o, review.planId);
+  if (ctx.opts.dryRun)
+    return {
+      ...preview(review, entry.originalPath),
+      action: "restore",
+      items: [entry],
+    };
+  return commit(ctx, request, review);
+}
+
+export async function trashWithPlan(ctx: Context, row: ObjectRow, o: Options) {
+  const { request, review } = await reviewTrash(ctx, row);
+  checkPlan(o, review.planId);
+  if (ctx.opts.dryRun)
+    return { ...preview(review, row.path), id: row.id, path: row.path };
+  return applyTrash(ctx, request, review);
+}
+
+export async function duplicate(ctx: Context, row: ObjectRow, o: Options) {
+  if (row.kind === "directory" && !o.recursive)
+    throw usage(t("复制目录需要 --recursive"));
+  if (
+    o.idempotencyKey !== undefined &&
+    (!o.idempotencyKey.trim() || o.idempotencyKey.length > 128)
+  )
+    throw usage("--idempotency-key");
+  const { request, review } = await inspect(ctx, {
+    ...source(row),
+    operation: "duplicate",
+  });
+  checkPlan(o, review.planId);
+  const key = o.idempotencyKey ?? randomUUID();
+  if (ctx.opts.dryRun)
+    return {
+      ...preview(review, row.path),
+      destination: "automatic_sibling",
+      idempotency_key: key,
+    };
+  const receipt = await commit(ctx, request, review, key);
+  if (!receipt.createdId || receipt.createdId === row.id)
+    throw new CliError(
+      "LIFECYCLE_MISMATCH",
+      t("服务端返回的生命周期操作与请求不一致"),
+      6,
+    );
+  return {
+    id: receipt.createdId,
+    kind: row.kind,
+    name: receipt.name,
+    path: posix.join(dirname(row.path), receipt.name),
+    source_id: row.id,
+    source_revision_id: receipt.revisionId ?? null,
+    action_id: receipt.planId,
+    idempotency_key: key,
+    files: receipt.fileCount,
+    folders: receipt.folderCount,
+  };
+}
+
+export function localPlan(
+  row: ObjectRow,
+  d: Destination,
+  o: Options,
+  entries?: ObjectRow[],
+) {
+  const copy = entries !== undefined;
+  const operation = copy ? "copy" : "rename";
+  const items = [row, ...(entries ?? [])];
+  const action_id = createHash("sha256")
+    .update(
+      JSON.stringify([
+        operation,
+        row.workspace_id,
+        d.parentId,
+        d.name,
+        items.map((r) => [r.id, r.rowVersion, r.currentRevisionId]),
+      ]),
+    )
+    .digest("hex");
+  checkPlan(o, action_id);
+  return {
+    dry_run: true,
+    action_id,
+    operation,
+    workspace_id: row.workspace_id,
+    source: row.path,
+    destination: d.path,
+    target: {
+      id: row.id,
+      kind: row.kind,
+      path: row.path,
+      row_version: row.rowVersion,
+      revision_id: row.currentRevisionId ?? null,
+    },
+    impact: copy
+      ? copyPolicy
+      : { ...keepPolicy, temporary_links: "current_policy" },
+    verified: ["source_version", "destination_path"],
+    unverified: [
+      "write_permission",
+      ...(copy
+        ? ["destination_inheritance", "storage_capacity"]
+        : ["temporary_link_availability"]),
+    ],
+    cost: { status: copy ? "unknown" : "free" },
+  };
+}

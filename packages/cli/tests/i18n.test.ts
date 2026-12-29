@@ -94,44 +94,44 @@ it("renders both callback languages and interpolates messages", () => {
   setLanguage("zh");
   expect(callbackPage()).toContain("请返回发起登录的终端");
 });
-it("covers every public command help in both languages without creating state", () => {
-  const commands = [
-    "",
-    "config",
-    "config get",
-    "config set",
-    "auth",
-    "auth login",
-    "auth status",
-    "auth logout",
-    "status",
-    "doctor",
-    "ls",
-    "info",
-    "cat",
-    "mkdir",
-    "get",
-    "put",
-    "new",
-    "mv",
-    "cp",
-    "trash",
-    "view",
-    "find",
-    "grep",
-    "seek",
-    "ask",
-    "search",
-    "ws",
-    "app",
-    "jobs",
-    "version",
-    "pptx",
-    "docx",
-  ];
-  for (let index = 0; index < commands.length; index++) {
-    const command = commands[index];
-    for (const lang of ["en", "zh"]) {
+it.each(["en", "zh"])(
+  "covers every public command help in %s without creating state",
+  (lang) => {
+    const commands = [
+      "",
+      "config",
+      "config get",
+      "config set",
+      "auth",
+      "auth login",
+      "auth status",
+      "auth logout",
+      "status",
+      "doctor",
+      "ls",
+      "info",
+      "cat",
+      "mkdir",
+      "get",
+      "put",
+      "new",
+      "mv",
+      "cp",
+      "trash",
+      "view",
+      "find",
+      "grep",
+      "ask",
+      "search",
+      "ws",
+      "app",
+      "jobs",
+      "version",
+      "pptx",
+      "docx",
+    ];
+    for (let index = 0; index < commands.length; index++) {
+      const command = commands[index];
       const result = run([
         ...command.split(" ").filter(Boolean),
         "--lang",
@@ -142,21 +142,31 @@ it("covers every public command help in both languages without creating state", 
       expect(result.stdout).toContain(lang === "en" ? "Usage:" : "用法：");
       if (lang === "en") {
         expect(result.stdout).not.toMatch(/[\p{Script=Han}]/u);
-        const children =
-          result.stdout.split("Commands:\n")[1]?.split("\n\n")[0].split("\n") ??
-          [];
-        for (const line of children) {
-          const child = /^  ([a-z][a-z-]*)\b/.exec(line)?.[1];
-          if (child && child !== "help") {
-            const path = [command, child].filter(Boolean).join(" ");
-            if (!commands.includes(path)) commands.push(path);
-          }
+      }
+      const heading = lang === "en" ? "Commands:\n" : "\u547d\u4ee4\uff1a\n";
+      const children =
+        result.stdout.split(heading)[1]?.split("\n\n")[0].split("\n") ?? [];
+      for (const line of children) {
+        const child = /^  ([a-z][a-z-]*)\b/.exec(line)?.[1];
+        if (child && child !== "help") {
+          const path = [command, child].filter(Boolean).join(" ");
+          if (!commands.includes(path)) commands.push(path);
         }
       }
     }
-  }
-  expect(existsSync(join(home, ".deckflow"))).toBe(false);
-}, 30000);
+    expect(commands).toEqual(
+      expect.arrayContaining([
+        "grant",
+        "share",
+        "star",
+        "batch",
+        "capabilities",
+      ]),
+    );
+    expect(existsSync(join(home, ".deckflow"))).toBe(false);
+  },
+  30000,
+);
 
 it("keeps language-like option values and -- operands as data", () => {
   const result = run(

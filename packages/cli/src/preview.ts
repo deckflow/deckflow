@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { dirname, join, extname } from "node:path";
-import { link, mkdir, rm, writeFile } from "node:fs/promises";
+import { link, lstat, mkdir, rm, writeFile } from "node:fs/promises";
 import { CliError, type Context, usage, unsupported } from "./core.js";
 import { t } from "./i18n.mjs";
 
@@ -74,7 +74,91 @@ function dimensions(b: Buffer) {
   }
   throw unsupported("WebP");
 }
-type Page = {
+type PreviewSource = {
+  url: string;
+  mediaType?: string;
+  bytes?: number;
+  sha256?: string;
+};
+export const imageLimit = 8 * 1024 * 1024;
+export async function fetchPreview(
+  ctx: Context,
+  data: PreviewSource,
+  limit = imageLimit,
+) {
+  if (data.mediaType !== "image/webp")
+    throw unsupported(data.mediaType ?? "WebP");
+  const declared = data.bytes;
+  if (
+    typeof declared !== "number" ||
+    !Number.isSafeInteger(declared) ||
+    declared < 30 ||
+    declared > Math.min(limit, imageLimit) ||
+    !data.sha256
+  )
+    throw unsupported("WebP / 8 MiB");
+  const mismatch = () =>
+    new CliError(
+      "DOWNLOAD_INTEGRITY_FAILED",
+      t("下载内容与服务端校验值不一致"),
+      9,
+    );
+  const res = await ctx.fetch(data.url, {
+    signal: AbortSignal.timeout(ctx.requestMs),
+    redirect: "error",
+  });
+  if (!res.ok || !res.body) {
+    await res.body?.cancel();
+    throw Object.assign(new Error(t("没有可用预览产物")), {
+      status: res.status,
+    });
+  }
+  const reader = res.body.getReader();
+  const bytes = Buffer.alloc(declared);
+  let cursor = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (cursor + value.length > bytes.length) throw mismatch();
+      bytes.set(value, cursor);
+      cursor += value.length;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  if (
+    cursor !== declared ||
+    createHash("sha256").update(bytes).digest("hex") !== data.sha256
+  )
+    throw mismatch();
+  const [width, height] = dimensions(bytes);
+  if (!width || !height || Math.max(width, height) > 1280)
+    throw unsupported("WebP 1280px");
+  return { bytes, width, height };
+}
+
+export async function availablePath(path: string) {
+  try {
+    await lstat(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    throw error;
+  }
+  throw Object.assign(new Error(t("目标已存在")), { code: "EEXIST" });
+}
+
+export async function writePreview(path: string, bytes: Buffer) {
+  const tmp = join(dirname(path), ".deckflow-" + randomUUID() + ".tmp");
+  try {
+    await writeFile(tmp, bytes, { flag: "wx", mode: 0o600 });
+    await link(tmp, path);
+  } finally {
+    await rm(tmp, { force: true });
+  }
+}
+
+export type Page = {
   page: number;
   retrieval: {
     params: {
@@ -87,6 +171,35 @@ type Page = {
     };
   };
 };
+export async function loadPreview(
+  ctx: Context,
+  item: Page,
+  remaining?: number,
+) {
+  const api = await ctx.client();
+  const params = item.retrieval.params;
+  if (!params.revisionId) throw unsupported("--revision");
+  const data = await api("conversion.content", {
+    ...params,
+    revisionId: params.revisionId,
+    deliveryStatus: true,
+  });
+  if (
+    data.revisionId !== params.revisionId ||
+    data.operationId !== params.operationId ||
+    data.artifactId !== params.artifactId
+  )
+    throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
+  if (data.deliveryStatus?.deliverable === false)
+    throw new CliError(
+      data.deliveryStatus.code ?? "PERMISSION_DENIED",
+      t("没有可用预览产物"),
+      5,
+    );
+
+  return fetchPreview(ctx, data, remaining);
+}
+
 export async function savePreviews(
   ctx: Context,
   items: Page[],
@@ -95,8 +208,7 @@ export async function savePreviews(
 ) {
   if (!output || (single && extname(output).toLowerCase() !== ".webp"))
     throw usage("--page N --output FILE.webp | --pages N-M --output DIR/");
-  const api = await ctx.client(),
-    completed: string[] = [];
+  const completed: string[] = [];
   for (const item of items) {
     const path = single
       ? ctx.path(output)
@@ -111,62 +223,18 @@ export async function savePreviews(
       continue;
     }
     try {
-      const data = await api("conversion.content", {
-        ...params,
-        revisionId: params.revisionId,
-        deliveryStatus: true,
-      });
-      if (
-        data.revisionId !== params.revisionId ||
-        data.operationId !== params.operationId ||
-        data.artifactId !== params.artifactId
-      )
-        throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
-      if (data.deliveryStatus?.deliverable === false)
-        throw new CliError(
-          data.deliveryStatus.code ?? "PERMISSION_DENIED",
-          t("没有可用预览产物"),
-          5,
-        );
-      if (data.mediaType !== "image/webp") throw unsupported(data.mediaType);
-      const res = await ctx.fetch(data.url, {
-        signal: AbortSignal.timeout(ctx.requestMs),
-      });
-      if (!res.ok) {
-        await res.body?.cancel();
-        throw Object.assign(new Error(t("没有可用预览产物")), {
-          status: res.status,
-        });
-      }
-      const bytes = Buffer.from(await res.arrayBuffer());
-      if (
-        bytes.length !== data.bytes ||
-        createHash("sha256").update(bytes).digest("hex") !== data.sha256
-      )
-        throw new CliError(
-          "DOWNLOAD_INTEGRITY_FAILED",
-          t("下载内容与服务端校验值不一致"),
-          9,
-        );
-      const [width, height] = dimensions(bytes);
-      if (!width || !height || Math.max(width, height) > 1280)
-        throw unsupported("WebP 1280px");
+      await availablePath(path);
+      const { bytes, width, height } = await loadPreview(ctx, item);
       if (!single) await mkdir(dirname(path), { recursive: true });
-      const tmp = join(dirname(path), ".deckflow-" + randomUUID() + ".tmp");
-      try {
-        await writeFile(tmp, bytes, { flag: "wx", mode: 0o600 });
-        await link(tmp, path);
-      } finally {
-        await rm(tmp, { force: true });
-      }
+      await writePreview(path, bytes);
       completed.push(path);
       Object.assign(item, {
         local_path: path,
         width,
         height,
-        revision: data.revisionId,
+        revision: params.revisionId,
         locator: { page: item.page },
-        mime_type: data.mediaType,
+        mime_type: "image/webp",
       });
     } catch (error) {
       if (completed.length)

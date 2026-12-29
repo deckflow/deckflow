@@ -1,4 +1,245 @@
 export default {
+  "当前授权和筛选范围内没有可用资料，无法回答。未提交问答，未计费。":
+    "No eligible material is available in the authorized selection. No answer request was submitted or charged.",
+  "历史版本索引不可用时，可用 cat 复核已保存的正文。":
+    "If the historical index is unavailable, use cat to review retained text.",
+  "不支持指定 MIME 类型，服务端会自动探测。请省略 --type":
+    "Unsupported. Omit --type so the service can detect the MIME type.",
+  "grep 匹配原文，search 返回已有证据，ask 基于指定资料作答，成功回答会计费。":
+    "grep matches text, search returns existing evidence, and ask answers from selected sources. Successful answers incur a charge.",
+  "ok=true 表示请求成功。只有 data.status=answered 才有答案。若为 no_answer，请检查 reason。":
+    "ok=true means the request succeeded. Only data.status=answered indicates an answer. For no_answer, check reason.",
+  "coverage.completeness=partial 表示只覆盖部分资料。重试同一问题和范围时复用原来的 --idempotency-key。":
+    "coverage.completeness=partial means only part of the material was covered. Reuse the original --idempotency-key when retrying the same question and scope.",
+  "批量计划已变化，请重新预检": "The batch plan has changed. Review it again",
+  所选对象的路径不适合本地保存: "A selected path is unsafe for local storage",
+  "选择清单与当前服务、账号或工作区不符":
+    "The selection does not belong to the current server, account or workspace",
+  "额外选择一个对象，可重复": "Include another object, repeatable",
+  下载整个目录并保留原目录结构: "Download the entire directory tree",
+  "仅在本地生成 ZIP 文件": "Create a local ZIP archive only",
+  "按上次返回的清单 ID 继续本地下载":
+    "Resume a local download using its returned manifest ID",
+  下载目标或已保存文件发生变化:
+    "The download destination or a saved file has changed",
+  预检或执行一组固定对象上的操作:
+    "Review or apply actions to a fixed selection",
+  "使用已预检清单，确认执行时加 --yes":
+    "Use a reviewed plan. Add --yes to apply it",
+  "给所选对象加标签，可重复": "Add a tag to the selected objects, repeatable",
+  将所选对象移入指定目录: "Move the selection into a directory",
+  给所选对象标星: "Star the selected objects",
+  将所选对象移入废纸篓: "Move the selection to Trash",
+  "必须先预检并指定批量计划 ID":
+    "Review the selection first and supply its batch plan ID",
+  "本地 ZIP 超过容量，请拆分下载":
+    "This ZIP exceeds local archive limits. Split the download",
+  "选择的对象过多，请缩小范围": "The selection is too large. Narrow your query",
+  "查看文档的临时链接，提供名称则创建":
+    "List temporary links for a document, or supply a label to create one",
+  列出本空间内本人创建且仍有权管理的有效链接:
+    "List active links you created and can still manage in this workspace",
+  "链接名称，仅用于识别": "Link label for identification only",
+  "撤销本人创建的有效链接，可按名称或 ID 指定":
+    "Disable your active links, optionally by label or ID",
+  "与 --off 一起按唯一 ID 撤销一条链接":
+    "Use with --off to revoke one link by its unique ID",
+  "仅与 --off 一起使用，包含其他创建者的链接":
+    "Include links by other creators. Requires --off",
+  "旧版 share DOC 现仅查询。创建请用 share DOC LABEL。撤销多条前请先预检并确认。临时链接不改变成员权限或分享页。":
+    "share DOC now lists links. Use share DOC LABEL to create one. Preview and confirm bulk revocation. Member access and share pages are unchanged.",
+  "链接名称必须包含 1 至 64 个字符，不能含控制字符":
+    "A label needs 1 to 64 characters without control characters",
+  "创建链接必须指定名称，请使用 share DOC LABEL":
+    "Creating a link requires a label. Use share DOC LABEL",
+  "temp-link 已移除。请用 deckflow share DOC LABEL 创建，使用 share DOC --off --id ID 精确撤销。":
+    "temp-link was removed. Use deckflow share DOC LABEL to create a link or share DOC --off --id ID to revoke one.",
+  请指定有效命令: "Specify a valid command",
+  离线查看命令参数和结果结构:
+    "Inspect command arguments and result schemas offline",
+  "离线查看客户端能力、权限与潜在费用":
+    "Inspect client capabilities, permissions and possible charges offline",
+  "选区超过概览容量，请缩小页码范围":
+    "The page range exceeds grid capacity. Request fewer pages",
+  "将已有预览合成带页码的本地概览，例如 4x4":
+    "Combine existing previews into a numbered contact sheet, e.g. 4x4",
+  "视频取帧间隔，单位秒": "Video frame interval in seconds",
+  选择已有预览的画板: "Select a saved artboard preview",
+  选择已有预览的角度: "Select a saved viewing angle",
+  "ZIP 条目仅可通过 ls 列举": "ZIP entries are available through ls only",
+  "单图或概览写入 .webp，图组写入目录，不覆盖":
+    "Save a single image or grid as .webp, or a group in a directory. Existing files are preserved",
+  "使用 open FILE 生成固定版本的查看器链接":
+    "Use open FILE for a revision-pinned viewer link",
+  "部分位置缺少预览：{0}": "Some positions have no preview: {0}",
+  该选区没有对应的已有预览: "No saved preview matches this selection",
+  "无法核对标签或星标状态，请重新读取对象":
+    "Could not verify the tags or star. Read the object again",
+  "标签名称必须包含 1 至 64 个字符，不能含控制字符":
+    "A tag name needs 1 to 64 characters without control characters",
+  需要对象编辑权才能修改标签:
+    "Editing tags requires edit access to this object",
+  "多个标签名称相同，请使用 id:<标签ID>":
+    "Multiple tags have that name. Use id:<tag-id>",
+  未找到指定的空间标签: "Workspace tag not found",
+  需要工作区管理权才能创建标签:
+    "Only a workspace administrator can create tags",
+  取消指定关联或星标: "Remove tag associations or your star",
+  "按名称添加、查看或取消文件与目录的空间标签":
+    "Add, list or remove workspace tags on a file or folder by name",
+  列出当前工作区中的标签定义: "List tag definitions in this workspace",
+  "多个标签名用空格分开。名称含空格时请加引号。仅指定对象时查看标签，加 --off 清空该对象的关联。":
+    "Separate names with spaces and quote names containing spaces. An object alone lists its tags. Add --off to clear its associations.",
+  "为自己收藏文件或目录，使用 --off 取消收藏":
+    "Star a file or folder for yourself. Use --off to remove your star",
+  请输入非负秒数: "Enter a nonnegative time in seconds",
+  "--ref 需要文件引用": "--ref requires a document URI",
+  "仅覆盖 ": "Partial coverage ",
+  "覆盖 ": "Coverage ",
+  覆盖未知: "Coverage unknown",
+  "无法作答 ": "No answer ",
+  需打开页面核对画面: "Open the page for visual verification",
+  冲突: "Conflict",
+  引用缺失或不完整: "Citations missing or incomplete",
+  "计费单位 ": "Charged units ",
+  "基于指定资料回答并列出证据，成功作答时计费":
+    "Answer from selected evidence. Successful answers incur a charge",
+  问答预检: "Answer preview",
+  "可能计费 ": "Potential units ",
+  "未提交，未计费": "No submission or charge",
+  所选资料暂不可用于问答: "Selected evidence is not ready for answers",
+  暂不支持多轮会话: "Multi-turn sessions are unavailable",
+  指定文件版本: "Pin a file revision",
+  "重复传入以限定多项证据，最多 12 项":
+    "Repeat to select up to 12 document references",
+  仅用同一请求重试: "Reuse only with the same request",
+  "省略范围时查询整个工作区。先用 --dry-run 核对覆盖与费用。":
+    "The default scope is the workspace. Preview coverage and cost with --dry-run.",
+  "解包 ZIP 到工作区目录": "Extract a ZIP to a workspace folder",
+  "压缩工作区 PDF 或 PPTX 并保存同格式副本":
+    "Compress a workspace PDF or PPTX into a separate copy",
+  "用工作区引用、本地文件或网页地址创建任务":
+    "Create a job from a workspace reference, local file or URL",
+  "请输入带单位的目标大小，例如 10MB 或 10MiB":
+    "Include a size unit, for example 10MB or 10MiB",
+  "打包目录需要 -r，不能选择工作区根目录":
+    "Pass -r to include folders. The workspace root cannot be archived",
+  任务类型不匹配: "The task type does not match",
+  工作区文件任务失败: "The workspace file job failed",
+  服务无法验证工作区任务: "The server cannot validate this workspace job",
+  工作区文件任务当前不可执行: "The workspace file job is unavailable",
+  "将工作区文件或目录打包为新的 ZIP":
+    "Package workspace files or folders into a new ZIP",
+  包含目录及全部后代: "Include folders and all descendants",
+  查询打包任务: "Check a ZIP job",
+  等待工作区任务完成: "Wait for the workspace job to finish",
+  "工作区文件引用，适用于 extract 和 compress":
+    "Workspace file reference for extract and compress",
+  "工作区目标目录，默认源文件所在目录":
+    "Workspace destination folder. Defaults to the source folder",
+  "期望体积，例如 10MB，不能保证达到":
+    "Best-effort target size, for example 10MB",
+  同格式副本文件名: "Filename for the same-format copy",
+  不支持的工作区输入格式: "Unsupported workspace input format",
+  解包不能设置压缩参数或输出文件名:
+    "Extract does not accept compression options or an output filename",
+  服务端返回的生命周期操作与请求不一致:
+    "The server returned a different lifecycle operation",
+  不能在预检中提交操作: "Cannot commit an operation during a dry run",
+  "复制文件或目录，省略目标时在原处自动命名":
+    "Copy a file or directory, or omit the destination to create a uniquely named sibling",
+  枚举直接成员或文档引用列表: "List direct members or document references",
+  "直接成员或 references 文档引用":
+    "Direct members or references to other documents",
+  "查找指定文档内部的图表、表格或图片":
+    "Find charts, tables or images inside a document",
+  "按文件大小过滤，例如 >100MB 或 <=5MiB":
+    "Filter by size, e.g. >100MB or <=5MiB",
+  "修改时间下限，包含该时刻": "Modified at or after this time",
+  "修改时间上限，不包含该时刻": "Modified before this time",
+  "文件格式、类别、MIME 类型或内部对象类型":
+    "Format, category, MIME type or internal object type",
+  该版本没有可枚举的成员清单: "A member list is unavailable for this revision",
+  "枚举结果已变化，请移除游标再试":
+    "The listing has changed. Retry without the cursor",
+  无效的文件大小条件: "Invalid file size filter",
+  无效的容器或子集: "Invalid container or subset",
+  当前服务未提供授权成员枚举:
+    "The server does not provide authorized member listings",
+  "已达到正文匹配预算，请缩小选区":
+    "Match budget exceeded. Narrow the selection",
+  仅匹配本人已加星标的对象: "Only match objects you have starred",
+  "标签名称或 id:ID，可重复，取交集":
+    "Tag name or id:ID. Repeat to require all tags",
+  按标签颜色筛选: "Filter by tag color",
+  仅匹配有权查看的有效临时链接: "Only match active temporary links you may see",
+  文件格式或扩展名: "File format or extension",
+  "创建时间下限，包含该时刻": "Created at or after this time",
+  "创建时间上限，不包含该时刻": "Created before this time",
+  无效的集合筛选条件: "Invalid collection filters",
+  请求的集合筛选条件: "Requested collection filters",
+  只匹配字面量: "Match literal text",
+  "使用 RE2 正则表达式（默认）": "Use RE2 regular expressions (default)",
+  在已授权的正文中匹配原文: "Find exact matches in authorized content",
+  "--literal 与 --regex 不能同时使用":
+    "--literal and --regex cannot be combined",
+  "请指定整个文件或目录，不能使用版本或选区":
+    "Select a whole file or folder without a revision or selection",
+  "请指定文件或目录，不能使用工作区根目录":
+    "Select a file or folder below the workspace root",
+  "请使用 --user 或 --subject-role 指定一个授权对象":
+    "Choose exactly one subject using --user or --subject-role",
+  "空间角色必须是 manager、teammate、restricted 或 guest":
+    "Workspace role must be manager, teammate, restricted or guest",
+  "预检结果已变化，请重新执行 --dry-run":
+    "The plan has changed. Run --dry-run again.",
+  服务端返回的授权对象与请求不一致:
+    "The access review did not match the requested subject or object",
+  "这些选项需要同时指定 --permissions": "These options require --permissions",
+  查询单个授权对象时不能分页:
+    "Pagination is only available when listing direct grants",
+  "对象权限必须是 reader、editor、manager 或 none":
+    "Access role must be reader, editor, manager or none",
+  "成员 ID、规范邮箱或完整姓名，须唯一匹配":
+    "Unique member ID, email address or exact full name",
+  "空间角色 manager、teammate、restricted 或 guest，与 --user 互斥":
+    "Workspace role manager, teammate, restricted or guest. Mutually exclusive with --user.",
+  "reader 可读取、下载和复制当前及历史版本。保存副本需另有目标创建权。撤销只移除直接规则，仍可继承权限。":
+    "A reader can read, download and copy current and past revisions. Saving a copy requires create access at the destination. Revoking removes the direct rule only. Inherited access may remain.",
+  "列出直接授权，或查询指定成员的实际权限":
+    "List direct grants or inspect a member’s effective access",
+  设置文件或目录的直接权限: "Set a direct access rule on a file or folder",
+  移除文件或目录的直接权限: "Remove a direct access rule from a file or folder",
+  "执行前核对 --dry-run 返回的 action_id":
+    "Verify the action_id from --dry-run before applying",
+  "设置 reader、editor、manager 或明确拒绝 none":
+    "Set reader, editor, manager or an explicit denial with none",
+  "按关键词、语义或混合相关性搜索，不生成回答":
+    "Search by keyword, meaning or both without generating an answer",
+  "lexical 关键词、semantic 语义或 hybrid 混合":
+    "lexical for keywords, semantic for meaning or hybrid for both",
+  "搜索模式必须是 lexical、semantic 或 hybrid":
+    "Search mode must be lexical, semantic or hybrid",
+  "检索条件或索引已变化，请去掉 --cursor 重新查询":
+    "Invalid cursor or changed search conditions or index. Run the query again without --cursor",
+  当前服务不支持请求的搜索模式:
+    "The requested search mode is unavailable on this server",
+  请求范围内没有可用的搜索索引:
+    "No search index is ready in the requested scope",
+  "seek 已移除，请使用 deckflow search <query> [scope] --mode semantic":
+    "seek was removed. Use deckflow search <query> [scope] --mode semantic",
+  关键词和语义检索的分数不可跨模式比较:
+    "Scores are relative to the selected mode and cannot be compared across modes",
+  "生成固定版本的查看器链接，需在浏览器登录":
+    "Get a viewer URL pinned to a revision. Sign in in your browser.",
+  "定位到媒体中的指定秒数，例如 35s":
+    "Go to a time in seconds, for example 35s",
+  "媒体起点秒数，包含起点": "Media start in seconds, inclusive",
+  "媒体终点秒数，不含终点": "Media end in seconds, exclusive",
+  "生成链接不会创建分享或启动浏览器。请使用 open FILE 代替 view FILE --url。":
+    "This does not share the file or launch a browser. Use open FILE instead of view FILE --url.",
+  该版本不支持指定的查看位置:
+    "The viewer does not support this location for the selected revision",
   "按原页码读取，页码从 1 开始": "Read by original page number, starting at 1",
   "页区间，包含两端": "Inclusive page range",
   "读取原文行号，从 1 开始": "Read an original text line, starting at 1",
@@ -109,28 +350,16 @@ export default {
   "请使用原任务令牌设置 DECKFLOW_JOB_TOKEN":
     "Missing task token. Set DECKFLOW_JOB_TOKEN to the original token.",
   "jobs 必须包含本地文件路径": "Expected jobs with local file paths",
-  "内部备注不得超过 64 个字符":
-    "Private labels can contain at most 64 characters",
   服务端未返回有效的关闭数量: "The server did not return a valid link count",
   "未指定编辑参数时在终端编辑标题和描述。":
     "Omit edit options to edit the title and description interactively.",
   描述: "Description",
   "tool 已移除，请使用 deckflow app。": "tool was removed. Use deckflow app.",
-  "temp-link 已移除。请用 deckflow share <doc> 创建链接。单条管理请使用 Web，--off 会关闭该文档的所有临时链接。":
-    "temp-link was removed. Create links with deckflow share <doc>. Manage individual links on the web. --off disables ALL temporary links for this document.",
   "share {0} 已移至 deckflow page {1}。若要分享同名文档，请使用 id:{0}。":
     "share {0} moved to deckflow page {1}. To share a document with that ID, use id:{0}.",
-  通过临时链接分享文档: "Share a document using a temporary link",
   "链接有效期，默认 24h": "Link lifetime (default: 24h)",
-  "内部备注，不用于授权": "Private label, does not grant access",
   允许下载原文件: "Allow original file downloads",
   允许对查看的版本提交反馈: "Allow feedback on the viewed revision",
-  "关闭此文档由 Web 和 CLI 创建的全部有效临时链接":
-    "Disable ALL active temporary links for this document, including web and CLI links",
-  "每次创建独立链接，自动过期。打开时显示当前有效版本，最多允许 3 个浏览器身份。--off 保留已有反馈，不影响分享页、专辑和工作区成员。":
-    "Each invocation creates a new link that expires automatically. Links open the active revision and allow up to 3 browser identities. --off preserves existing feedback, pages, albums and workspace membership.",
-  "--off 不能与 --ttl、--label、--download 或 --feedback 同时使用":
-    "--off cannot be combined with --ttl, --label, --download or --feedback",
   "--ttl 仅支持 3h、24h 或 48h": "--ttl must be 3h, 24h or 48h",
   "已关闭临时链接。": "Temporary links disabled.",
   服务端未返回有效的分享链接: "The server did not return a valid share URL",
@@ -374,7 +603,8 @@ export default {
   保存默认工作空间: "Save default workspace",
   "区域 ID": "Region ID",
   列出文件与目录: "List files and directories",
-  读取对象信息: "Read object information",
+  "查询指定版本的读取能力、成员和当前权限":
+    "Check reading capabilities, members and permissions for a revision",
   "读取原文、已有解析正文或大纲":
     "Read original text, an existing parse or an outline",
   "输出格式为 text、markdown、json 或单表 csv":
@@ -459,7 +689,6 @@ export default {
   移动的调用方幂等键: "Caller-supplied idempotency keys for moving",
   不能移动根目录: "Cannot move the root directory",
   不能移动到自身后代: "Cannot move into a descendant",
-  同时移动和改名: "Moving and renaming at the same time",
   "复制目录需要 --recursive": "Copying a directory requires --recursive",
   不能复制到自身或后代: "Cannot copy into itself or a descendant",
   父目录复制失败: "Parent directory copy failed",

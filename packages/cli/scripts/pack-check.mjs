@@ -206,6 +206,8 @@ try {
   assert.match(rootHelp, /Usage: deckflow/);
   assert.match(rootHelp, /\btrash\b/);
   assert.match(rootHelp, /^\s+open\s/m);
+  assert.doesNotMatch(rootHelp, /^\s+seek\b/m);
+  assert.match(rootHelp, /^\s+search\b/m);
   assert.doesNotMatch(rootHelp, /^\s+ops\s/m);
   assert.deepEqual(
     JSON.parse(await run(["app", "capabilities", "--json"])).data.items.map(
@@ -213,6 +215,10 @@ try {
     ),
     ["convert", "render"],
   );
+  const appCatalog = JSON.parse(await run(["app", "capabilities", "--json"]))
+    .data.app_ids;
+  for (const name of ["extract", "compress"])
+    assert.ok(appCatalog.includes(name));
   assert.doesNotMatch(rootHelp, /^\s+rm(?:\s|\[|<)/m);
   const artifactHash = createHash("sha256")
     .update(await readFile(join(installed, "dist/cli.js")))
@@ -271,8 +277,22 @@ try {
       "run",
       "tests/cli.test.ts",
       "tests/cat-representation.test.ts",
+      "tests/open.test.ts",
+      "tests/ask.test.ts",
+      "tests/permissions.test.ts",
+      "tests/sharing.test.ts",
+      "tests/discovery.test.ts",
+      "tests/manifest.test.ts",
+      "tests/lifecycle.test.ts",
+      "tests/archive.test.ts",
+      "tests/preflight.test.ts",
+      "tests/marks.test.ts",
+      "tests/view.test.ts",
+      "tests/batch.test.ts",
+      "tests/download-tree.test.ts",
+      "tests/documentation.test.ts",
       "-t",
-      "issue 153|issue 172|trash|document access and migration|saves authorized|workspace deletion|reports blockers|textutil",
+      "document sharing|issue 180|rejects star and tag plans|issue 186|issue 187|issue 168|issue 130|previews reuse and creation|denies missing names|sets and unsets a private star|issue 135|issue 167|offline command manifests|workspace archive jobs|requires explicit consent|binds trash|automatic sibling names|keeps named copy|issue 140|issue 153|issue 155|issue 169|issue 170|issue 171|issue 172|issue 173|issue 183|issue 184|grant and revoke|ask |trash|document access and migration|saves authorized|workspace deletion|reports blockers|textutil",
     ],
     {
       stdio: "inherit",

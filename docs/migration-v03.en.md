@@ -34,7 +34,7 @@ Use the same Node/npm environment and global prefix. Do not delete `~/.deckflow/
 | file convert                   | app convert; no managed file by default |
 | revision list/restore          | version ls/restore                      |
 | usage                          | ws usage/quota/balance                  |
-| open file                      | open FILE                               |
+| open | Print a pinned viewer URL without launching a browser |
 
 Legacy api/action commands are removed. `--space` becomes `--ws`; `DECKFLOW_SPACE` becomes `DECKFLOW_WORKSPACE`; timeout accepts integer seconds. JSON failures except for `share` move from stderr to stdout with an ok/error/meta envelope. Old exit mappings no longer apply.
 
@@ -49,13 +49,13 @@ Old commands exit with a migration hint. Move scripts before upgrading. Use `id:
 | Previous command                                                           | Replacement                                |
 | -------------------------------------------------------------------------- | ------------------------------------------ |
 | `tool …`                                                                   | `app …`                                    |
-| `temp-link create DOC --ttl 3 --allow-download true --allow-feedback true` | `share DOC --ttl 3h --download --feedback` |
+| `temp-link create DOC --ttl 3 --allow-download true --allow-feedback true` | `share DOC LABEL --ttl 3h --download --feedback` |
 | `share list/get`                                                           | `page ls/info`                             |
 | `share create --title TITLE`                                               | `page create TITLE`                        |
 | `share update/revoke`                                                      | `page edit/unpublish`                      |
 | `share open/delete/item`                                                   | `page open/delete/item`                    |
 
-Manage individual links on the web. **Never replace a single-link deletion with `share DOC --off`.** It closes every active link to that document, including web links. See the [command reference](commands.en.md) for album support and shell completion.
+`share DOC` now lists active links. Supply a label to create one. Replace a single deletion with `share DOC --off --id LINK_ID`. Without a selection, `--off` covers your own links. Document managers can include other creators explicitly with `--all`. See [temporary links](sharing.en.md) and the [command reference](commands.en.md).
 
 Run `pnpm ci:check` before release. Package validation checks the packed command tree (trash present, legacy rm absent) and records the source commit, dirty state, CLI SHA-256 and archive SHA-256. A dirty build is not proof of reproducibility from that commit.
 
@@ -69,3 +69,7 @@ The local CLI tag `v0.5.0` (`09764f16492325db7b0dda982bd1b88d190cbb24`) and deck
 ## Command migration
 
 Replace `ops convert`, `ops render` and `ops capabilities` with `app convert`, `app render` and `app capabilities`. Supplying an app ID still queries that app. Use `open FILE` for document links. For workspace deletion, add `--yes` to scripts using `ws rm ID --confirm ID`. Either flag alone fails. Neither flag means read-only preflight.
+
+## Semantic retrieval migration
+
+Replace `deckflow seek "竞品" /Reports --limit 5` with `deckflow search "竞品" /Reports --mode semantic --limit 5`. Start without the old cursor.

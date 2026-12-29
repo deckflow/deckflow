@@ -232,6 +232,53 @@ describe("issue 153: existing revision representations", () => {
     ]);
   });
 
+  it.each([
+    ["current", []],
+    ["historical", ["--revision", "r1"]],
+  ] as const)(
+    "checks a %s PDF before fetching text for a whole document or a page",
+    async (version, args) => {
+      format = "pdf";
+      if (version === "historical") current = "r2";
+      for (const location of [[], ["--page", "18"]]) {
+        const selection = ["id:f1", ...args, ...location];
+        for (const status of ["ready", "empty", "not_ready", "unsupported"]) {
+          const available = status === "ready" || status === "empty";
+          response = {
+            status,
+            coverage: { total: 1, returned: available ? 1 : 0, offset: 0 },
+            missing: available ? [] : [{ reason: status }],
+          };
+          const before = parsedQueries().length;
+          if (available) {
+            const plan = await data(...selection, "--dry-run");
+            expect(plan).toMatchObject({ dry_run: true });
+            expect(JSON.stringify(plan)).not.toContain(marker);
+            response.items = [
+              { page: 18, text: status === "empty" ? "" : marker },
+            ];
+            expect(await data(...selection)).toMatchObject({
+              status,
+              content: status === "empty" ? "" : marker,
+            });
+          } else {
+            const plan = await failure(...selection, "--dry-run");
+            const executed = await failure(...selection);
+            expect(plan.code).toBe("PARSE_" + status.toUpperCase());
+            expect(executed.code).toBe(plan.code);
+          }
+          const [first, second] = parsedQueries().slice(before);
+          expect(first).toEqual({ ...second, dryRun: "true" });
+          expect(second.dryRun).toBeUndefined();
+        }
+      }
+      expect(
+        requests.some((url) => /\/(bytes|content)$/.test(url.pathname)),
+      ).toBe(false);
+    },
+    20000,
+  );
+
   it("reports missing pages without substituting another page or hiding a partial result", async () => {
     format = "pdf";
     const missing = [{ page: 18, reason: "not_ready" }];

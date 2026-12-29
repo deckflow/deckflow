@@ -100,3 +100,7 @@ console.log(page.status, page.source, page.coverage, page.missing);
 ## 反馈问题
 
 欢迎通过 [GitHub Issues](https://github.com/deckflow/deckflow/issues) 提交缺陷和功能建议。报告缺陷时，请附上 SDK 版本、运行环境、最小复现代码、预期结果和实际结果。请先移除令牌、API Key、签名地址和私人文件内容。
+
+## 直接成员与文档发现
+
+CLI 用 `ls` 枚举对象的直接成员。用 `file.capabilities` 查询支持的子集，`file.discover` 筛选资源，`revision.members` 读取已有版本结构，`fileLink.list` 的 `direction=sources` 列举有权查看的文档引用。续页保持账号、父对象、版本和筛选条件不变。

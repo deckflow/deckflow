@@ -36,7 +36,7 @@ deckflow --no-input --json config get lang
 | file convert                   | app convert；默认不创建受管文件   |
 | revision list/restore          | version ls/restore                |
 | usage                          | ws usage/quota/balance            |
-| open 文件                      | open FILE                         |
+| open | 输出固定版本的文档链接，不启动浏览器 |
 
 旧 api/action 入口已移除。`--space` 改为 `--ws`，`DECKFLOW_SPACE` 改为 `DECKFLOW_WORKSPACE`，timeout 改为整数秒。除 `share` 外，JSON 失败从 stderr 移到 stdout，并使用 ok/error/meta envelope；旧退出码映射不再适用。
 
@@ -51,13 +51,13 @@ deckflow --no-input --json config get lang
 | 旧命令                                                                     | 新命令                                     |
 | -------------------------------------------------------------------------- | ------------------------------------------ |
 | `tool …`                                                                   | `app …`                                    |
-| `temp-link create DOC --ttl 3 --allow-download true --allow-feedback true` | `share DOC --ttl 3h --download --feedback` |
+| `temp-link create DOC --ttl 3 --allow-download true --allow-feedback true` | `share DOC LABEL --ttl 3h --download --feedback` |
 | `share list/get`                                                           | `page ls/info`                             |
 | `share create --title TITLE`                                               | `page create TITLE`                        |
 | `share update/revoke`                                                      | `page edit/unpublish`                      |
 | `share open/delete/item`                                                   | `page open/delete/item`                    |
 
-单条链接管理请使用 Web。**切勿把旧的单条删除直接替换成 `share DOC --off`。** 该操作会关闭此文档的所有有效临时链接，包括 Web 创建的链接。专辑支持范围与补全安装见[命令参考](commands.md)。
+`share DOC` 改为查询，创建时必须提供名称。单条删除改用 `share DOC --off --id LINK_ID`。不指定选择条件时 `--off` 覆盖本人创建的有效链接。文档管理者使用 `--all` 才包含其他创建者。详见[文档临时链接](sharing.md)和[命令参考](commands.md)。
 
 发布前运行 `pnpm ci:check`。安装包验证直接检查打包后的根帮助（含 trash、不含旧 rm），并记录源码提交、工作区是否有未提交改动、CLI 与归档的 SHA-256；有未提交改动的记录不能作为某个提交的可复现发布证明。
 
@@ -71,3 +71,7 @@ deckflow --no-input --json config get lang
 ## 命令迁移
 
 将 `ops convert`、`ops render`、`ops capabilities` 分别迁至 `app convert`、`app render`、`app capabilities`。指定应用 ID 时仍查询该应用。文档链接请使用 `open FILE`。原 `ws rm ID --confirm ID` 脚本须追加 `--yes`。只传一项确认会失败，两项都不传时仅预检。
+
+## 语义检索迁移
+
+将 `deckflow seek "竞品" /Reports --limit 5` 改为 `deckflow search "竞品" /Reports --mode semantic --limit 5`。首次查询去掉旧游标。

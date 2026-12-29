@@ -125,7 +125,28 @@ export async function readInput(
     if (mode === "get" || o.url)
       throw unsupported(t("局部引用不能用于整件读取"));
     if (mode === "info") return { path: "id:" + ref.fileId, options: o, ref };
-    if (
+    if ((mode === "open" || mode === "view") && child?.kind === "sheet") {
+      if (
+        [
+          "page",
+          "pages",
+          "line",
+          "lines",
+          "at",
+          "start",
+          "end",
+          "path",
+          "artboard",
+          "angle",
+        ].some((k) => o[k] !== undefined) ||
+        (o.sheet !== undefined && o.sheet !== child.id) ||
+        (o.range !== undefined &&
+          o.range.toUpperCase() !== selectors?.cell?.toUpperCase())
+      )
+        referenceConflict();
+      o.sheet = child.id;
+      o.range = selectors?.cell;
+    } else if (
       mode === "cat" &&
       child &&
       ["slide", "page", "sheet"].includes(child.kind)
@@ -154,7 +175,7 @@ export async function readInput(
       }
       Object.assign(o, fields);
     } else if (
-      mode === "cat" &&
+      (mode === "cat" || mode === "open" || mode === "view") &&
       !child &&
       keys.length === 1 &&
       selectors?.lines
@@ -178,6 +199,12 @@ export async function readInput(
         : selectors.lines + "-" + selectors.lines;
       if (o.line !== undefined) {
         if (range !== o.line + "-" + o.line) referenceConflict();
+      } else if (
+        (mode === "open" || mode === "view") &&
+        !selectors.lines.includes("-") &&
+        o.lines === undefined
+      ) {
+        o.line = selectors.lines;
       } else {
         if (o.lines !== undefined && o.lines !== range) referenceConflict();
         o.lines = range;
@@ -188,6 +215,17 @@ export async function readInput(
       (child?.kind === "slide" || child?.kind === "page")
     ) {
       if (
+        ((mode === "open" || mode === "view") &&
+          [
+            "line",
+            "lines",
+            "sheet",
+            "range",
+            "at",
+            "start",
+            "end",
+            "path",
+          ].some((k) => o[k] !== undefined)) ||
         o.pages !== undefined ||
         (o.page !== undefined && child.id !== o.page)
       )
@@ -200,7 +238,7 @@ export async function readInput(
       selectors?.pages
     ) {
       if (
-        mode === "cat" &&
+        (mode === "cat" || mode === "open" || mode === "view") &&
         ["line", "lines", "sheet", "range", "at", "start", "end", "path"].some(
           (k) => o[k] !== undefined,
         )

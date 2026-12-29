@@ -14,6 +14,27 @@ type Parsed = Result<"revision.parsed">;
 type Item = Parsed["items"][number];
 type Query = Params<"revision.parsed">;
 type Row = { id: string; path: string };
+function checkRange(range: string) {
+  const [first, last = first, ...extra] = range.split(":");
+  const position = (cell: string) => {
+    const match = /^([A-Z]{1,3})([1-9]\d{0,6})$/.exec(cell);
+    if (!match) throw usage("--range A1:B3");
+    let col = 0;
+    for (const c of match[1]) col = col * 26 + c.charCodeAt(0) - 64;
+    return { col, row: Number(match[2]) };
+  };
+  const a = position(first);
+  const b = position(last);
+  if (
+    extra.length ||
+    a.row > b.row ||
+    a.col > b.col ||
+    b.row > 1048576 ||
+    b.col > 16384 ||
+    (b.row - a.row + 1) * (b.col - a.col + 1) > 1000000
+  )
+    throw usage("--range A1:B3");
+}
 export function validateCat(o: Options) {
   const line = o.line !== undefined || o.lines !== undefined;
   const page = o.page !== undefined || o.pages !== undefined;
@@ -27,7 +48,10 @@ export function validateCat(o: Options) {
     (o.table && o.chart) ||
     ((o.table || o.chart) && !o.page) ||
     (o.range !== undefined && !o.sheet && !o.table) ||
-    o.sheet === "" ||
+    (o.sheet !== undefined &&
+      (!o.sheet.trim() ||
+        o.sheet.length > 255 ||
+        /[\x00-\x1f\x7f\p{Cs}]/u.test(o.sheet))) ||
     (o.source && (o.outline || page || time || o.sheet)) ||
     (o.outline &&
       (o.sheet ||
@@ -48,10 +72,12 @@ export function validateCat(o: Options) {
   }
   if (o.range !== undefined) {
     o.range = o.range.toUpperCase();
-    if (!/^[A-Z]{1,3}[1-9]\d{0,6}(:[A-Z]{1,3}[1-9]\d{0,6})?$/.test(o.range))
-      throw usage("--range A1:B3");
+    checkRange(o.range);
   }
   if (time) {
+    for (const key of ["at", "start", "end"]) {
+      if (o[key] !== undefined) o[key] = o[key].replace(/s$/, "");
+    }
     const valid = (v?: string) =>
       v !== undefined &&
       /^\d+(\.\d{1,3})?$/.test(v) &&
@@ -114,7 +140,7 @@ export function usesParse(format: string, o: Options) {
   );
 }
 
-function location(o: Options) {
+export function location(o: Options) {
   return {
     ...(o.page ? { page: Number(o.page) } : {}),
     ...(o.pages ? { pages: o.pages } : {}),
@@ -145,7 +171,7 @@ function render(item: Item, format: string, outline: boolean) {
   return item.text;
 }
 
-async function parsedRef(
+export async function parsedRef(
   ctx: Context,
   row: Row,
   revisionId: string,
@@ -168,14 +194,29 @@ async function parsedRef(
         kind: ["pptx", "key", "keynote"].includes(format) ? "slide" : "page",
         id: o.page,
       };
+    if (o.chart) ref.selectors = { chart: o.chart };
+    if (o.table)
+      ref.selectors = { table: o.table, ...(o.range ? { cell: o.range } : {}) };
     if (o.pages) ref.selectors = { pages: o.pages };
+    if (o.line || o.lines) ref.selectors = { lines: o.line ?? o.lines! };
     if (o.sheet) {
       ref.child = { kind: "sheet", id: o.sheet };
       if (o.range) ref.selectors = { cell: o.range };
     }
   }
-  if (format) checkFormat(ref, format);
-  return encodeReference(ref);
+  try {
+    if (format) checkFormat(ref, format);
+    return encodeReference(ref);
+  } catch (error) {
+    if (
+      format === "xlsx" &&
+      o.sheet &&
+      error instanceof CliError &&
+      error.code === "INVALID_REFERENCE"
+    )
+      return null;
+    throw error;
+  }
 }
 
 function failure(r: Parsed): never {
@@ -259,7 +300,8 @@ export async function readParsed(
   const chunks: string[] = [];
   let response: Parsed;
   const sep = o.format === "csv" ? "\r\n" : "\n";
-  let count = 0;
+  let count = 0,
+    scanBytes = 0;
   const seen = new Set<string>();
   do {
     response = await api("revision.parsed", { ...query, cursor });
@@ -315,6 +357,8 @@ export async function readParsed(
       );
     if (ctx.opts.dryRun) break;
     for (const item of response.items) {
+      if (o.scan && (scanBytes += Buffer.byteLength(item.text)) > 67108864)
+        throw usage(t("已达到正文匹配预算，请缩小选区"));
       if (ctx.opts.json && o.format !== "json") {
         const { text: _, values: __, ...position } = item;
         locations.push(position);
@@ -349,6 +393,7 @@ export async function readParsed(
     ref,
     locator: Object.keys(locator).length ? locator : null,
     source: response.source,
+    ...(o.scan ? { source_format: format } : {}),
     status: response.status,
     snapshot,
     ...(locations.length ? { locations } : {}),

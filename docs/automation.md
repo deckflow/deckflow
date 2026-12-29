@@ -15,7 +15,7 @@ deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --lim
 
 JSON 结果写入 stdout 并以换行结尾。唯一例外是 `share --json` 失败，此时错误对象写入 stderr，stdout 为空。诊断也写入 stderr，解析该流时请关闭 `--verbose`。
 
-`share` 的 `data` 包含 `id`、`doc_id`、`url`、`expires_at`、`label`、`allow_download` 和 `allow_feedback`。`share --off` 返回 `doc_id`、`deleted_count`。每次创建都使用独立幂等键。响应丢失时请先到 Web 核对，重复运行会创建另一条链接。`--off` 可以重复执行。
+用 `data.operation` 区分 `temporaryLink.list`、`temporaryLink.create` 和 `temporaryLink.disable`。查询返回 `items`。创建返回 `id`、`doc_id`、`url`、`expires_at`、`label`、`allow_download` 和 `allow_feedback`。相同有效名称和策略可重试，原链接不续期。撤销返回 `scope` 和 `deleted_count`，重试单条时按 `--id` 精确选择。多条请核对[预检范围](sharing.md)，再带上 `--plan` 和 `--yes`。
 
 ```json
 {
@@ -38,7 +38,7 @@ JSON 结果写入 stdout 并以换行结尾。唯一例外是 `share --json` 失
 }
 ```
 
-退出码：0 成功；1 内部错误；2 用法或不支持；3 认证权限；4 不存在或冲突；5 后端、任务、网络或额度失败。机器应优先判断 error.code。
+退出码：0 成功；1 内部错误；2 用法或不支持；3 认证权限；4 不存在或冲突；5 后端、任务、网络或额度失败。机器应优先判断 error.code。 退出码 10 表示批量操作部分成功，应逐项核对结果，只重试失败项。
 
 ```sh
 deckflow ls / --json --no-input
@@ -49,6 +49,6 @@ deckflow jobs status JOB_HANDLE --json
 
 处理超时不会取消服务器任务。保留返回的任务句柄查询 status/result。上传恢复使用 `put LOCAL DEST --resume OPERATION_ID`，恢复时核验原 API、工作空间及本地文件指纹。旧转换恢复不自动继续创建受管文件。
 
-`grep` 使用服务端 RE2：扫描预算 2000 个候选片段、64 MiB、3 秒，最多 1000 命中；最终覆盖状态与警告保留在 provenance。seek 为语义模式，不回退为 lexical。ask 可能计费，使用 `--idempotency-key` 安全重放。
+`grep` 使用服务端 RE2：扫描预算 2000 个候选片段、64 MiB、3 秒，最多 1000 命中；最终覆盖状态与警告保留在 provenance。`search` 默认按关键词检索。语义和混合模式用 `--mode semantic` 和 `--mode hybrid`。ask 可能计费，使用 `--idempotency-key` 安全重放。
 
 真实冒烟使用专用工作空间，设置 `DECKFLOW_SMOKE_SPACE` 和认证环境，先构建再运行 `cd packages/cli && node scripts/live-smoke.mjs`。脚本永久删除自己创建的资源并等待删除完成。

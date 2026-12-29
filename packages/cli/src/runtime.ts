@@ -1,6 +1,44 @@
+import { registerManifest, unavailableCommand } from "./manifest.js";
+import { registerZip } from "./archive.js";
+import {
+  duplicate,
+  localPlan,
+  move,
+  restore,
+  trashWithPlan,
+} from "./lifecycle.js";
+import { explicitSelection, selectedMatches } from "./grep.js";
+import { advancedFind, discover, listingOptions } from "./discovery.js";
+import { registerAsk } from "./ask.js";
+import {
+  filterOptions,
+  collectionFilters,
+  requireCollectionSupport,
+} from "./filters.js";
+import { continuation } from "./search.js";
+import { describeObject } from "./info.js";
+import { downloadTree, getOptions, multiGet } from "./download-tree.js";
+import { registerBatch } from "./batch.js";
+import { markInfo } from "./marks.js";
+import { registerOpen } from "./open.js";
+import { registerMarks } from "./marks.js";
+import {
+  registerPermissions,
+  permissionInfo,
+  permissionOptions,
+} from "./permissions.js";
+import { registerSearch } from "./search.js";
 import { readParsed, usesParse, validateCat, jsonNode } from "./cat.js";
 import { once } from "node:events";
-import { savePreviews, sourcePages } from "./preview.js";
+import { loadPreview, savePreviews, sourcePages } from "./preview.js";
+import {
+  frameOptions,
+  positioned,
+  previewPagination,
+  previewRef,
+  savedFrames,
+  validateFrames,
+} from "./view.js";
 import { featureCommands } from "./features.js";
 import { doctor } from "./doctor.js";
 import { t } from "./i18n.mjs";
@@ -37,10 +75,17 @@ import {
   referenceConflict,
 } from "./references.js";
 
-type Options = Record<string, string | undefined>;
+export type Options = Record<string, string | undefined>;
+export type Add = (
+  parent: Command,
+  syntax: string,
+  description: string,
+  run: Run,
+  options?: (c: Command) => Command,
+) => void;
 type Run = (ctx: Context, args: string[], opts: Options) => Promise<unknown>;
 type Register = (cmd: Command, run: Run) => void;
-type ObjectRow = {
+export type ObjectRow = {
   id: string;
   name: string;
   kind: "file" | "directory";
@@ -106,7 +151,7 @@ function formatCategory(format: unknown) {
     formats.includes(String(format).toLowerCase()),
   )?.[0];
 }
-async function all(api: ApiCall, ws: string, parent: string | null) {
+export async function all(api: ApiCall, ws: string, parent: string | null) {
   const result: ObjectRow[] = [];
   for (const kind of ["directory", "file"] as const) {
     for (let offset = 0; ;) {
@@ -189,7 +234,7 @@ async function canonical(
     ).toString("base64url"),
   };
 }
-async function resolveObject(
+export async function resolveObject(
   ctx: Context,
   value: string,
   expectedKind?: "file" | "directory",
@@ -269,7 +314,7 @@ async function resolveObject(
   }
   return current!;
 }
-async function maybe(ctx: Context, path: string) {
+export async function maybe(ctx: Context, path: string) {
   try {
     return await resolveObject(ctx, path);
   } catch (e) {
@@ -291,7 +336,11 @@ export async function file(ctx: Context, path: string) {
 
 type ReadInput = Awaited<ReturnType<typeof readInput>>;
 
-async function readRevision(ctx: Context, row: ObjectRow, input: ReadInput) {
+export async function readRevision(
+  ctx: Context,
+  row: ObjectRow,
+  input: ReadInput,
+) {
   const revisionId =
     input.options.revision ?? (input.ref ? row.currentRevisionId : undefined);
   if (!revisionId) {
@@ -317,7 +366,7 @@ async function readRevision(ctx: Context, row: ObjectRow, input: ReadInput) {
   if (input.ref) checkFormat(input.ref, detail.format);
   return detail;
 }
-async function destination(ctx: Context, path: string, name: string) {
+export async function destination(ctx: Context, path: string, name: string) {
   remote(path);
   let target = await maybe(ctx, path);
   if (!target && path.endsWith("/"))
@@ -335,19 +384,24 @@ async function destination(ctx: Context, path: string, name: string) {
     target,
   };
 }
-function objectOutput({ version: _version, ...row }: ObjectRow) {
+// The avatar is a temporary signed download, not stable object metadata.
+function objectOutput({
+  version: _version,
+  avatar: _avatar,
+  ...row
+}: ObjectRow) {
   return row;
 }
-function guard(row: ObjectRow, o: Options) {
+export function guard(row: ObjectRow, o: Options) {
   if (o.ifVersion !== undefined && o.ifVersion !== row.version)
     fail("VERSION_CONFLICT", t("对象版本已变化"), 6);
 }
-function paginate(c: Command) {
+export function paginate(c: Command) {
   return c
     .option("--limit <n>", t("每页条数"), "50")
     .option("--cursor <token>", t("继续游标"));
 }
-function pagination(o: Options, key?: string) {
+export function pagination(o: Options, key?: string) {
   const limit = integer(o.limit ?? "50", 1, 100);
   let offset = 0;
   if (o.cursor !== undefined) {
@@ -369,7 +423,7 @@ function pagination(o: Options, key?: string) {
   }
   return { limit, offset };
 }
-function listing(items: unknown[], o: Options, key: string) {
+export function listing(items: unknown[], o: Options, key: string) {
   const { limit, offset } = pagination(o, key);
   return {
     items: items.slice(offset, offset + limit),
@@ -399,6 +453,12 @@ async function* findRows(
     prefix: string[],
     remaining: string[],
   ): AsyncGenerator<{ row: ObjectRow; trail: string[] }> {
+    if (
+      prefix.length &&
+      (parent.id === scope.id ||
+        prefix.indexOf(parent.id) !== prefix.length - 1)
+    )
+      throw usage(t("目录层级循环"));
     const children = await all(
       api,
       space,
@@ -421,11 +481,14 @@ async function* findRows(
   }
   yield* walk(scope, [], resume);
 }
-async function tree(
+export async function tree(
   ctx: Context,
   row: ObjectRow,
   recursive: boolean,
+  ancestors = new Set<string>(),
 ): Promise<ObjectRow[]> {
+  if (ancestors.has(row.id)) throw usage(t("无效的容器或子集"));
+  const branch = new Set(ancestors).add(row.id);
   const api = await ctx.client();
   const rows = await all(
     api,
@@ -437,7 +500,7 @@ async function tree(
     item.path = row.path.replace(/\/$/, "") + "/" + item.name;
     result.push(item);
     if (recursive && item.kind === "directory")
-      result.push(...(await tree(ctx, item, true)));
+      result.push(...(await tree(ctx, item, true, branch)));
   }
   return result;
 }
@@ -524,7 +587,7 @@ export function rootCommand(version: string) {
     .exitOverride();
 }
 
-const locations = [
+export const locations = [
   "page",
   "pages",
   "line",
@@ -539,7 +602,7 @@ const locations = [
   "artboard",
   "angle",
 ];
-function locate(c: Command) {
+export function locate(c: Command) {
   for (const k of locations) c.option("--" + k + " <value>");
   return c;
 }
@@ -594,7 +657,9 @@ export function commands(root: Command, register: Register) {
         "info",
         "find",
         "grep",
-        "seek",
+        "search",
+        "grant",
+        "revoke",
         "ask",
         "open",
         "view",
@@ -609,12 +674,15 @@ export function commands(root: Command, register: Register) {
       );
     register(c, async (ctx, args, o) => {
       if (usesReferences) await ctx.bindReadContext();
-      if (o.role && !["manager", "teammate"].includes(o.role))
+      if (
+        c.name() !== "grant" &&
+        c.name() !== "revoke" &&
+        o.role &&
+        !["manager", "teammate"].includes(o.role)
+      )
         throw usage(t("角色必须是 manager 或 teammate"));
       if (o.set && !["manager", "teammate"].includes(o.set))
         throw usage(t("角色必须是 manager 或 teammate"));
-      if (o.mode && !["lexical", "hybrid"].includes(o.mode))
-        throw usage(t("搜索模式必须是 lexical 或 hybrid"));
       if (o.ifVersion !== undefined && !o.ifVersion)
         throw usage(t("--if-version 不能为空"));
       if (o.idempotencyKey !== undefined && !o.idempotencyKey)
@@ -633,48 +701,30 @@ export function commands(root: Command, register: Register) {
       async () => {
         throw new CliError("NOT_IMPLEMENTED", t("当前后端未提供此能力"), 2);
       },
-      opts,
+      (cmd) => unavailableCommand(opts ? opts(cmd) : cmd),
     );
   const mutate = (c: Command) =>
     c.option("--if-version <version>").option("--idempotency-key <key>");
   add(
     root,
-    "ls [directory]",
-    t("列出文件与目录"),
-    async (ctx, [path = "/"], o) => {
-      pagination(o);
-      const scope = await directory(ctx, await containerPath(ctx, path));
-      const binding = await referenceBinding(ctx);
-      const pageKey = JSON.stringify([
-        await ctx.apiUrl(),
-        await ctx.space(),
-        scope.id,
-        !!o.recursive,
-      ]);
-      pagination(o, pageKey);
-      return listing(
-        (await tree(ctx, scope, !!o.recursive)).map(
-          ({ id, name, kind, path, format, updatedAt, currentRevisionId }) => ({
-            id,
-            name,
-            kind,
-            path,
-            ...listingReference(binding, { id, kind, currentRevisionId }),
-            ...(format == null ? {} : { format }),
-            ...(updatedAt == null ? {} : { updatedAt }),
-          }),
-        ),
-        o,
-        pageKey,
-      );
-    },
-    (c) => paginate(c).option("--recursive"),
+    "ls [container]",
+    t("枚举直接成员或文档引用列表"),
+    async (ctx, [path = "/"], o) => discover(ctx, path, o),
+    (c) => listingOptions(c, false),
   );
   add(
     root,
     "info <object>",
-    t("读取对象信息"),
+    t("查询指定版本的读取能力、成员和当前权限"),
     async (ctx, [path], o) => {
+      if (
+        o.permissions ||
+        o.user !== undefined ||
+        o.subjectRole !== undefined ||
+        o.cursor !== undefined ||
+        o.limit !== undefined
+      )
+        return permissionInfo(ctx, path, o);
       const folder = isContainerReference(path);
       const input = await readInput(
         ctx,
@@ -688,10 +738,14 @@ export function commands(root: Command, register: Register) {
         folder ? "directory" : input.ref ? "file" : undefined,
       );
       const binding = await referenceBinding(ctx);
-      const row = objectOutput(found);
+      const row = { ...objectOutput(found), ...(await markInfo(ctx, found)) };
       if (row.kind === "directory") {
         if (o.revision) referenceConflict();
-        return { ...row, ref: objectReference(binding, found) };
+        return {
+          ...row,
+          ...(await describeObject(ctx, row)),
+          ref: objectReference(binding, found),
+        };
       }
       if (
         !row.currentRevisionId &&
@@ -701,6 +755,7 @@ export function commands(root: Command, register: Register) {
       )
         return {
           ...row,
+          ...(await describeObject(ctx, row)),
           ref: objectReference(binding, found),
           content_status: "not_available",
         };
@@ -718,90 +773,17 @@ export function commands(root: Command, register: Register) {
           revisionId,
         }),
       };
-      const api = await ctx.client();
-      const content = await api("revision.content", {
-        spaceId: await ctx.space(),
-        fileId: row.id,
-        revisionId,
-      }).catch((error) => {
-        const status = (error as { status?: number }).status;
-        if (input.ref || o.revision || ![403, 404].includes(status ?? 0))
-          throw error;
-        return null;
-      });
-      if (!content) return { ...selected, content_status: "unavailable" };
-      if (
-        (content.revisionId && content.revisionId !== revisionId) ||
-        (content.fileId && content.fileId !== row.id)
-      )
-        fail("REVISION_MISMATCH", t("内容版本不匹配"), 6);
       return {
         ...selected,
-        mime_type: content.mediaType,
-        size_bytes: content.bytes,
+        ...(await describeObject(ctx, row, revisionId, detail)),
       };
     },
-    (c) => c.option("--revision <id>", t("读取指定历史版本")),
+    (c) =>
+      permissionOptions(c.option("--revision <id>", t("读取指定历史版本"))),
   );
-  add(
-    root,
-    "open <file>",
-    t("获取文档查看器链接"),
-    async (ctx, [path], o) => {
-      const input = await readInput(ctx, path, o, "open");
-      o = input.options;
-      if (locations.some((k) => k !== "page" && o[k] !== undefined))
-        throw unsupported(t("该命令不支持引用中的选区"));
-      const page = o.page === undefined ? undefined : integer(o.page, 1);
-      const row = await file(ctx, input.path);
-      const revision = await readRevision(ctx, row, input);
-      const revisionId = revision?.id ?? row.currentRevisionId;
-      const format = revision?.format ?? row.format;
-      const binding = await referenceBinding(ctx);
-      const ref = {
-        ...binding,
-        version: 1 as const,
-        fileId: row.id,
-        ...(revisionId ? { revisionId } : {}),
-        ...(page
-          ? {
-              child: {
-                kind: /^(pptx|key|keynote)$/i.test(String(format))
-                  ? ("slide" as const)
-                  : ("page" as const),
-                id: String(page),
-              },
-            }
-          : {}),
-      };
-      checkFormat(ref, format);
-      const url = new URL(
-        (await ctx.webUrl()) +
-          "/s/" +
-          encodeURIComponent(binding.spaceId) +
-          "/files/" +
-          encodeURIComponent(row.id),
-      );
-      if (input.ref || o.revision || page) {
-        if (!revisionId)
-          throw new CliError(
-            "CONTENT_NOT_AVAILABLE",
-            t("文件尚无可下载版本"),
-            6,
-          );
-        url.searchParams.set("revision", revisionId);
-        if (page) url.searchParams.set("page", String(page));
-      }
-      return {
-        url: url.href,
-        ref: encodeReference(ref),
-        document_id: row.id,
-        revision_id: revisionId ?? null,
-        locator: page ? { page } : null,
-      };
-    },
-    (c) => locate(c).option("--revision <id>"),
-  );
+  registerPermissions(root, add);
+  registerMarks(root, add);
+  registerOpen(root, add);
   async function writeChunk(chunk: string) {
     if (!process.stdout.write(chunk)) await once(process.stdout, "drain");
   }
@@ -944,6 +926,8 @@ export function commands(root: Command, register: Register) {
         mime_type: c.mediaType,
       };
 
+    if (o.scan && c.bytes > 67108864)
+      throw usage(t("已达到正文匹配预算，请缩小选区"));
     const res = await ctx.fetch(c.url, {
       signal: AbortSignal.timeout(ctx.requestMs),
     });
@@ -963,6 +947,8 @@ export function commands(root: Command, register: Register) {
         const { done, value } = await reader.read();
         if (done) break;
         size += value.byteLength;
+        if (o.scan && size > 67108864)
+          throw usage(t("已达到正文匹配预算，请缩小选区"));
         digest.update(value);
         chunks.push(decoder.decode(value, { stream: true }));
       }
@@ -1261,6 +1247,7 @@ export function commands(root: Command, register: Register) {
     "get <source> <local-path>",
     t("下载原始字节"),
     async (ctx, [source, path], o) => {
+      if (multiGet(o)) return downloadTree(ctx, source, path, o);
       const input = await readInput(ctx, source, o, "get");
       const row = await file(ctx, input.path);
       if (input.ref && !input.options.revision && !row.currentRevisionId)
@@ -1285,8 +1272,12 @@ export function commands(root: Command, register: Register) {
           }
         : saved;
     },
-    (c) => c.option("--force").option("--revision <id>", t("读取指定历史版本")),
+    (c) =>
+      getOptions(
+        c.option("--force").option("--revision <id>", t("读取指定历史版本")),
+      ),
   );
+  registerBatch(root, add);
   const put: Run = async (ctx, [local, path], o) => {
     if (o.resume) {
       if (o.ifVersion !== undefined || o.idempotencyKey !== undefined)
@@ -1338,6 +1329,8 @@ export function commands(root: Command, register: Register) {
     "new <file-path>",
     t("创建受管文件"),
     async (ctx, [path], o) => {
+      if (o.type !== undefined)
+        throw unsupported(t("创建时显式指定 MIME 类型；当前由服务端探测"));
       if (o.content !== undefined && o.fromStdin)
         throw usage(t("--content 与 --from-stdin 互斥"));
       remote(path);
@@ -1353,8 +1346,6 @@ export function commands(root: Command, register: Register) {
         const data = o.fromStdin
           ? Buffer.concat(chunks)
           : Buffer.from(o.content ?? "");
-        if (o.type !== undefined)
-          throw unsupported(t("创建时显式指定 MIME 类型；当前由服务端探测"));
         await writeFile(local, data, { mode: 0o600 });
         const result = await put(ctx, [local, path], {
           ...o,
@@ -1383,9 +1374,13 @@ export function commands(root: Command, register: Register) {
     },
     (c) =>
       mutate(c)
-        .option("--type <mime>")
+        .option(
+          "--type <mime>",
+          t("不支持指定 MIME 类型，服务端会自动探测。请省略 --type"),
+        )
         .option("--content <text>")
-        .option("--from-stdin"),
+        .option("--from-stdin")
+        .addHelpText("after", "\n  deckflow new /a.txt --dry-run --json"),
   );
   add(
     root,
@@ -1415,53 +1410,36 @@ export function commands(root: Command, register: Register) {
         extname(row.name) !== extname(d.name)
       )
         throw usage(t("不能修改文件后缀"));
-      if (renamed && moved) throw unsupported(t("同时移动和改名"));
-      if (ctx.opts.dryRun)
-        return { dry_run: true, source: row.path, destination: d.path };
+      if (moved) return move(ctx, row, d, o);
+      const plan = localPlan(row, d, o);
+      if (ctx.opts.dryRun) return plan;
       const api = await ctx.client(),
         spaceId = await ctx.space();
-      let updated: Record<string, unknown>;
-      if (row.kind === "file") {
-        if (renamed)
-          updated = await api("file.modify", {
-            spaceId,
-            fileId: row.id,
-            expectedRowVersion: row.rowVersion!,
-            name: d.name,
-          });
-        else
-          updated = await api("file.move", {
-            spaceId,
-            fileId: row.id,
-            expectedRowVersion: row.rowVersion!,
-            folderId: d.parentId,
-          });
-      } else if (renamed)
-        updated = await api("folder.modify", {
-          spaceId,
-          folderId: row.id,
-          expectedRowVersion: row.rowVersion!,
-          name: d.name,
-        });
-      else
-        updated = await api("folder.move", {
-          spaceId,
-          folderId: row.id,
-          expectedRowVersion: row.rowVersion!,
-          parentId: d.parentId,
-        });
+      const params = {
+        spaceId,
+        expectedRowVersion: row.rowVersion!,
+        name: d.name,
+      };
+      const updated =
+        row.kind === "file"
+          ? await api("file.modify", { ...params, fileId: row.id })
+          : await api("folder.modify", { ...params, folderId: row.id });
       const result = { ...row, ...updated, path: d.path };
       return objectOutput(result);
     },
-    (c) => mutate(c).option("--force"),
+    (c) =>
+      mutate(c)
+        .option("--plan <id>", t("执行前核对 --dry-run 返回的 action_id"))
+        .option("--force"),
   );
   add(
     root,
-    "cp <source> <destination>",
-    t("复制文件与目录"),
+    "cp <source> [destination]",
+    t("复制文件或目录，省略目标时在原处自动命名"),
     async (ctx, [source, path], o) => {
       const row = await resolveObject(ctx, source);
       guard(row, o);
+      if (path === undefined) return duplicate(ctx, row, o);
       const d = await destination(ctx, path, row.name);
       if (d.target && !(row.kind === "file" && o.idempotencyKey))
         fail(
@@ -1480,10 +1458,10 @@ export function commands(root: Command, register: Register) {
         throw usage(t("不能复制到自身或后代"));
       const entries =
         row.kind === "directory" ? await tree(ctx, row, true) : [];
+      const plan = localPlan(row, d, o, entries);
       if (ctx.opts.dryRun)
         return {
-          dry_run: true,
-          destination: d.path,
+          ...plan,
           items: entries.map(objectOutput),
         };
       const api = await ctx.client(),
@@ -1579,7 +1557,11 @@ export function commands(root: Command, register: Register) {
         }
       return { items: results, next_cursor: null };
     },
-    (c) => mutate(c).option("--force").option("--recursive"),
+    (c) =>
+      mutate(c)
+        .option("--plan <id>", t("执行前核对 --dry-run 返回的 action_id"))
+        .option("--force")
+        .option("--recursive"),
   );
   add(
     root,
@@ -1598,6 +1580,7 @@ export function commands(root: Command, register: Register) {
       )
         throw usage(t("请指定唯一的回收站目标 id:<id>"));
       if (single || action === "ls" || action === "empty") {
+        if (action !== "restore" && o.plan !== undefined) throw usage("--plan");
         if (o.recursive || o.ifVersion !== undefined)
           throw usage(t("此操作不接受递归或版本参数"));
         if (
@@ -1626,6 +1609,7 @@ export function commands(root: Command, register: Register) {
         if (action === "ls") return { items: entries };
         if (single && entries.length !== 1)
           throw new CliError("NOT_FOUND", t("回收站中未找到目标"), 4);
+        if (action === "restore") return restore(ctx, entries[0]!, o);
         if (ctx.opts.dryRun) return { dry_run: true, action, items: entries };
         const jobs = [];
         for (const entry of entries) {
@@ -1634,7 +1618,6 @@ export function commands(root: Command, register: Register) {
             entryId: entry.id,
             expectedRowVersion: entry.rowVersion,
           };
-          if (action === "restore") return api("trash.restore", params);
           const result = await api("trash.purge", params);
           jobs.push({
             ...result,
@@ -1656,7 +1639,8 @@ export function commands(root: Command, register: Register) {
         (await all(api, spaceId, row.id)).length
       )
         fail("DIRECTORY_NOT_EMPTY", t("目录非空，需要 --recursive"), 6);
-      if (ctx.opts.dryRun) return { dry_run: true, id: row.id, path: row.path };
+      if (ctx.opts.dryRun || o.plan !== undefined)
+        return trashWithPlan(ctx, row, o);
       const base = { spaceId, expectedRowVersion: row.rowVersion! };
       const entry = await api("trash.add", {
         ...base,
@@ -1684,7 +1668,10 @@ export function commands(root: Command, register: Register) {
         );
       return entry;
     },
-    (c) => mutate(c).option("--recursive"),
+    (c) =>
+      mutate(c)
+        .option("--plan <id>", t("执行前核对 --dry-run 返回的 action_id"))
+        .option("--recursive"),
   );
   add(
     root,
@@ -1695,45 +1682,21 @@ export function commands(root: Command, register: Register) {
       o = input.options;
       if (o.output !== undefined && (o.url || !o.output))
         throw usage("--output");
-      if (o.page && o.pages) throw usage(t("--page 与 --pages 互斥"));
+      if (o.page !== undefined && o.pages !== undefined)
+        throw usage(t("--page 与 --pages 互斥"));
       integer(o.limit ?? "50", 1, 100);
       if (o.url && (o.page !== undefined || o.pages !== undefined))
         throw usage(t("--url 不支持页面选择"));
       if (o.url && (o.revision || input.ref))
         throw unsupported(t("历史版本的 Web 深链接"));
+      validateFrames(o);
+      const grid =
+        o.grid !== undefined
+          ? (await import("./grid.js")).checkGrid(ctx, o)
+          : undefined;
       const row = await file(ctx, input.path);
-      const binding = JSON.stringify([
-        await ctx.apiUrl(),
-        await ctx.space(),
-        await ctx.credentialScope(),
-        row.id,
-        o.revision,
-        o.page,
-        o.pages,
-      ]);
-      let pinned: { revision: string; snapshot: string } | undefined;
-      if (o.cursor) {
-        try {
-          const cursor = JSON.parse(
-            Buffer.from(o.cursor, "base64url").toString(),
-          );
-          const key = JSON.parse(cursor.key);
-          if (
-            key.v !== 1 ||
-            key.binding !== binding ||
-            typeof key.revision !== "string" ||
-            (o.revision && key.revision !== o.revision) ||
-            !/^[A-Za-z0-9_-]+$/.test(key.revision) ||
-            typeof key.snapshot !== "string"
-          )
-            throw Error();
-          pinned = key;
-        } catch {
-          throw usage(t("无效或范围不符的 cursor"));
-        }
-      }
-      const revisionId =
-        pinned?.revision ?? o.revision ?? row.currentRevisionId;
+      const paging = await previewPagination(ctx, row, o);
+      const { pinned, revision: revisionId } = paging;
       if (o.url)
         return {
           viewer_url:
@@ -1751,21 +1714,65 @@ export function commands(root: Command, register: Register) {
             options: { ...o, revision: revisionId! },
           }))!
         : row;
-      const representation = historical
-        ? await api("revision.content", {
-            spaceId,
-            fileId: row.id,
-            revisionId: revisionId!,
-          })
-        : await api("file.content", { spaceId, fileId: row.id });
+      const format = String(detail.format ?? row.format ?? "").toLowerCase();
+      const mime = String(
+        detail.detectedMediaType ??
+          row.mime_type ??
+          (row.mediaKind ? row.mediaKind + "/" : ""),
+      );
+      const pinnedRef = await previewRef(
+        ctx,
+        row,
+        revisionId!,
+        format,
+        o,
+        input.ref,
+      );
+      const pageSelection = o.page !== undefined || o.pages !== undefined;
+      const modern = Boolean(
+        grid ||
+        positioned(o) ||
+        (format && pageSelection) ||
+        (!pageSelection &&
+          (o.output ||
+            [
+              "text",
+              "json",
+              "xlsx",
+              "audio",
+              "video",
+              "html",
+              "binary",
+            ].includes(format)) &&
+          format),
+      );
+      if (modern) {
+        const frames = await savedFrames(
+          ctx,
+          row,
+          format,
+          mime,
+          o,
+          paging,
+          pinnedRef,
+          grid,
+        );
+        if (frames) return frames;
+      }
+      const representation = modern
+        ? { revisionId, fileId: row.id, mediaType: mime }
+        : historical
+          ? await api("revision.content", {
+              spaceId,
+              fileId: row.id,
+              revisionId: revisionId!,
+            })
+          : await api("file.content", { spaceId, fileId: row.id });
       if (
         (historical && representation.revisionId !== revisionId) ||
         (representation.fileId && representation.fileId !== row.id)
       )
         fail("REVISION_MISMATCH", t("内容版本不匹配"), 6);
-      const pinnedRef = input.ref
-        ? encodeReference({ ...input.ref, revisionId: revisionId! })
-        : undefined;
       if (
         typeof representation.mediaType === "string" &&
         representation.mediaType.startsWith("image/")
@@ -1846,7 +1853,9 @@ export function commands(root: Command, register: Register) {
       const mapped = sourcePages(
         task!.outputs,
         complete,
-        input.ref ? String(detail.format) : undefined,
+        input.ref || grid || (format && ["pptx", "keynote"].includes(format))
+          ? String(detail.format)
+          : undefined,
       );
       if (mapped.length !== complete.length && !o.page && !o.pages)
         fail("PREVIEW_LOCATION_UNAVAILABLE", t("无法确认预览的原始页码"));
@@ -1924,17 +1933,15 @@ export function commands(root: Command, register: Register) {
         (await file(ctx, "id:" + row.id)).currentRevisionId !== revisionId
       )
         fail("PREVIEW_OUTDATED", t("预览版本已变化"));
-      const batch = listing(
-        selected,
-        o,
-        JSON.stringify({
-          v: 1,
-          binding,
-          revision: revisionId,
-          snapshot,
-        }),
-      );
-      if (o.output)
+      const batch = paging.batch(selected, snapshot);
+      const overview = grid
+        ? await (
+            await import("./grid.js")
+          ).makeGrid(ctx, grid, batch.items, (item, remaining) =>
+            loadPreview(ctx, item, remaining),
+          )
+        : undefined;
+      if (o.output && !grid)
         await savePreviews(
           ctx,
           batch.items as typeof pages,
@@ -1958,14 +1965,19 @@ export function commands(root: Command, register: Register) {
         viewer_url: null,
         ...batch,
         pages: batch.items,
+        overview,
+        snapshot,
       };
     },
     (c) =>
-      paginate(c)
+      frameOptions(paginate(c))
         .option("--page <n>")
         .option("--pages <range>")
-        .option("--output <path>")
-        .option("--url")
+        .option(
+          "--output <path>",
+          t("单图或概览写入 .webp，图组写入目录，不覆盖"),
+        )
+        .option("--url", t("使用 open FILE 生成固定版本的查看器链接"))
         .option("--revision <id>", t("读取指定历史版本")),
   );
   add(
@@ -1973,21 +1985,7 @@ export function commands(root: Command, register: Register) {
     "find [scope]",
     t("元数据查询"),
     async (ctx, [path = "/"], o) => {
-      for (const key of ["after", "before"] as const)
-        if (o[key] !== undefined) {
-          const time = Date.parse(o[key]!);
-          const date = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(o[key]!);
-          if (
-            !Number.isFinite(time) ||
-            (date &&
-              (!Number.isFinite(Date.parse(date[1])) ||
-                new Date(Date.parse(date[1])).toISOString().slice(0, 10) !==
-                  date[1]))
-          )
-            throw usage(t("无效日期"));
-        }
-      if (o.after && o.before && Date.parse(o.after) > Date.parse(o.before))
-        throw usage(t("无效日期"));
+      if (advancedFind(o)) return discover(ctx, path, o, true);
       const { limit } = pagination(o);
       let resume: string[] = [];
       if (o.cursor) {
@@ -2053,7 +2051,20 @@ export function commands(root: Command, register: Register) {
       const after = o.after ? Date.parse(o.after) : undefined,
         before = o.before ? Date.parse(o.before) : undefined;
       for await (const { row: r, trail } of findRows(ctx, scope, resume)) {
-        if (regex && !regex.test(r.name)) continue;
+        if (regex && !regex.test(r.name)) {
+          const extension =
+            r.kind === "file" &&
+            typeof r.format === "string" &&
+            !["text", "binary", "audio", "video"].includes(r.format)
+              ? "." + r.format
+              : "";
+          if (
+            !extension ||
+            r.name.toLowerCase().endsWith(extension.toLowerCase()) ||
+            !regex.test(r.name + extension)
+          )
+            continue;
+        }
         if (after !== undefined || before !== undefined) {
           const created = Date.parse(String(r.createdAt));
           if (
@@ -2110,15 +2121,7 @@ export function commands(root: Command, register: Register) {
         ? { ...result, partial: true, unavailable_items: unavailable }
         : result;
     },
-    (c) =>
-      paginate(c)
-        .option("--name <glob>")
-        .option(
-          "--type <type>",
-          t("document、image、audio、video 或完整 MIME 类型"),
-        )
-        .option("--after <date>")
-        .option("--before <date>"),
+    (c) => listingOptions(c, true),
   );
   const scopeOf = async (ctx: Context, path: string) => {
     const row = await resolveObject(
@@ -2132,151 +2135,112 @@ export function commands(root: Command, register: Register) {
         ? { type: "file" as const, fileId: row.id }
         : { type: "folder" as const, folderId: row.id };
   };
-  for (const name of ["grep", "seek", "ask"]) {
-    add(
-      root,
-      `${name} <query> [scope]`,
-      t("查询已建立的内容索引"),
-      async (ctx, [query, path = "/"], o) => {
-        if (o.session) throw unsupported(t("问答会话"));
-        if (name === "seek" && o.ignoreCase)
-          throw unsupported(t("语义搜索大小写控制"));
-        const api = await ctx.client(),
-          spaceId = await ctx.space(),
-          scope = await scopeOf(ctx, path);
-        const binding = await referenceBinding(ctx);
-        const params = {
-          spaceId,
-          scope,
-          query,
-          limit: integer(o.limit ?? "50", 1, 100),
-          cursor: o.cursor,
-        };
-        if (name === "ask") {
-          if (ctx.opts.dryRun) return { dry_run: true, query, scope };
-          const idempotencyKey = o.idempotencyKey ?? randomUUID();
-          const answered = await api("search.answer", {
-            spaceId,
-            scope,
-            query,
-            idempotencyKey,
-          }).catch((error) => {
-            throw Object.assign(
-              error instanceof Error ? error : new Error(t("问答请求失败")),
-              {
-                operation: {
-                  idempotency_key: idempotencyKey,
-                  retry_hint: t(
-                    "使用相同查询、范围和此 --idempotency-key 重试",
-                  ),
-                },
-              },
-            );
+  registerAsk(root, add);
+  registerZip(root, add);
+  add(
+    root,
+    "grep <query> [scope]",
+    t("在已授权的正文中匹配原文"),
+    async (ctx, [query, path = "/"], o) => {
+      if (o.literal && o.regex)
+        throw usage(t("--literal 与 --regex 不能同时使用"));
+      if (!query) throw usage("grep <query>");
+      const filters = collectionFilters(o);
+      const mode = o.literal ? "literal" : "regex";
+      const limit = integer(o.limit ?? "50", 1, 100);
+      if (explicitSelection(path, o))
+        return selectedMatches(ctx, query, path, o, readText);
+      const api = await ctx.client(),
+        spaceId = await ctx.space(),
+        scope = await scopeOf(ctx, path);
+      if (scope.type === "file")
+        return selectedMatches(ctx, query, "id:" + scope.fileId, o, readText);
+      const binding = await referenceBinding(ctx);
+      const page = await continuation(
+        ctx,
+        ["grep", mode, query, scope, filters, !!o.ignoreCase],
+        o.cursor,
+      );
+      await requireCollectionSupport(ctx, filters);
+      const raw = await api("search.find", {
+        spaceId,
+        scope,
+        query,
+        filters,
+        mode,
+        limit,
+        cursor: page.cursor,
+        caseSensitive: !o.ignoreCase,
+        ...(mode === "literal" ? { allWords: "off" as const } : {}),
+      });
+      const items = [];
+      const objects = new Map<string, ObjectRow | null>();
+      for (const hit of raw.hits ?? []) {
+        let object = objects.get(hit.fileId);
+        if (object === undefined) {
+          object = await file(ctx, "id:" + hit.fileId).catch((e) => {
+            if ([401, 403].includes(e?.status)) throw e;
+            return null;
           });
-          const citations = [];
-          const files = new Map<string, Promise<ObjectRow>>();
-          const hits = new Map(
-            (answered.hits ?? []).map((hit) => [hit.hitId, hit]),
-          );
-          for (const citation of answered.citations ?? []) {
-            const hit = hits.get(citation);
-            if (!hit) {
-              citations.push({
-                hit_id: citation,
-                ref: null,
-                revision_id: null,
-                ref_status: "missing_evidence",
-                path: null,
-                path_status: "unavailable",
-                lookup_error: { code: "MISSING_EVIDENCE" },
-              });
-              continue;
-            }
-            try {
-              let lookup = files.get(hit.fileId);
-              if (!lookup) {
-                lookup = file(ctx, "id:" + hit.fileId);
-                files.set(hit.fileId, lookup);
-              }
-              const object = await lookup;
-              citations.push({
-                ...evidenceReference(binding, hit, object.format),
-                file_id: object.id,
-                path: object.path,
-                location: hit.location,
-                hit_id: citation,
-              });
-            } catch (error) {
-              citations.push({
-                ...evidenceReference(binding, hit),
-                file_id: hit.fileId,
-                path: null,
-                path_status: "unavailable",
-                location: hit.location,
-                hit_id: citation,
-                lookup_error: {
-                  code:
-                    error instanceof CliError
-                      ? error.code
-                      : "CITATION_LOOKUP_FAILED",
-                  status: (error as { status?: number }).status,
-                },
-              });
-            }
-          }
-          return {
-            ...answered,
-            raw_citations: answered.citations,
-            citations,
-            citation_status: citations.some((c) => "lookup_error" in c)
-              ? "partial"
-              : "complete",
-          };
+          objects.set(hit.fileId, object);
         }
-        const raw =
-          name === "grep"
-            ? await api("search.find", {
-                ...params,
-                mode: "regex",
-                caseSensitive: !o.ignoreCase,
-              })
-            : await api("search.query", { ...params, rewrite: false });
-        const items = [];
-        const objects = new Map<string, ObjectRow>();
-        for (const hit of raw.hits ?? []) {
-          let object = objects.get(hit.fileId);
-          if (!object) {
-            object = await file(ctx, "id:" + hit.fileId);
-            objects.set(hit.fileId, object);
-          }
-          items.push({
-            ...evidenceReference(binding, hit, object.format),
-            file_id: object.id,
-            path: object.path,
-            score: hit.ranking?.score,
-            snippet: hit.evidence?.snippet,
-            location: hit.location,
-            retrieval_mode: name === "grep" ? "regex" : "semantic",
-            index_provenance: raw.coverage,
+        items.push({
+          ...evidenceReference(
+            binding,
             hit,
-          });
-        }
-        return {
-          items,
-          next_cursor: raw.nextCursor ?? null,
-          provenance: raw,
-          retrieval_mode: name === "grep" ? "regex" : "semantic",
-        };
-      },
-      (c) =>
-        name === "ask"
-          ? c.option("--session <id>").option("--idempotency-key <key>")
-          : paginate(c).option("--ignore-case"),
-    );
-  }
-  stub(root, "search <query> [scope]", (c) =>
-    paginate(c).option("--mode <mode>", t("lexical 或 hybrid"), "lexical"),
+            object?.format ?? (hit.kind === "slides" ? "pptx" : undefined),
+          ),
+          file_id: hit.fileId,
+          path:
+            object?.path_status === "unavailable"
+              ? null
+              : (object?.path ?? null),
+          ...(!object || object.path_status === "unavailable"
+            ? { path_status: "unavailable" }
+            : {}),
+          matched_text: hit.evidence?.matchedText,
+          source: "index",
+          score: hit.ranking?.score,
+          snippet: hit.evidence?.snippet,
+          location: hit.location,
+          retrieval_mode: mode,
+          index_provenance: raw.coverage,
+          hit,
+        });
+      }
+      return {
+        items,
+        next_cursor: page.next(raw.nextCursor, items.length),
+        coverage: raw.coverage,
+        partial:
+          raw.status === "partial" || raw.coverage?.completeness === "partial",
+        provenance: raw,
+        retrieval_mode: mode,
+      };
+    },
+    (c) => {
+      for (const k of [
+        "revision",
+        "line",
+        "lines",
+        "page",
+        "pages",
+        "sheet",
+        "table",
+        "chart",
+        "range",
+        "at",
+        "start",
+        "end",
+      ])
+        c.option("--" + k + " <value>");
+      return filterOptions(paginate(c))
+        .option("--literal", t("只匹配字面量"))
+        .option("--regex", t("使用 RE2 正则表达式（默认）"))
+        .option("--ignore-case");
+    },
   );
+  registerSearch(root, add, scopeOf);
   const ws = root.command("ws").description(t("工作空间"));
   add(
     ws,
@@ -2387,6 +2351,8 @@ export function commands(root: Command, register: Register) {
           ? { mobile: account }
           : { userId: account };
       const role = (o.role ?? "teammate") as "manager" | "teammate";
+      if (!["teammate", "manager"].includes(role))
+        throw usage("--role manager|teammate");
       return ctx.opts.dryRun
         ? {
             dry_run: true,
@@ -2406,10 +2372,12 @@ export function commands(root: Command, register: Register) {
   for (const action of ["remove", "role"]) {
     add(
       ws,
-      `${action} <member-id-or-email>`,
+      `${action} <member-id>`,
       t("管理成员"),
       async (ctx, [userId], o) => {
         if (userId.includes("@")) throw unsupported(t("按邮箱解析成员"));
+        if (action === "role" && !["teammate", "manager"].includes(o.set!))
+          throw usage("--set manager|teammate");
         const api = await ctx.client(),
           spaceId = await ctx.space();
         if (ctx.opts.dryRun)
@@ -2956,4 +2924,5 @@ export function commands(root: Command, register: Register) {
     }));
     stub(group, "info <file>");
   }
+  registerManifest(root, add);
 }

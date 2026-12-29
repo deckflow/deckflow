@@ -1,3 +1,4 @@
+import { preflight } from "./preflight.js";
 import { checkMigration } from "./sharing.js";
 import helpOptions from "./help-options.mjs";
 import {
@@ -298,10 +299,21 @@ commands(root, (cmd, run) => {
       process.exitCode = report.exit_code;
       return;
     }
+    if (
+      cmd.parent === root &&
+      ["capabilities", "schema"].includes(cmd.name())
+    ) {
+      display(
+        await run(ctx, values.slice(0, -2) as string[], options),
+        Boolean(global.json),
+      );
+      return;
+    }
     workspaceId = (await ctx.spaceInfo()).id;
     if (cmd.name() !== "capabilities" && cmd.parent?.name() !== "config")
       await ctx.initialize();
-    const result = await run(ctx, values.slice(0, -2) as string[], options);
+    const raw = await run(ctx, values.slice(0, -2) as string[], options);
+    const result = global.dryRun ? preflight(cmd, raw, workspaceId) : raw;
     workspaceId = (await ctx.spaceInfo()).id;
     if (
       result &&
@@ -458,6 +470,29 @@ try {
     for (const child of command.commands) translate(child);
   }
   translate(root);
+  const answerHelp = () =>
+    [
+      "",
+      t(
+        "grep 匹配原文，search 返回已有证据，ask 基于指定资料作答，成功回答会计费。",
+      ),
+      t(
+        "ok=true 表示请求成功。只有 data.status=answered 才有答案。若为 no_answer，请检查 reason。",
+      ),
+      t(
+        "coverage.completeness=partial 表示只覆盖部分资料。重试同一问题和范围时复用原来的 --idempotency-key。",
+      ),
+      '  deckflow ask "Q1 revenue" /Reports --idempotency-key report-q1-001 --json',
+    ].join("\n");
+  root.addHelpText("after", answerHelp);
+  root.commands
+    .find((command) => command.name() === "ask")
+    ?.addHelpText("after", answerHelp);
+  if (commandName === "seek")
+    throw new CliError(
+      "INVALID_ARGUMENT",
+      t("seek 已移除，请使用 deckflow search <query> [scope] --mode semantic"),
+    );
   if (commandName) checkMigration(commandName, firstOperand);
   await root.parseAsync();
 } catch (e) {
@@ -472,7 +507,7 @@ try {
           ? 3
           : [5, 6].includes(exit)
             ? 4
-            : exit >= 7
+            : exit >= 7 && exit !== 10
               ? 5
               : exit;
     const status = (safe.details as { status?: number })?.status;
