@@ -4746,3 +4746,65 @@ it("issue 159 rejects invalid pagination and dates before any request", async ()
   }
   expect(requests).toHaveLength(0);
 });
+
+it("issue 160 stops at lookahead and skips consumed subtrees during sparse find", async () => {
+  let sparse = false;
+  handler = (_, res, path) => {
+    const url = new URL(path, base);
+    const parent =
+      url.searchParams.get("parentId") || url.searchParams.get("folderId");
+    const names = path.includes("/folders")
+      ? parent
+        ? []
+        : ["folder1", "folder2", "folder3"]
+      : !parent
+        ? ["a1.pptx", "a2.pptx"]
+        : sparse && parent !== "folder2"
+          ? [parent + ".pptx"]
+          : [];
+    json(res, {
+      rows: names.map((name) => ({ id: name, name })),
+      count: names.length,
+    });
+  };
+  const args = ["find", "--name", "*.pptx", "--json"];
+  const first = result(await cli([...args, "--limit", "1"]));
+  expect(first.items[0].name).toBe("a1.pptx");
+  expect(requests).toHaveLength(2);
+  const second = result(
+    await cli([...args, "--limit", "1", "--cursor", first.next_cursor]),
+  );
+  expect(second.items[0].name).toBe("a2.pptx");
+  expect(second.next_cursor).toBeNull();
+  expect(requests.length).toBeLessThanOrEqual(10);
+  sparse = true;
+  const all = result(await cli(args)).items;
+  const seen = [];
+  let cursor;
+  do {
+    requests = [];
+    const batch = result(
+      await cli([
+        ...args,
+        "--limit",
+        "1",
+        ...(cursor ? ["--cursor", cursor] : []),
+      ]),
+    );
+    seen.push(...batch.items);
+    cursor = batch.next_cursor;
+    if (seen.length === 4)
+      expect(
+        requests.some(
+          (r) => r.path.includes("=folder1") || r.path.includes("=folder2"),
+        ),
+      ).toBe(false);
+  } while (cursor && seen.length < 6);
+  expect(seen).toEqual(all);
+  expect(seen.map((x) => x.id)).toEqual([
+    "a1.pptx",
+    "a2.pptx",
+    "folder1.pptx",
+    "folder3.pptx",
+  ]);
+});

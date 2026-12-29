@@ -328,6 +328,46 @@ function listing(items: unknown[], o: Options, key: string) {
         : null,
   };
 }
+// Resume at the first unreturned match. Resolve each step against its
+// parent's authorized listing so a cursor cannot inject a foreign folder.
+async function* findRows(
+  ctx: Context,
+  scope: ObjectRow,
+  resume: string[],
+): AsyncGenerator<{ row: ObjectRow; trail: string[] }> {
+  if (scope.kind === "file") {
+    yield { row: scope, trail: [] };
+    return;
+  }
+  const api = await ctx.client(),
+    space = await ctx.space();
+  async function* walk(
+    parent: ObjectRow,
+    prefix: string[],
+    remaining: string[],
+  ): AsyncGenerator<{ row: ObjectRow; trail: string[] }> {
+    const children = await all(
+      api,
+      space,
+      parent.id === "root" ? null : parent.id,
+    );
+    const start = remaining.length
+      ? children.findIndex((x) => x.id === remaining[0])
+      : 0;
+    if (start < 0) throw usage(t("无效或范围不符的 cursor"));
+    for (let i = start; i < children.length; i++) {
+      const row = children[i],
+        trail = [...prefix, row.id];
+      row.path = parent.path.replace(/\/$/, "") + "/" + row.name;
+      const rest = i === start ? remaining.slice(1) : [];
+      if (!rest.length) yield { row, trail };
+      else if (row.kind !== "directory")
+        throw usage(t("无效或范围不符的 cursor"));
+      if (row.kind === "directory") yield* walk(row, trail, rest);
+    }
+  }
+  yield* walk(scope, [], resume);
+}
 async function tree(
   ctx: Context,
   row: ObjectRow,
@@ -1241,7 +1281,21 @@ export function commands(root: Command, register: Register) {
         }
       if (o.after && o.before && Date.parse(o.after) > Date.parse(o.before))
         throw usage(t("无效日期"));
-      pagination(o);
+      const { limit } = pagination(o);
+      let resume: string[] = [];
+      if (o.cursor) {
+        const { trail } = JSON.parse(
+          Buffer.from(o.cursor, "base64url").toString(),
+        );
+        if (
+          !Array.isArray(trail) ||
+          !trail.length ||
+          !trail.every((x) => typeof x === "string" && x.length)
+        )
+          throw usage(t("无效或范围不符的 cursor"));
+        resume = trail;
+      }
+
       const scope = await resolveObject(ctx, path);
       if (
         o.type &&
@@ -1254,7 +1308,9 @@ export function commands(root: Command, register: Register) {
           t("--type 需要 document、image、audio、video 或 MIME 类型"),
         );
       const pageKey = JSON.stringify([
+        "find",
         await ctx.apiUrl(),
+        await ctx.credentialScope(),
         await ctx.space(),
         scope.id,
         o.name,
@@ -1263,28 +1319,39 @@ export function commands(root: Command, register: Register) {
         o.before,
       ]);
       pagination(o, pageKey);
-      let rows = scope.kind === "file" ? [scope] : await tree(ctx, scope, true);
-      if (o.name) {
-        const regex = new RegExp(
-          "^" +
-            o.name
-              .split("*")
-              .map((x) =>
-                x
-                  .split("?")
-                  .map((y) => y.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-                  .join("."),
-              )
-              .join(".*") +
-            "$",
-          "u",
-        );
-        rows = rows.filter((x) => regex.test(x.name));
-      }
+      const regex = o.name
+        ? new RegExp(
+            "^" +
+              o.name
+                .split("*")
+                .map((x) =>
+                  x
+                    .split("?")
+                    .map((y) => y.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+                    .join("."),
+                )
+                .join(".*") +
+              "$",
+            "u",
+          )
+        : undefined;
       const unavailable: { id: string; path: string; status?: number }[] = [];
-      if (o.type) {
-        const matched: ObjectRow[] = [];
-        for (const r of rows) {
+      const items: ReturnType<typeof objectOutput>[] = [];
+      let next_cursor: string | null = null;
+      const after = o.after ? Date.parse(o.after) : undefined,
+        before = o.before ? Date.parse(o.before) : undefined;
+      for await (const { row: r, trail } of findRows(ctx, scope, resume)) {
+        if (regex && !regex.test(r.name)) continue;
+        if (after !== undefined || before !== undefined) {
+          const created = Date.parse(String(r.createdAt));
+          if (
+            !Number.isFinite(created) ||
+            (after !== undefined && created < after) ||
+            (before !== undefined && created >= before)
+          )
+            continue;
+        }
+        if (o.type) {
           if (r.kind !== "file") continue;
           const category = formatCategory(r.format);
           if (
@@ -1293,44 +1360,40 @@ export function commands(root: Command, register: Register) {
             category !== o.type.toLowerCase()
           )
             continue;
-          if (category && category === o.type.toLowerCase()) {
-            matched.push(r);
-            continue;
-          }
-          const c = await (
-            await ctx.client()
-          )("file.content", { spaceId: await ctx.space(), fileId: r.id }).catch(
-            (error) => {
+          if (!category || o.type.includes("/")) {
+            const c = await (
+              await ctx.client()
+            )("file.content", {
+              spaceId: await ctx.space(),
+              fileId: r.id,
+            }).catch((error) => {
               const status = (error as { status?: number }).status;
               if (![403, 404].includes(status ?? 0)) throw error;
               unavailable.push({ id: r.id, path: r.path, status });
               return null;
-            },
-          );
-          if (!c) continue;
-          const t = o.type.toLowerCase();
-          const mediaType = c.mediaType.toLowerCase();
-          const yes = t.includes("/")
-            ? mediaType === t
-            : t === "document"
-              ? /^(application\/(pdf|vnd\.|msword)|text\/)/.test(mediaType)
-              : ["image", "audio", "video"].includes(t)
-                ? mediaType.startsWith(t + "/")
-                : false;
-          if (yes) matched.push(r);
+            });
+            if (!c) continue;
+            const t = o.type.toLowerCase();
+            const mediaType = c.mediaType.toLowerCase();
+            const yes = t.includes("/")
+              ? mediaType === t
+              : t === "document"
+                ? /^(application\/(pdf|vnd\.|msword)|text\/)/.test(mediaType)
+                : ["image", "audio", "video"].includes(t)
+                  ? mediaType.startsWith(t + "/")
+                  : false;
+            if (!yes) continue;
+          }
         }
-        rows = matched;
+        if (items.length === limit) {
+          next_cursor = Buffer.from(
+            JSON.stringify({ key: pageKey, offset: 0, trail }),
+          ).toString("base64url");
+          break;
+        }
+        items.push(objectOutput(r));
       }
-      for (const key of ["after", "before"] as const)
-        if (o[key]) {
-          const time = Date.parse(o[key]!);
-          rows = rows.filter((x) =>
-            key === "before"
-              ? Date.parse(String(x.createdAt)) < time
-              : Date.parse(String(x.createdAt)) >= time,
-          );
-        }
-      const result = listing(rows.map(objectOutput), o, pageKey);
+      const result = { items, next_cursor };
       return unavailable.length
         ? { ...result, partial: true, unavailable_items: unavailable }
         : result;
