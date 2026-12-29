@@ -1477,7 +1477,15 @@ export function commands(root: Command, register: Register) {
       const items = Array.isArray(raw)
         ? raw
         : ((raw as unknown as { rows: unknown[] }).rows ?? []);
-      return listing(items, o, "workspaces");
+      return listing(
+        items,
+        o,
+        JSON.stringify([
+          "workspaces",
+          await ctx.apiUrl(),
+          await ctx.credentialScope(),
+        ]),
+      );
     },
     paginate,
   );

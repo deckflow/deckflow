@@ -4679,3 +4679,21 @@ it("issue 143 cat previews reject unreadable MIME types without fetching bytes",
   result(await cli(["cat", "id:f1", "--dry-run", "--json"]));
   expect(requests.some((r) => r.path === "/bytes")).toBe(false);
 });
+
+it("issue 157 scopes workspace pages to API and credential", async () => {
+  handler = (_, res, path) =>
+    json(
+      res,
+      [1, 2].map((i) => ({ id: (path.startsWith("/other/") ? "B" : "A") + i })),
+    );
+  const args = ["ws", "ls", "--limit", "1", "--json"];
+  const first = result(await cli(args));
+  expect(first.items[0].id).toBe("A1");
+  const more = [...args, "--cursor", first.next_cursor];
+  expect(result(await cli(more)).items[0].id).toBe("A2");
+  for (const env of [
+    { DECKFLOW_API_URL: base + "/other" },
+    { DECKFLOW_TOKEN: "second" },
+  ])
+    expect(result(await cli(more, env), 2).code).toBe("INVALID_ARGUMENT");
+});
