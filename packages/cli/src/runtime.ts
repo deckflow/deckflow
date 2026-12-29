@@ -294,13 +294,21 @@ function paginate(c: Command) {
     .option("--limit <n>", t("每页条数"), "50")
     .option("--cursor <token>", t("继续游标"));
 }
-function pagination(o: Options, key: string) {
+function pagination(o: Options, key?: string) {
   const limit = integer(o.limit ?? "50", 1, 100);
   let offset = 0;
-  if (o.cursor) {
+  if (o.cursor !== undefined) {
     try {
-      const c = JSON.parse(Buffer.from(o.cursor, "base64url").toString());
-      if (c.key !== key) throw Error();
+      const bytes = Buffer.from(o.cursor, "base64url");
+      if (bytes.toString("base64url") !== o.cursor) throw Error();
+      const c = JSON.parse(bytes.toString());
+      if (
+        typeof c.key !== "string" ||
+        !c.key ||
+        !Number.isSafeInteger(c.offset) ||
+        (key !== undefined && c.key !== key)
+      )
+        throw Error();
       offset = integer(String(c.offset), 0);
     } catch {
       throw usage(t("无效或范围不符的 cursor"));
@@ -463,7 +471,15 @@ export function commands(root: Command, register: Register) {
     "ls [directory]",
     t("列出文件与目录"),
     async (ctx, [path = "/"], o) => {
+      pagination(o);
       const scope = await directory(ctx, path);
+      const pageKey = JSON.stringify([
+        await ctx.apiUrl(),
+        await ctx.space(),
+        scope.id,
+        !!o.recursive,
+      ]);
+      pagination(o, pageKey);
       return listing(
         (await tree(ctx, scope, !!o.recursive)).map(
           ({ id, name, kind, path, format, updatedAt }) => ({
@@ -476,12 +492,7 @@ export function commands(root: Command, register: Register) {
           }),
         ),
         o,
-        JSON.stringify([
-          await ctx.apiUrl(),
-          await ctx.space(),
-          scope.id,
-          !!o.recursive,
-        ]),
+        pageKey,
       );
     },
     (c) => paginate(c).option("--recursive"),
@@ -1215,6 +1226,22 @@ export function commands(root: Command, register: Register) {
     "find [scope]",
     t("元数据查询"),
     async (ctx, [path = "/"], o) => {
+      for (const key of ["after", "before"] as const)
+        if (o[key] !== undefined) {
+          const time = Date.parse(o[key]!);
+          const date = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(o[key]!);
+          if (
+            !Number.isFinite(time) ||
+            (date &&
+              (!Number.isFinite(Date.parse(date[1])) ||
+                new Date(Date.parse(date[1])).toISOString().slice(0, 10) !==
+                  date[1]))
+          )
+            throw usage(t("无效日期"));
+        }
+      if (o.after && o.before && Date.parse(o.after) > Date.parse(o.before))
+        throw usage(t("无效日期"));
+      pagination(o);
       const scope = await resolveObject(ctx, path);
       if (
         o.type &&
@@ -1226,6 +1253,16 @@ export function commands(root: Command, register: Register) {
         throw usage(
           t("--type 需要 document、image、audio、video 或 MIME 类型"),
         );
+      const pageKey = JSON.stringify([
+        await ctx.apiUrl(),
+        await ctx.space(),
+        scope.id,
+        o.name,
+        o.type,
+        o.after,
+        o.before,
+      ]);
+      pagination(o, pageKey);
       let rows = scope.kind === "file" ? [scope] : await tree(ctx, scope, true);
       if (o.name) {
         const regex = new RegExp(
@@ -1287,33 +1324,13 @@ export function commands(root: Command, register: Register) {
       for (const key of ["after", "before"] as const)
         if (o[key]) {
           const time = Date.parse(o[key]!);
-          const date = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(o[key]!);
-          if (
-            !Number.isFinite(time) ||
-            (date &&
-              new Date(Date.parse(date[1])).toISOString().slice(0, 10) !==
-                date[1])
-          )
-            throw usage(t("无效日期"));
           rows = rows.filter((x) =>
             key === "before"
               ? Date.parse(String(x.createdAt)) < time
               : Date.parse(String(x.createdAt)) >= time,
           );
         }
-      const result = listing(
-        rows.map(objectOutput),
-        o,
-        JSON.stringify([
-          await ctx.apiUrl(),
-          await ctx.space(),
-          scope.id,
-          o.name,
-          o.type,
-          o.after,
-          o.before,
-        ]),
-      );
+      const result = listing(rows.map(objectOutput), o, pageKey);
       return unavailable.length
         ? { ...result, partial: true, unavailable_items: unavailable }
         : result;
@@ -1473,19 +1490,18 @@ export function commands(root: Command, register: Register) {
     "ls",
     t("列出空间"),
     async (ctx, _, o) => {
+      pagination(o);
+      const pageKey = JSON.stringify([
+        "workspaces",
+        await ctx.apiUrl(),
+        await ctx.credentialScope(),
+      ]);
+      pagination(o, pageKey);
       const raw = await (await ctx.client())("my.spaces", {});
       const items = Array.isArray(raw)
         ? raw
         : ((raw as unknown as { rows: unknown[] }).rows ?? []);
-      return listing(
-        items,
-        o,
-        JSON.stringify([
-          "workspaces",
-          await ctx.apiUrl(),
-          await ctx.credentialScope(),
-        ]),
-      );
+      return listing(items, o, pageKey);
     },
     paginate,
   );

@@ -4719,3 +4719,30 @@ it("issue 158 previews the workspace, member and requested role without writes",
   }
   expect(requests).toHaveLength(0);
 });
+
+it("issue 159 rejects invalid pagination and dates before any request", async () => {
+  handler = (_, res) => json(res, {}, 403);
+  for (const cmd of [
+    ["find", "/some"],
+    ["ls", "/some"],
+    ["ws", "ls"],
+  ]) {
+    for (const flags of [
+      ["--limit", "0"],
+      ["--limit", "101"],
+      ["--cursor", "bad"],
+      ...(cmd[0] === "find"
+        ? [
+            ["--after", "bogus"],
+            ["--before", "2026-02-30"],
+            ["--after", "2026-02-02", "--before", "2026-01-01"],
+          ]
+        : []),
+    ]) {
+      expect(result(await cli([...cmd, ...flags, "--json"]), 2).code).toBe(
+        "INVALID_ARGUMENT",
+      );
+    }
+  }
+  expect(requests).toHaveLength(0);
+});
