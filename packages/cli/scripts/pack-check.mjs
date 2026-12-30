@@ -270,38 +270,44 @@ try {
   assert.equal(check.ok, true);
   assert.equal(check.data.key, "lang");
   // Exercise the installed archive, not the build directory.
-  execFileSync(
-    process.execPath,
-    [
-      resolve("node_modules/vitest/vitest.mjs"),
-      "run",
-      "tests/cli.test.ts",
-      "tests/cat-representation.test.ts",
-      "tests/open.test.ts",
-      "tests/ask.test.ts",
-      "tests/permissions.test.ts",
-      "tests/sharing.test.ts",
-      "tests/discovery.test.ts",
-      "tests/manifest.test.ts",
-      "tests/lifecycle.test.ts",
-      "tests/archive.test.ts",
-      "tests/preflight.test.ts",
-      "tests/marks.test.ts",
-      "tests/view.test.ts",
-      "tests/batch.test.ts",
-      "tests/download-tree.test.ts",
-      "tests/documentation.test.ts",
-      "tests/skills.test.ts",
-      "-t",
-      "deckflow-|issue 202|uploads a directory like the WebUI|document sharing|issue 180|rejects star and tag plans|issue 186|issue 187|issue 168|issue 130|previews reuse and creation|denies missing names|sets and unsets a private star|issue 135|issue 167|offline command manifests|workspace archive jobs|requires explicit consent|binds trash|automatic sibling names|keeps named copy|issue 140|issue 153|issue 155|issue 169|issue 170|issue 171|issue 172|issue 173|issue 183|issue 184|grant and revoke|ask |trash|document access and migration|saves authorized|workspace deletion|reports blockers|textutil",
-    ],
-    {
-      stdio: "inherit",
-      env: {
-        ...process.env,
-        DECKFLOW_TEST_BINARY: join(installed, "dist/cli.js"),
+  const testInstalled = (...args) =>
+    execFileSync(
+      process.execPath,
+      [resolve("node_modules/vitest/vitest.mjs"), "run", ...args],
+      {
+        stdio: "inherit",
+        env: {
+          ...process.env,
+          DECKFLOW_TEST_BINARY: join(installed, "dist/cli.js"),
+        },
       },
-    },
+    );
+  testInstalled(
+    "tests/listing.test.ts",
+    "tests/search-references.test.ts",
+    "tests/content-budget.test.ts",
+    "tests/projection.test.ts",
+  );
+  testInstalled(
+    "tests/cli.test.ts",
+    "tests/cat-representation.test.ts",
+    "tests/open.test.ts",
+    "tests/ask.test.ts",
+    "tests/permissions.test.ts",
+    "tests/sharing.test.ts",
+    "tests/discovery.test.ts",
+    "tests/manifest.test.ts",
+    "tests/lifecycle.test.ts",
+    "tests/archive.test.ts",
+    "tests/preflight.test.ts",
+    "tests/marks.test.ts",
+    "tests/view.test.ts",
+    "tests/batch.test.ts",
+    "tests/download-tree.test.ts",
+    "tests/documentation.test.ts",
+    "tests/skills.test.ts",
+    "-t",
+    "issue 209|1000 pinned targets|through the detail or summary|fresh confirmation at expiry|deckflow-|issue 202|uploads a directory like the WebUI|document sharing|issue 180|rejects star and tag plans|issue 186|issue 187|issue 168|issue 130|previews reuse and creation|denies missing names|sets and unsets a private star|issue 135|issue 167|offline command manifests|workspace archive jobs|requires explicit consent|binds trash|automatic sibling names|keeps named copy|issue 140|issue 153|issue 155|issue 169|issue 170|issue 171|issue 172|issue 173|issue 183|issue 184|grant and revoke|ask |trash|document access and migration|saves authorized|workspace deletion|reports blockers|textutil",
   );
   await run(["config", "set", "lang", "zh", "--json"]);
   assert.match(await run(["--help"], { DECKFLOW_LANG: "" }), /用法：/);
