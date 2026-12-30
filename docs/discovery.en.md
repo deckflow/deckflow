@@ -17,6 +17,18 @@ deckflow grep 'Q[1-4]' id:file1 --revision R1 --page 18 --regex --json
 deckflow search 'cash flow' /Reports --mode hybrid --tag Finance --shared --json
 ```
 
+## Page through a directory
+
+```sh
+deckflow ls / --limit 1 --json
+deckflow ls / --limit 1 --cursor "$NEXT_CURSOR" --json
+deckflow ls / --recursive --limit 50 --json
+```
+
+Pass the previous page’s `next_cursor` unchanged to the same command. A null value ends the listing. You can change `--limit` between 1 and 100. Unfiltered listings sort siblings by name and then ID in ascending order. Recursive listings visit each folder and its descendants before continuing to the next sibling. Each page checks access again. If the membership, names, locations, revisions or visibility change, restart without the cursor and discard the earlier snapshot.
+
+With a known workspace, listing its root takes one read-only request per page and returns at most the requested number of entries. A path also requires locating the directory. On older servers without this ordering, the first request can fall back to reading and sorting the entire directory locally. Once server paging begins, a failed continuation stops the listing.
+
 ## Objects and subsets
 
 Workspace and folder listings default to `children`. Recursive listings traverse folders only. A PPTX or Keynote file lists slides, a PDF lists pages, an XLSX file lists worksheets and known ranges, and a ZIP lists archive paths. Plain text has no default subset. Check `info` for `subsets`, `default_subset` and member availability.

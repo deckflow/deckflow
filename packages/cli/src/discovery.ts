@@ -433,6 +433,79 @@ export async function discover(
     return resources(ctx, scope, o, find);
   const binding = await referenceBinding(ctx);
   const parent_ref = objectReference(binding, scope);
+  const item = (
+    row: Pick<
+      ObjectRow,
+      "kind" | "name" | "id" | "path" | "currentRevisionId"
+    > & {
+      parentId?: unknown;
+      format?: unknown;
+      updatedAt?: unknown;
+    },
+  ) => {
+    const { id, name, kind, path, format, updatedAt, currentRevisionId } = row;
+    return {
+      id,
+      name,
+      kind,
+      path,
+      ...listingReference(binding, row),
+      parent_ref: objectReference(binding, {
+        kind: "directory",
+        id: String(row.parentId ?? "root"),
+      }),
+      enumerable:
+        kind === "directory" ||
+        !!(
+          currentRevisionId &&
+          memberCapabilities(
+            typeof format === "string" ? format : undefined,
+            false,
+          ).default_subset
+        ),
+      ...(format == null ? {} : { format }),
+      ...(updatedAt == null ? {} : { updatedAt }),
+    };
+  };
+  const legacy =
+    o.cursor &&
+    !("cursor" in JSON.parse(Buffer.from(o.cursor, "base64url").toString()));
+  if (!legacy) {
+    const request = {
+      spaceId: binding.spaceId,
+      ...(scope.id === "root" ? {} : { folderId: scope.id }),
+      recursive: !!o.recursive,
+      sortBy: "name" as const,
+    };
+    const page = await continuation(ctx, ["ls", request], o.cursor);
+    const api = await ctx.client();
+    const result = await api("file.discover", {
+      ...request,
+      limit: integer(o.limit ?? "50", 1, 100),
+      cursor: page.cursor,
+    }).catch((error: unknown) => {
+      const status = (error as { status?: number }).status;
+      if (o.cursor && status === 422)
+        throw usage(t("检索条件或索引已变化，请去掉 --cursor 重新查询"));
+      if (!o.cursor && (status === 404 || status === 405 || status === 422))
+        return undefined;
+      throw error;
+    });
+    if (
+      result?.sortBy === request.sortBy &&
+      result.snapshot &&
+      Array.isArray(result.items)
+    ) {
+      return {
+        items: result.items.map(item),
+        next_cursor: page.next(result.nextCursor, result.items.length),
+        parent_ref,
+        coverage: "complete",
+        subset: "children",
+      };
+    }
+    if (o.cursor || result?.sortBy) failOld();
+  }
   const rows = await tree(ctx, scope, !!o.recursive);
   const key = digest([
     parent_ref,
@@ -442,38 +515,10 @@ export async function discover(
   ]);
   pagination(o, key);
   const result = listing(
-    rows.map(
-      ({
-        id,
-        name,
-        kind,
-        path,
-        format,
-        updatedAt,
-        currentRevisionId,
-        folderId,
-        parentId,
-      }) => ({
-        id,
-        name,
-        kind,
-        path,
-        ...listingReference(binding, { id, kind, currentRevisionId }),
-        parent_ref: objectReference(binding, {
-          kind: "directory",
-          id: String((kind === "directory" ? parentId : folderId) ?? "root"),
-        }),
-        enumerable:
-          kind === "directory" ||
-          !!(
-            currentRevisionId &&
-            memberCapabilities(
-              typeof format === "string" ? format : undefined,
-              false,
-            ).default_subset
-          ),
-        ...(format == null ? {} : { format }),
-        ...(updatedAt == null ? {} : { updatedAt }),
+    rows.map((row) =>
+      item({
+        ...row,
+        parentId: row.kind === "directory" ? row.parentId : row.folderId,
       }),
     ),
     o,

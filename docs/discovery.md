@@ -17,6 +17,18 @@ deckflow grep 'Q[1-4]' id:file1 --revision R1 --page 18 --regex --json
 deckflow search 'cash flow' /Reports --mode hybrid --tag Finance --shared --json
 ```
 
+## 逐页列目录
+
+```sh
+deckflow ls / --limit 1 --json
+deckflow ls / --limit 1 --cursor "$NEXT_CURSOR" --json
+deckflow ls / --recursive --limit 50 --json
+```
+
+把上页的 `next_cursor` 原样传给同一个命令，返回 `null` 表示已读完。可改变 `--limit`，范围是 1 到 100。无筛选时同级按名称、ID 升序，递归时先列出目录及其后代，再继续同级下一项。每页重新检查身份和权限。成员增减、改名、移动、版本变化或可见范围变化时，请去掉游标从头重查。不要把不同快照的结果拼接起来。
+
+已知空间的根目录每页只请求一次只读查询，响应最多包含请求的条数。使用路径时还会先定位目录。较早服务不支持此排序时，首次查询可回退到本地排序并读取完整目录。已经开始的服务端分页不会在续页失败时改用本地结果。
+
 ## 对象和子集
 
 空间和目录的默认子集是 `children`。`--recursive` 只向下遍历目录。显式列举文档时，PPTX 与 Keynote 列出幻灯片，PDF 列出页，XLSX 列出工作表和已知范围，ZIP 列出归档树的路径。普通文本没有默认子集。`info` 的 `subsets`、`default_subset` 和成员能力说明可选范围及其可用性。

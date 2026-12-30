@@ -48,6 +48,7 @@ it.each([false, true])(
           .writeHead(status, { "content-type": "application/json" })
           .end(JSON.stringify(data));
       const page = (rows: unknown[]) => send({ rows, count: rows.length });
+      if (route === "/discovery") return send({}, 404);
       if (req.method !== "GET") {
         const chunks = [];
         for await (const chunk of req) chunks.push(chunk);
