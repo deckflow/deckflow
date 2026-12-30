@@ -5,6 +5,7 @@ import { parsedRef, validateCat } from "./cat.js";
 import { CliError, type Context, integer, unsupported, usage } from "./core.js";
 import { collectionFilters, requireCollectionSupport } from "./filters.js";
 import { t } from "./i18n.mjs";
+import { invalidReadCursor, readCursorPayload } from "./read-cursor.js";
 import { isContainerReference, readInput } from "./references.js";
 import { listing, pagination, file, type Options } from "./runtime.js";
 
@@ -26,6 +27,21 @@ type Scan = (
   coverage?: unknown;
 }>;
 type Item = Result<"revision.parsed">["items"][number];
+export function validateGrepCursor(token?: string, fileOnly = false) {
+  if (token === undefined) return;
+  const data = readCursorPayload(token);
+  const indexed = "cursor" in data;
+  if (
+    typeof data.key !== "string" ||
+    !/^[A-Za-z0-9_-]{43}$/.test(data.key) ||
+    Object.keys(data).length !== (indexed ? 3 : 2) ||
+    typeof data.offset !== "number" ||
+    !Number.isSafeInteger(data.offset) ||
+    data.offset < (indexed ? 0 : 1) ||
+    (indexed && (fileOnly || typeof data.cursor !== "string" || !data.cursor))
+  )
+    invalidReadCursor();
+}
 export function explicitSelection(path: string, o: Options) {
   return (
     (/^deckflow:/i.test(path) && !isContainerReference(path)) ||
@@ -80,6 +96,7 @@ export async function selectedMatches(
   o: Options,
   read: Scan,
 ) {
+  validateGrepCursor(o.cursor, true);
   const expressionForQuery = expression(query, o);
   const conditions = collectionFilters(o);
   const input = await readInput(
@@ -91,7 +108,6 @@ export async function selectedMatches(
   const options = input.options;
   validateCat(options);
   const bounds = lineBounds(options);
-  if (o.cursor !== undefined) pagination(o);
   if (options.revision !== undefined && !options.revision.trim())
     throw usage(t("无效对象 ID"));
   const row = await file(ctx, input.path);

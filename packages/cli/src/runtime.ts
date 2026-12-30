@@ -8,7 +8,11 @@ import {
   restore,
   trashWithPlan,
 } from "./lifecycle.js";
-import { explicitSelection, selectedMatches } from "./grep.js";
+import {
+  explicitSelection,
+  selectedMatches,
+  validateGrepCursor,
+} from "./grep.js";
 import { advancedFind, discover, listingOptions } from "./discovery.js";
 import { registerAsk } from "./ask.js";
 import {
@@ -29,13 +33,19 @@ import {
   permissionOptions,
 } from "./permissions.js";
 import { registerSearch } from "./search.js";
-import { readParsed, usesParse, validateCat, jsonNode } from "./cat.js";
+import {
+  catCursor,
+  readParsed,
+  usesParse,
+  validateCat,
+  jsonNode,
+} from "./cat.js";
 import { once } from "node:events";
 import { loadPreview, savePreviews, sourcePages } from "./preview.js";
 import {
   frameOptions,
   positioned,
-  previewPagination,
+  preparePreview,
   previewRef,
   savedFrames,
   validateFrames,
@@ -864,6 +874,7 @@ export function commands(root: Command, register: Register) {
       .digest("hex");
   }
   async function readText(ctx: Context, input: ReadInput, stream: boolean) {
+    const page = catCursor(input.options);
     const row = await file(ctx, input.path),
       api = await ctx.client();
     const revision = await readRevision(
@@ -890,6 +901,7 @@ export function commands(root: Command, register: Register) {
         revisionId,
         format,
         o,
+        page,
         input.ref,
         stream ? writeChunk : undefined,
       );
@@ -970,6 +982,7 @@ export function commands(root: Command, register: Register) {
         return parsed();
       fail("TEXT_NOT_AVAILABLE", t("没有可读文本表示"));
     }
+    if (page?.cursor) throw usage(t("无效或范围不符的 cursor"));
     if (o.cursor && metadata.snapshot)
       pagination(o, await textCursorKey(ctx, o, metadata));
     if (ctx.opts.dryRun)
@@ -1767,9 +1780,8 @@ export function commands(root: Command, register: Register) {
         o.grid !== undefined
           ? (await import("./grid.js")).checkGrid(ctx, o)
           : undefined;
-      const row = await file(ctx, input.path);
-      const paging = await previewPagination(ctx, row, o);
-      const { pinned, revision: revisionId } = paging;
+      const paging = await preparePreview(ctx, input.path, o);
+      const { row, pinned, revision: revisionId } = paging;
       if (o.url)
         return {
           viewer_url:
@@ -2229,6 +2241,7 @@ export function commands(root: Command, register: Register) {
       const limit = integer(o.limit ?? "50", 1, 100);
       if (explicitSelection(path, o))
         return selectedMatches(ctx, query, path, o, readText);
+      validateGrepCursor(o.cursor);
       const api = await ctx.client(),
         spaceId = await ctx.space(),
         scope = await scopeOf(ctx, path);

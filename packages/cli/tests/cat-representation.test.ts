@@ -22,6 +22,7 @@ let current: string;
 let response: Record<string, unknown>;
 let continuation: Record<string, unknown> | undefined;
 let raw: string;
+let includeDigest: boolean;
 let responseStatus: number;
 let requests: URL[];
 let unexpected: string[];
@@ -47,6 +48,7 @@ beforeEach(async () => {
   current = "r1";
   response = {};
   raw = original;
+  includeDigest = true;
   continuation = undefined;
   responseStatus = 200;
   requests = [];
@@ -118,7 +120,9 @@ beforeEach(async () => {
           revisionId: "r1",
           mediaType: format === "json" ? "application/json" : "text/plain",
           bytes: Buffer.byteLength(raw),
-          sha256: createHash("sha256").update(raw).digest("hex"),
+          sha256: includeDigest
+            ? createHash("sha256").update(raw).digest("hex")
+            : undefined,
           url: base + "/bytes",
         });
     }
@@ -140,9 +144,13 @@ afterEach(async () => {
 });
 
 function cat(...args: string[]) {
+  return run("cat", ...args);
+}
+
+function run(...args: string[]) {
   return new Promise<{ code: number | null; stdout: string; stderr: string }>(
     (done, fail) => {
-      const child = spawn(node, [binary, "cat", ...args, "--no-input"], {
+      const child = spawn(node, [binary, ...args, "--no-input"], {
         cwd: home,
         env: {
           ...process.env,
@@ -184,6 +192,64 @@ async function failure(...args: string[]) {
   expect(envelope.error.code).toBeTruthy();
   return envelope.error;
 }
+
+describe("issue 208: reject malformed read cursors locally", () => {
+  const encode = (value: unknown) =>
+    Buffer.from(JSON.stringify(value)).toString("base64url");
+  it.each([false, true])(
+    "checks text before requesting content (digest: %s)",
+    async (digest) => {
+      includeDigest = digest;
+      format = "txt";
+      for (const token of [
+        "garbage",
+        encode({ key: "wrong", offset: 1 }),
+        encode({ key: "a".repeat(64), offset: 0 }),
+        encode({ key: "a".repeat(64), offset: 1 }) + "=",
+      ])
+        expect((await failure("id:f1", "--cursor", token)).code).toBe(
+          "INVALID_ARGUMENT",
+        );
+      expect(requests).toEqual([]);
+      const first = await data("id:f1", "--limit", "1");
+      const more = ["id:f1", "--cursor", first.next_cursor];
+      expect((await data(...more)).content).toBe("末行\r\n");
+      raw = "changed\nsource";
+      expect((await failure(...more)).code).toBe("INVALID_ARGUMENT");
+    },
+  );
+  it("rejects broken parsed, signed preview and exact match cursors before lookup", async () => {
+    for (const command of [
+      ["cat", "id:f1", "--page", "18"],
+      ["view", "id:f1"],
+      ["grep", "word", "id:f1"],
+      ["grep", "word", "id:f1", "--revision", "r1"],
+      ["grep", "word", "/报告.pptx"],
+    ]) {
+      for (const token of [
+        "garbage",
+        encode({ key: "a".repeat(64), cursor: "opaque" }),
+      ]) {
+        const result = await run(...command, "--cursor", token, "--json");
+        expect(result.code).toBe(2);
+        expect(JSON.parse(result.stdout).error.code).toBe("INVALID_ARGUMENT");
+      }
+    }
+    expect(requests).toEqual([]);
+  });
+  it("rejects a parsed continuation replayed from offset zero", async () => {
+    response = {
+      nextCursor: "next",
+      coverage: { total: 2, returned: 1, offset: 0 },
+    };
+    const first = await data("id:f1", "--limit", "1");
+    continuation = { nextCursor: null };
+    expect((await failure("id:f1", "--cursor", first.next_cursor)).code).toBe(
+      "INVALID_ARGUMENT",
+    );
+    expect(parsedQueries().map((q) => q.cursor)).toEqual([undefined, "next"]);
+  });
+});
 
 describe("issue 153: existing revision representations", () => {
   it("reads the same slide by path, ID and pinned reference after the active revision changes", async () => {

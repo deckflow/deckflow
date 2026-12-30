@@ -3,6 +3,7 @@ import type { Params, Result } from "@deckflow/sdk";
 import type { DocumentRef } from "@deckflow/sdk/reference";
 import { CliError, integer, usage, unsupported, type Context } from "./core.js";
 import { t } from "./i18n.mjs";
+import { invalidReadCursor, readCursorPayload } from "./read-cursor.js";
 import {
   checkFormat,
   encodeReference,
@@ -140,6 +141,36 @@ export function usesParse(format: string, o: Options) {
   );
 }
 
+// An unqualified path may resolve to either plain text or a parsed document.
+// Check the wire format first, then bind to the actual representation.
+export function catCursor(o: Options) {
+  if (o.cursor === undefined) return;
+  const data = readCursorPayload(o.cursor);
+  const { key, offset, cursor, snapshot } = data;
+  if (typeof key !== "string" || !/^[a-f0-9]{64}$/.test(key))
+    invalidReadCursor();
+  if (
+    Object.keys(data).length === 2 &&
+    typeof offset === "number" &&
+    Number.isSafeInteger(offset) &&
+    offset > 0 &&
+    !usesParse("", o)
+  )
+    return { key, offset };
+  if (
+    Object.keys(data).length === 3 &&
+    typeof cursor === "string" &&
+    cursor &&
+    typeof snapshot === "string" &&
+    snapshot &&
+    !o.source &&
+    !o.lines &&
+    !o.line
+  )
+    return { key, cursor, snapshot };
+  invalidReadCursor();
+}
+
 export function location(o: Options) {
   return {
     ...(o.page ? { page: Number(o.page) } : {}),
@@ -245,6 +276,7 @@ export async function readParsed(
   revisionId: string,
   format: string,
   o: Options,
+  page: ReturnType<typeof catCursor>,
   input?: DocumentRef,
   write?: (chunk: string) => Promise<void>,
 ) {
@@ -277,24 +309,9 @@ export async function readParsed(
       ]),
     )
     .digest("hex");
-  let cursor: string | undefined, snapshot: string | undefined;
-  if (o.cursor) {
-    try {
-      const value = JSON.parse(Buffer.from(o.cursor, "base64url").toString());
-      if (
-        value.key !== key ||
-        typeof value.cursor !== "string" ||
-        !value.cursor ||
-        typeof value.snapshot !== "string" ||
-        !value.snapshot
-      )
-        throw Error();
-      cursor = value.cursor;
-      snapshot = value.snapshot;
-    } catch {
-      throw usage(t("无效或范围不符的 cursor"));
-    }
-  }
+  if (page && (!page.cursor || page.key !== key)) invalidReadCursor();
+  let cursor = page?.cursor,
+    snapshot = page?.snapshot;
   const items: Item[] = [];
   const locations: Omit<Item, "text" | "values">[] = [];
   const chunks: string[] = [];
@@ -314,8 +331,15 @@ export async function readParsed(
       !Array.isArray(response.missing)
     )
       throw new CliError("TEXT_NOT_AVAILABLE", t("没有可读文本表示"));
-    if (snapshot && response.snapshot !== snapshot)
-      throw usage(t("无效或范围不符的 cursor"));
+    if (
+      (snapshot && response.snapshot !== snapshot) ||
+      (cursor &&
+        !ctx.opts.dryRun &&
+        (!Number.isSafeInteger(response.coverage.offset) ||
+          response.coverage.offset < 1 ||
+          response.nextCursor === cursor))
+    )
+      invalidReadCursor();
     snapshot = response.snapshot;
     if (
       !["ready", "empty", "partial"].includes(response.status) ||

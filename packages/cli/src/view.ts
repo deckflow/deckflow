@@ -12,7 +12,8 @@ import {
   imageLimit,
   writePreview,
 } from "./preview.js";
-import type { ObjectRow, Options } from "./runtime.js";
+import { invalidReadCursor, readCursorPayload } from "./read-cursor.js";
+import { file, type ObjectRow, type Options } from "./runtime.js";
 import type { checkGrid } from "./grid.js";
 
 type Grid = ReturnType<typeof checkGrid>;
@@ -132,11 +133,35 @@ function milliseconds(s: string) {
 const digest = (obj: unknown) =>
   createHash("sha256").update(JSON.stringify(obj)).digest("hex");
 
-export async function previewPagination(
-  ctx: Context,
-  row: ObjectRow,
-  o: Options,
-) {
+function previewCursor(token: string) {
+  const [body, mac, ...extra] = token.split(".");
+  if (extra.length || !mac || !/^[A-Za-z0-9_-]{43}$/.test(mac))
+    invalidReadCursor();
+  const data = readCursorPayload(body);
+  const { binding, offset, snapshot, revision } = data;
+  if (
+    Object.keys(data).length !== 4 ||
+    typeof binding !== "string" ||
+    !/^[a-f0-9]{64}$/.test(binding) ||
+    typeof offset !== "number" ||
+    !Number.isSafeInteger(offset) ||
+    offset < 1 ||
+    typeof snapshot !== "string" ||
+    !/^[a-f0-9]{64}$/.test(snapshot) ||
+    typeof revision !== "string" ||
+    !revision
+  )
+    invalidReadCursor();
+  return { body, mac, binding, offset, snapshot, revision };
+}
+
+export async function preparePreview(ctx: Context, path: string, o: Options) {
+  const pinned = o.cursor === undefined ? undefined : previewCursor(o.cursor);
+  const key = await ctx.credentialScope();
+  const sign = (data: string) =>
+    createHmac("sha256", key).update(data).digest("base64url");
+  if (pinned && pinned.mac !== sign(pinned.body)) invalidReadCursor();
+  const row = await file(ctx, path);
   const binding = digest([
     await ctx.apiUrl(),
     await ctx.space(),
@@ -146,36 +171,13 @@ export async function previewPagination(
     o.pages,
     ...coordinates.map((k) => o[k]),
   ]);
-  const key = await ctx.credentialScope();
-  const sign = (data: string) =>
-    createHmac("sha256", key).update(data).digest("base64url");
-  const invalid = () => usage(t("无效或范围不符的 cursor"));
-  let pinned:
-    { revision: string; snapshot: string; offset: number } | undefined;
-  if (o.cursor !== undefined) {
-    try {
-      const [body, mac, ...extra] = o.cursor.split(".");
-      if (extra.length || mac !== sign(body)) throw invalid();
-      const data = JSON.parse(Buffer.from(body, "base64url").toString());
-      if (
-        data.binding !== binding ||
-        !Number.isSafeInteger(data.offset) ||
-        data.offset < 1 ||
-        typeof data.snapshot !== "string" ||
-        !data.revision
-      )
-        throw invalid();
-      pinned = data;
-    } catch {
-      throw invalid();
-    }
-  }
+  if (pinned && pinned.binding !== binding) invalidReadCursor();
   const revision = pinned?.revision ?? o.revision ?? row.currentRevisionId;
   const offset = pinned?.offset ?? 0,
     limit = integer(o.limit ?? "50", 1, 100);
   function batch<T>(items: T[], snapshot: string) {
     if (pinned && (pinned.snapshot !== snapshot || offset >= items.length))
-      throw invalid();
+      invalidReadCursor();
     const next = offset + limit;
     const body = Buffer.from(
       JSON.stringify({ binding, revision, snapshot, offset: next }),
@@ -185,9 +187,9 @@ export async function previewPagination(
       next_cursor: next < items.length ? body + "." + sign(body) : null,
     };
   }
-  return { revision, pinned, batch };
+  return { row, revision, pinned, batch };
 }
-type Paging = Awaited<ReturnType<typeof previewPagination>>;
+type Paging = Awaited<ReturnType<typeof preparePreview>>;
 
 function checkLocation(format: string, mime: string, o: Options) {
   const audio = format === "audio" || mime.startsWith("audio/");
