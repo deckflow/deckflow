@@ -571,7 +571,13 @@ export function registerAsk(root: Command, add: Add) {
               index_policy: request.indexPolicy,
               billing_status:
                 error?.code === "INDEX_NOT_READY" ? "zero" : "unknown",
-              retry_hint: t("使用相同查询、范围和此 --idempotency-key 重试"),
+              ...(error?.status === 429
+                ? {}
+                : {
+                    retry_hint: t(
+                      "使用相同查询、范围和此 --idempotency-key 重试",
+                    ),
+                  }),
             },
           },
         );

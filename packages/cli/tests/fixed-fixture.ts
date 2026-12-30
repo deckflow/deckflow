@@ -31,7 +31,11 @@ type Mock = {
   url: URL;
   path: string;
   body: Record<string, unknown>;
-  send: (body: unknown, status?: number) => void;
+  send: (
+    body: unknown,
+    status?: number,
+    headers?: Record<string, string>,
+  ) => void;
   raw: (bytes: Buffer) => void;
 };
 export async function loopback(handler: (req: Mock) => void) {
@@ -39,9 +43,13 @@ export async function loopback(handler: (req: Mock) => void) {
   let base: string;
   const errors: unknown[] = [];
   const server = createServer(async (req, res) => {
-    const send = (data: unknown, status = 200) => {
+    const send = (
+      data: unknown,
+      status = 200,
+      headers?: Record<string, string>,
+    ) => {
       res
-        .writeHead(status, { "content-type": "application/json" })
+        .writeHead(status, { "content-type": "application/json", ...headers })
         .end(JSON.stringify(data));
     };
     try {

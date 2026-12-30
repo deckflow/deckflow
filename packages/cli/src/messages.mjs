@@ -553,6 +553,10 @@ export default {
     "Resource state conflict; read the resource again",
   "deckflow 额度或计费限制": "deckflow quota or billing restriction",
   "deckflow 请求过于频繁": "deckflow rate limit exceeded",
+  "等待限流解除后重试该读取请求。":
+    "Wait for the rate limit to clear, then retry this read.",
+  "提交状态未知，请先核对操作结果。确需重试时，沿用原参数及原有的幂等键。":
+    "Submission status is unknown. Check the result first. If a retry is necessary, reuse the original parameters and any original idempotency key.",
   "deckflow 请求失败": "deckflow request failed",
   网络请求失败或等待超时: "Network request failed or timed out",
   目标已存在: "Destination already exists",

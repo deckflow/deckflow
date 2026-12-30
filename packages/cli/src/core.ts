@@ -22,6 +22,7 @@ import { emitKeypressEvents, type Key } from "node:readline";
 import { setTimeout as sleep } from "node:timers/promises";
 import lockfile from "proper-lockfile";
 import { methods } from "./sdk-methods.generated.js";
+import { rateLimitDetails } from "./rate-limit.js";
 
 const credentialValues = new Set<string>();
 export function redactCredentials(value: string) {
@@ -309,7 +310,11 @@ export class Context {
   readonly credentialsPath: string;
   readonly stateDir: string;
   readonly env: NodeJS.ProcessEnv;
-  readonly fetch: typeof fetch;
+  readonly fetch: (
+    input: Parameters<typeof fetch>[0],
+    init?: RequestInit,
+    readOnly?: boolean,
+  ) => Promise<Response>;
   readonly interactive: boolean;
   readonly canOpen: boolean;
   readonly requestMs: number;
@@ -326,7 +331,23 @@ export class Context {
   ) {
     this.cwd = deps.cwd ?? process.cwd();
     this.env = deps.env ?? process.env;
-    this.fetch = deps.fetch ?? fetch;
+    this.fetch = async (input, init, apiReadOnly) => {
+      const response = await (deps.fetch ?? fetch)(input, init);
+      if (response.status === 429) {
+        const method =
+          init?.method ?? (input instanceof Request ? input.method : "GET");
+        const details = await rateLimitDetails(
+          response,
+          apiReadOnly ?? ["GET", "HEAD"].includes(method.toUpperCase()),
+          apiReadOnly !== undefined,
+        );
+        throw Object.assign(
+          new CliError("RATE_LIMITED", t("deckflow 请求过于频繁"), 8, details),
+          { status: 429, retryAfterSeconds: details.retry_after_seconds },
+        );
+      }
+      return response;
+    };
     this.stateDir = join(
       this.env.XDG_CONFIG_HOME || join(homedir(), ".config"),
       "deckflow",
@@ -697,37 +718,46 @@ export class Context {
         3,
       );
     credentialValues.add(token);
-    const client = createClient(
-      url,
-      token,
-      async (input, init) => {
-        const response = await this.fetch(input, {
-          ...init,
-          redirect: "manual",
-        });
-        if (response.status >= 300 && response.status < 400) {
-          await response.body?.cancel();
-          throw new CliError(
-            "INVALID_API_ENDPOINT",
-            t("API 地址返回重定向，请更新配置中的 API 基础地址"),
-            2,
-            { status: response.status },
+    const uuid = await this.clientUUID(readOnly);
+    const makeClient = (read: boolean) =>
+      createClient(
+        url,
+        token,
+        async (input, init) => {
+          const response = await this.fetch(
+            input,
+            {
+              ...init,
+              redirect: "manual",
+            },
+            read,
           );
-        }
-        if (
-          !response.ok &&
-          response.headers.get("X-Transient-Network-Error") === "1"
-        ) {
-          const error = await response.json().catch(() => ({}));
-          throw Object.assign(new Error(t("API 暂态网络故障")), error, {
-            status: response.status,
-            transientNetwork: true,
-          });
-        }
-        return response;
-      },
-      await this.clientUUID(readOnly),
-    );
+          if (response.status >= 300 && response.status < 400) {
+            await response.body?.cancel();
+            throw new CliError(
+              "INVALID_API_ENDPOINT",
+              t("API 地址返回重定向，请更新配置中的 API 基础地址"),
+              2,
+              { status: response.status },
+            );
+          }
+          if (
+            !response.ok &&
+            response.headers.get("X-Transient-Network-Error") === "1"
+          ) {
+            const error = await response.json().catch(() => ({}));
+            throw Object.assign(new Error(t("API 暂态网络故障")), error, {
+              status: response.status,
+              transientNetwork: true,
+            });
+          }
+          return response;
+        },
+        uuid,
+      );
+    // Read-only POSTs and side-effecting GETs need the SDK method's policy.
+    const reader = makeClient(true);
+    const writer = makeClient(false);
     return async <M extends Method>(
       method: M,
       params: Params<M>,
@@ -736,6 +766,7 @@ export class Context {
       files?: readonly { file: Blob; filename?: string }[],
     ) => {
       const timeout = AbortSignal.timeout(this.requestMs);
+      const client = isRead(method) ? reader : writer;
       if (this.opts.verbose) process.stderr.write(`deckflow: ${method}\n`);
       const requestSignal = signal
         ? AbortSignal.any([signal, timeout])

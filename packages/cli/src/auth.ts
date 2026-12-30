@@ -6,6 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import openBrowser from "open";
 import { CliError, Context, usage } from "./core.js";
 import { callbackPage, callbackPageCsp } from "./auth-page.js";
+import { retryAfterSeconds } from "./rate-limit.js";
 
 export function authorizationMode(value?: string) {
   const mode = value?.toLowerCase();
@@ -99,15 +100,8 @@ export async function browserLogin(
   const client = createClient(apiUrl, "", async (input, init) => {
     retryAfterMs = 0;
     const response = await ctx.fetch(input, { ...init, redirect: "manual" });
-    const retry = response.headers.get("Retry-After");
-    if (retry)
-      retryAfterMs =
-        Math.max(
-          0,
-          /^\d+$/.test(retry)
-            ? Number(retry) * 1000
-            : Date.parse(retry) - Date.now(),
-        ) || 0;
+    retryAfterMs =
+      (retryAfterSeconds(response.headers.get("Retry-After")) ?? 0) * 1000;
     if (response.status >= 300 && response.status < 400) {
       await response.body?.cancel();
       throw new CliError(
@@ -293,7 +287,11 @@ export async function browserLogin(
           environmentTokenActive: !!ctx.env.DECKFLOW_TOKEN,
         };
       } catch (error) {
-        const e = error as { status?: number; name?: string };
+        const e = error as {
+          status?: number;
+          name?: string;
+          retryAfterSeconds?: number;
+        };
         if (
           e.status === 429 ||
           (e.status && e.status >= 500) ||
@@ -305,7 +303,11 @@ export async function browserLogin(
           await delay(
             Math.min(
               2147483647,
-              Math.max(1000 * 2 ** (retries - 1), retryAfterMs),
+              Math.max(
+                1000 * 2 ** (retries - 1),
+                retryAfterMs,
+                (e.retryAfterSeconds ?? 0) * 1000,
+              ),
             ),
             undefined,
             { signal: controller.signal },

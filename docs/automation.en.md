@@ -38,6 +38,8 @@ Use `data.operation` to distinguish `temporaryLink.list`, `temporaryLink.create`
 
 Exit statuses: 0 success; 1 internal failure; 2 usage or unsupported operation; 3 authentication/permissions; 4 missing object or conflict; 5 backend, job, network or billing failure. Machines should primarily inspect `error.code`. CLI messages and explanatory hints follow the selected language; JSON keys, codes, protocol enum values and original server reasons remain stable. Exit status 10 means partial batch success. Inspect each result and retry only failed items.
 
+For HTTP 429 (`RATE_LIMITED`), a valid `Retry-After` header sets `error.details.retry_after_seconds` to the minimum wait in whole seconds. If absent, use backoff. When `error.details.retry_action` is `retry_read`, retry the read after waiting. For `check_status`, submission is uncertain and `error.retryable` is false. Check the result first and reuse the original parameters and idempotency key if a retry is needed.
+
 ```sh
 deckflow ls / --json --no-input
 deckflow trash /Reports/old.pdf --dry-run --json

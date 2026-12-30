@@ -389,6 +389,8 @@ declare const messages: {
   "资源状态冲突，请重新读取": string;
   "deckflow 额度或计费限制": string;
   "deckflow 请求过于频繁": string;
+  "等待限流解除后重试该读取请求。": string;
+  "提交状态未知，请先核对操作结果。确需重试时，沿用原参数及原有的幂等键。": string;
   "deckflow 请求失败": string;
   网络请求失败或等待超时: string;
   目标已存在: string;
