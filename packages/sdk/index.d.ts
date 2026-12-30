@@ -2811,7 +2811,9 @@ type SdkType682 =
   | "red"
   | "yellow";
 
-type SdkType683 = undefined | "<" | "<=" | "=" | ">" | ">=";
+type SdkType683 = undefined | "name";
+
+type SdkType684 = undefined | "<" | "<=" | "=" | ">" | ">=";
 
 type SdkType679 = {
   starred?: SdkType8;
@@ -2824,6 +2826,7 @@ type SdkType679 = {
   folderId?: SdkType7;
   fileId?: SdkType7;
   recursive?: SdkType8;
+  sortBy?: SdkType683;
   name?: SdkType7;
   type?: SdkType7;
   createdAfter?: SdkType7;
@@ -2831,16 +2834,16 @@ type SdkType679 = {
   modifiedAfter?: SdkType7;
   modifiedBefore?: SdkType7;
   bytes?: SdkType18;
-  operator?: SdkType683;
+  operator?: SdkType684;
 };
 
 type SdkType677 = SdkType678 & SdkType679;
 
-type SdkType687 = "directory" | "file";
+type SdkType688 = "directory" | "file";
 
-type SdkType686 = {
+type SdkType687 = {
   id: string;
-  kind: SdkType687;
+  kind: SdkType688;
   name: string;
   path: string;
   parentId: SdkType12;
@@ -2854,21 +2857,22 @@ type SdkType686 = {
   extension?: SdkType7;
 };
 
-type SdkType685 = SdkType686[];
+type SdkType686 = SdkType687[];
 
-type SdkType684 = {
+type SdkType685 = {
   nextCursor: SdkType12;
   snapshot: string;
-  items: SdkType685;
+  sortBy?: SdkType683;
+  items: SdkType686;
 };
 
-type SdkType689 = { spaceId: string; fileId: string; requestId: string };
+type SdkType690 = { spaceId: string; fileId: string; requestId: string };
 
-type SdkType690 = { revisionId?: SdkType7; artifactId?: SdkType7 };
+type SdkType691 = { revisionId?: SdkType7; artifactId?: SdkType7 };
 
-type SdkType688 = SdkType689 & SdkType690;
+type SdkType689 = SdkType690 & SdkType691;
 
-type SdkType691 = {
+type SdkType692 = {
   downloadId: string;
   revisionId: string;
   url: string;
@@ -2876,45 +2880,45 @@ type SdkType691 = {
   expiresAt: string;
 };
 
-type SdkType693 = { spaceId: string; fileId: string; idempotencyKey: string };
+type SdkType694 = { spaceId: string; fileId: string; idempotencyKey: string };
 
-type SdkType694 = {};
+type SdkType695 = {};
 
-type SdkType692 = SdkType693 & SdkType694;
+type SdkType693 = SdkType694 & SdkType695;
 
-type SdkType695 = {
+type SdkType696 = {
   fileId: string;
   name: string;
   folderId: SdkType12;
   sourceRevisionId: string;
 };
 
-type SdkType697 = { spaceId: string };
+type SdkType698 = { spaceId: string };
 
-type SdkType699 = undefined | "folder" | "space";
+type SdkType700 = undefined | "folder" | "space";
 
-type SdkType700 = undefined | "createdAt" | "name" | "updatedAt";
+type SdkType701 = undefined | "createdAt" | "name" | "updatedAt";
 
-type SdkType701 = undefined | "asc" | "desc";
+type SdkType702 = undefined | "asc" | "desc";
 
-type SdkType698 = {
+type SdkType699 = {
   _startIndex?: SdkType18;
   _maxResults?: SdkType18;
   folderId?: SdkType9;
-  scope?: SdkType699;
+  scope?: SdkType700;
   name?: SdkType7;
   format?: SdkType7;
-  sortBy?: SdkType700;
-  sortDirection?: SdkType701;
+  sortBy?: SdkType701;
+  sortDirection?: SdkType702;
   updatedAfter?: SdkType7;
   updatedBefore?: SdkType7;
   createdAfter?: SdkType7;
   createdBefore?: SdkType7;
 };
 
-type SdkType696 = SdkType697 & SdkType698;
+type SdkType697 = SdkType698 & SdkType699;
 
-type SdkType704 = {
+type SdkType705 = {
   avatar?: SdkType9;
   avatarMode?: SdkType645;
   tagIds?: SdkType673;
@@ -2945,39 +2949,39 @@ type SdkType704 = {
   updatedAt: string;
 };
 
-type SdkType703 = SdkType704[];
+type SdkType704 = SdkType705[];
 
-type SdkType702 = { count: number; rows: SdkType703 };
+type SdkType703 = { count: number; rows: SdkType704 };
 
-type SdkType706 = {
+type SdkType707 = {
   spaceId: string;
   fileId: string;
   expectedRowVersion: number;
 };
 
-type SdkType708 = undefined | true;
+type SdkType709 = undefined | true;
 
-type SdkType711 = { revisionId: string; artifactId: string };
+type SdkType712 = { revisionId: string; artifactId: string };
 
-type SdkType712 = { itemId?: SdkType7 };
+type SdkType713 = { itemId?: SdkType7 };
 
-type SdkType710 = SdkType711 & SdkType712;
+type SdkType711 = SdkType712 & SdkType713;
 
-type SdkType709 = undefined | SdkType710;
+type SdkType710 = undefined | SdkType711;
 
-type SdkType707 = {
-  zipPreviewDisabled?: SdkType708;
+type SdkType708 = {
+  zipPreviewDisabled?: SdkType709;
   avatarFileId?: SdkType141;
-  previewCover?: SdkType709;
+  previewCover?: SdkType710;
   name?: SdkType7;
   defaultEntrypoint?: SdkType18;
   description?: SdkType9;
   extra?: SdkType642;
 };
 
-type SdkType705 = SdkType706 & SdkType707;
+type SdkType706 = SdkType707 & SdkType708;
 
-type SdkType713 = {
+type SdkType714 = {
   avatar?: SdkType9;
   avatarMode?: SdkType645;
   id: string;
@@ -2998,18 +3002,18 @@ type SdkType713 = {
   updatedAt: string;
 };
 
-type SdkType715 = {
+type SdkType716 = {
   spaceId: string;
   fileId: string;
   expectedRowVersion: number;
   folderId: SdkType12;
 };
 
-type SdkType716 = {};
+type SdkType717 = {};
 
-type SdkType714 = SdkType715 & SdkType716;
+type SdkType715 = SdkType716 & SdkType717;
 
-type SdkType717 = {
+type SdkType718 = {
   avatar?: SdkType9;
   avatarMode?: SdkType645;
   defaultEntrypoint?: SdkType18;
@@ -3030,20 +3034,20 @@ type SdkType717 = {
   updatedAt: string;
 };
 
-type SdkType720 = "cover" | "detail" | "hover";
+type SdkType721 = "cover" | "detail" | "hover";
 
-type SdkType719 = {
+type SdkType720 = {
   spaceId: string;
   fileId: string;
   revisionId: string;
-  mode: SdkType720;
+  mode: SdkType721;
 };
 
-type SdkType721 = { offset?: SdkType18; limit?: SdkType18 };
+type SdkType722 = { offset?: SdkType18; limit?: SdkType18 };
 
-type SdkType718 = SdkType719 & SdkType721;
+type SdkType719 = SdkType720 & SdkType722;
 
-type SdkType723 =
+type SdkType724 =
   | "empty"
   | "encrypted"
   | "failed"
@@ -3053,7 +3057,7 @@ type SdkType723 =
   | "unavailable"
   | "unsupported";
 
-type SdkType725 = {
+type SdkType726 = {
   artifactId: string;
   itemId?: SdkType7;
   ordinal: number;
@@ -3065,31 +3069,31 @@ type SdkType725 = {
   locator: SdkType106;
 };
 
-type SdkType724 = SdkType725[];
+type SdkType725 = SdkType726[];
 
-type SdkType722 = {
+type SdkType723 = {
   revisionId: string;
   operationId?: SdkType7;
   entry?: SdkType7;
-  status: SdkType723;
+  status: SdkType724;
   count: number;
   sourcePageCount?: SdkType18;
   fileCount?: SdkType18;
   partial: boolean;
-  items: SdkType724;
+  items: SdkType725;
 };
 
-type SdkType727 = {
+type SdkType728 = {
   spaceId: string;
   fileId: string;
   expectedRowVersion: number;
 };
 
-type SdkType728 = {};
+type SdkType729 = {};
 
-type SdkType726 = SdkType727 & SdkType728;
+type SdkType727 = SdkType728 & SdkType729;
 
-type SdkType729 = {
+type SdkType730 = {
   id: string;
   spaceId: string;
   targetType: SdkType15;
@@ -3101,22 +3105,22 @@ type SdkType729 = {
   rowVersion: number;
 };
 
-type SdkType731 = { spaceId: string; fileId: string; sourceFileId: string };
+type SdkType732 = { spaceId: string; fileId: string; sourceFileId: string };
 
-type SdkType732 = {
+type SdkType733 = {
   sourceRevisionId?: SdkType7;
   targetRevisionId?: SdkType7;
   locator?: SdkType642;
 };
 
-type SdkType730 = SdkType731 & SdkType732;
+type SdkType731 = SdkType732 & SdkType733;
 
-type SdkType734 = "fork" | "quote";
+type SdkType735 = "fork" | "quote";
 
-type SdkType733 = {
+type SdkType734 = {
   id: string;
   spaceId: string;
-  type: SdkType734;
+  type: SdkType735;
   sourceFileId: string;
   sourceRevisionId?: SdkType9;
   sourceStatus: string;
@@ -3127,21 +3131,21 @@ type SdkType733 = {
   createdAt: string;
 };
 
-type SdkType736 = { spaceId: string; fileId: string };
+type SdkType737 = { spaceId: string; fileId: string };
 
-type SdkType738 = undefined | "both" | "sources";
+type SdkType739 = undefined | "both" | "sources";
 
-type SdkType737 = {
-  direction?: SdkType738;
+type SdkType738 = {
+  direction?: SdkType739;
   targetRevisionId?: SdkType7;
   snapshot?: SdkType7;
   _startIndex?: SdkType18;
   _maxResults?: SdkType18;
 };
 
-type SdkType735 = SdkType736 & SdkType737;
+type SdkType736 = SdkType737 & SdkType738;
 
-type SdkType741 = {
+type SdkType742 = {
   id: string;
   spaceId: string;
   type: "quote";
@@ -3155,30 +3159,30 @@ type SdkType741 = {
   createdAt: string;
 };
 
-type SdkType740 = SdkType741[];
+type SdkType741 = SdkType742[];
 
-type SdkType739 = { snapshot?: SdkType7; count: number; rows: SdkType740 };
+type SdkType740 = { snapshot?: SdkType7; count: number; rows: SdkType741 };
 
-type SdkType743 = { spaceId: string; fileId: string; linkId: string };
+type SdkType744 = { spaceId: string; fileId: string; linkId: string };
 
-type SdkType744 = {};
+type SdkType745 = {};
 
-type SdkType742 = SdkType743 & SdkType744;
+type SdkType743 = SdkType744 & SdkType745;
 
-type SdkType746 = { sourceFileId: string; spaceId: string; fileId: string };
+type SdkType747 = { sourceFileId: string; spaceId: string; fileId: string };
 
-type SdkType747 = {
+type SdkType748 = {
   sourceRevisionId?: SdkType7;
   sourceArtifactId?: SdkType7;
   itemId?: SdkType7;
   operation?: SdkType641;
 };
 
-type SdkType745 = SdkType746 & SdkType747;
+type SdkType746 = SdkType747 & SdkType748;
 
-type SdkType749 = "available" | "unavailable";
+type SdkType750 = "available" | "unavailable";
 
-type SdkType748 = {
+type SdkType749 = {
   id: string;
   fileId: string;
   sourceFileId?: SdkType9;
@@ -3188,35 +3192,35 @@ type SdkType748 = {
   sourceArtifactId?: SdkType9;
   sourceItemId?: SdkType9;
   operation: string;
-  availability: SdkType749;
+  availability: SdkType750;
   createdAt: string;
 };
 
-type SdkType751 = { spaceId: string; fileId: string };
+type SdkType752 = { spaceId: string; fileId: string };
 
-type SdkType752 = { offset?: SdkType18; limit?: SdkType18 };
+type SdkType753 = { offset?: SdkType18; limit?: SdkType18 };
 
-type SdkType750 = SdkType751 & SdkType752;
+type SdkType751 = SdkType752 & SdkType753;
 
-type SdkType754 = SdkType748[];
+type SdkType755 = SdkType749[];
 
-type SdkType753 = { count: number; rows: SdkType754 };
+type SdkType754 = { count: number; rows: SdkType755 };
 
-type SdkType756 = { spaceId: string; fileId: string; refId: string };
+type SdkType757 = { spaceId: string; fileId: string; refId: string };
 
-type SdkType757 = {};
+type SdkType758 = {};
 
-type SdkType755 = SdkType756 & SdkType757;
+type SdkType756 = SdkType757 & SdkType758;
 
-type SdkType758 = { removed: boolean };
+type SdkType759 = { removed: boolean };
 
-type SdkType760 = { spaceId: string; name: string };
+type SdkType761 = { spaceId: string; name: string };
 
-type SdkType761 = { parentId?: SdkType9; description?: SdkType9 };
+type SdkType762 = { parentId?: SdkType9; description?: SdkType9 };
 
-type SdkType759 = SdkType760 & SdkType761;
+type SdkType760 = SdkType761 & SdkType762;
 
-type SdkType762 = {
+type SdkType763 = {
   color?: SdkType9;
   id: string;
   spaceId: string;
@@ -3230,13 +3234,13 @@ type SdkType762 = {
   updatedAt: string;
 };
 
-type SdkType764 = { spaceId: string; folderId: string };
+type SdkType765 = { spaceId: string; folderId: string };
 
-type SdkType765 = {};
+type SdkType766 = {};
 
-type SdkType763 = SdkType764 & SdkType765;
+type SdkType764 = SdkType765 & SdkType766;
 
-type SdkType766 = {
+type SdkType767 = {
   tagIds?: SdkType673;
   starred?: SdkType8;
   canEdit?: SdkType8;
@@ -3254,18 +3258,18 @@ type SdkType766 = {
   updatedAt: string;
 };
 
-type SdkType768 = { spaceId: string };
+type SdkType769 = { spaceId: string };
 
-type SdkType769 = {
+type SdkType770 = {
   _startIndex?: SdkType18;
   _maxResults?: SdkType18;
   name?: SdkType7;
   parentId?: SdkType9;
 };
 
-type SdkType767 = SdkType768 & SdkType769;
+type SdkType768 = SdkType769 & SdkType770;
 
-type SdkType772 = {
+type SdkType773 = {
   tagIds?: SdkType673;
   starred?: SdkType8;
   canEdit?: SdkType8;
@@ -3283,21 +3287,21 @@ type SdkType772 = {
   updatedAt: string;
 };
 
-type SdkType771 = SdkType772[];
+type SdkType772 = SdkType773[];
 
-type SdkType770 = { count: number; rows: SdkType771 };
+type SdkType771 = { count: number; rows: SdkType772 };
 
-type SdkType774 = {
+type SdkType775 = {
   spaceId: string;
   folderId: string;
   expectedRowVersion: number;
 };
 
-type SdkType775 = { name?: SdkType7; color?: SdkType9; description?: SdkType9 };
+type SdkType776 = { name?: SdkType7; color?: SdkType9; description?: SdkType9 };
 
-type SdkType773 = SdkType774 & SdkType775;
+type SdkType774 = SdkType775 & SdkType776;
 
-type SdkType776 = {
+type SdkType777 = {
   color?: SdkType9;
   id: string;
   spaceId: string;
@@ -3311,18 +3315,18 @@ type SdkType776 = {
   updatedAt: string;
 };
 
-type SdkType778 = {
+type SdkType779 = {
   spaceId: string;
   folderId: string;
   expectedRowVersion: number;
   parentId: SdkType12;
 };
 
-type SdkType779 = {};
+type SdkType780 = {};
 
-type SdkType777 = SdkType778 & SdkType779;
+type SdkType778 = SdkType779 & SdkType780;
 
-type SdkType780 = {
+type SdkType781 = {
   color?: SdkType9;
   id: string;
   spaceId: string;
@@ -3336,7 +3340,7 @@ type SdkType780 = {
   updatedAt: string;
 };
 
-type SdkType781 = {
+type SdkType782 = {
   spaceId: string;
   folderId: string;
   name: string;
@@ -3345,9 +3349,9 @@ type SdkType781 = {
   idempotencyKey: string;
 };
 
-type SdkType782 = { spaceId: string; folderId: string };
+type SdkType783 = { spaceId: string; folderId: string };
 
-type SdkType784 = {
+type SdkType785 = {
   eligible: boolean;
   entrypoints: SdkType115;
   canDelete: boolean;
@@ -3357,11 +3361,11 @@ type SdkType784 = {
   reason?: undefined;
 };
 
-type SdkType786 = never[];
+type SdkType787 = never[];
 
-type SdkType785 = {
+type SdkType786 = {
   eligible: boolean;
-  entrypoints: SdkType786;
+  entrypoints: SdkType787;
   reason: string;
   canDelete?: undefined;
   sourceRevision?: undefined;
@@ -3369,19 +3373,19 @@ type SdkType785 = {
   totalBytes?: undefined;
 };
 
-type SdkType783 = SdkType784 | SdkType785;
+type SdkType784 = SdkType785 | SdkType786;
 
-type SdkType788 = {
+type SdkType789 = {
   spaceId: string;
   folderId: string;
   expectedRowVersion: number;
 };
 
-type SdkType789 = { recursive?: SdkType8 };
+type SdkType790 = { recursive?: SdkType8 };
 
-type SdkType787 = SdkType788 & SdkType789;
+type SdkType788 = SdkType789 & SdkType790;
 
-type SdkType792 =
+type SdkType793 =
   | "ar"
   | "cs"
   | "da"
@@ -3409,19 +3413,19 @@ type SdkType792 =
   | "zh"
   | "zh-hant";
 
-type SdkType791 = {
-  from: SdkType792;
-  to: SdkType792;
+type SdkType792 = {
+  from: SdkType793;
+  to: SdkType793;
   source: string;
   target: string;
   spaceId: string;
 };
 
-type SdkType793 = {};
+type SdkType794 = {};
 
-type SdkType790 = SdkType791 & SdkType793;
+type SdkType791 = SdkType792 & SdkType794;
 
-type SdkType794 = {
+type SdkType795 = {
   source: string;
   target: string;
   id: string;
@@ -3429,54 +3433,54 @@ type SdkType794 = {
   to: string;
 };
 
-type SdkType796 = { spaceId: string; id: string };
+type SdkType797 = { spaceId: string; id: string };
 
-type SdkType797 = {};
+type SdkType798 = {};
 
-type SdkType795 = SdkType796 & SdkType797;
+type SdkType796 = SdkType797 & SdkType798;
 
-type SdkType799 = { spaceId: string };
+type SdkType800 = { spaceId: string };
 
-type SdkType800 = {};
+type SdkType801 = {};
 
-type SdkType798 = SdkType799 & SdkType800;
+type SdkType799 = SdkType800 & SdkType801;
 
-type SdkType802 = SdkType794[];
+type SdkType803 = SdkType795[];
 
-type SdkType801 = { rows: SdkType802; pairs: number; terms: number };
+type SdkType802 = { rows: SdkType803; pairs: number; terms: number };
 
-type SdkType804 = {
-  from: SdkType792;
-  to: SdkType792;
+type SdkType805 = {
+  from: SdkType793;
+  to: SdkType793;
   source: string;
   target: string;
   spaceId: string;
   id: string;
 };
 
-type SdkType805 = {};
+type SdkType806 = {};
 
-type SdkType803 = SdkType804 & SdkType805;
+type SdkType804 = SdkType805 & SdkType806;
 
-type SdkType807 = { spaceId: string; id: string };
+type SdkType808 = { spaceId: string; id: string };
 
-type SdkType808 = {};
+type SdkType809 = {};
 
-type SdkType806 = SdkType807 & SdkType808;
+type SdkType807 = SdkType808 & SdkType809;
 
-type SdkType809 = { ok: boolean };
+type SdkType810 = { ok: boolean };
 
-type SdkType811 = { spaceId: string; targetLang: SdkType792 };
+type SdkType812 = { spaceId: string; targetLang: SdkType793 };
 
-type SdkType812 = {};
+type SdkType813 = {};
 
-type SdkType810 = SdkType811 & SdkType812;
+type SdkType811 = SdkType812 & SdkType813;
 
-type SdkType813 = { sleepMS?: SdkType18 };
+type SdkType814 = { sleepMS?: SdkType18 };
 
-type SdkType816 = SdkType463[];
+type SdkType817 = SdkType463[];
 
-type SdkType818 = {
+type SdkType819 = {
   tier: SdkType509;
   baseCredits: number;
   bonusCredits: number;
@@ -3487,9 +3491,9 @@ type SdkType818 = {
   validityMonths: number;
 };
 
-type SdkType817 = SdkType818[];
+type SdkType818 = SdkType819[];
 
-type SdkType819 = {
+type SdkType820 = {
   unitsPerCredit: "100";
   signupUnits: "3000";
   signupDays: 30;
@@ -3503,14 +3507,14 @@ type SdkType819 = {
   searchAnswerUnits: "100";
 };
 
-type SdkType815 = {
+type SdkType816 = {
   version: string;
-  plans: SdkType816;
-  rechargePacks: SdkType817;
-  policy: SdkType819;
+  plans: SdkType817;
+  rechargePacks: SdkType818;
+  policy: SdkType820;
 };
 
-type SdkType821 =
+type SdkType822 =
   | undefined
   | "de"
   | "en"
@@ -3524,16 +3528,16 @@ type SdkType821 =
   | "zh"
   | "zh-TW";
 
-type SdkType820 = {
+type SdkType821 = {
   clientIp: string;
   uuid: SdkType7;
-  lang: SdkType821;
+  lang: SdkType822;
   region: string;
 };
 
-type SdkType822 = { sleepMS?: SdkType18 };
+type SdkType823 = { sleepMS?: SdkType18 };
 
-type SdkType824 = {
+type SdkType825 = {
   de?: SdkType7;
   en?: SdkType7;
   es?: SdkType7;
@@ -3547,19 +3551,19 @@ type SdkType824 = {
   "zh-TW"?: SdkType7;
 };
 
-type SdkType823 = {
+type SdkType824 = {
   logo: SdkType7;
-  name: SdkType824;
-  slogan: SdkType824;
-  description: SdkType824;
+  name: SdkType825;
+  slogan: SdkType825;
+  description: SdkType825;
   gtmId: SdkType7;
 };
 
-type SdkType826 = { key: SdkType7; accountURL: SdkType7 };
+type SdkType827 = { key: SdkType7; accountURL: SdkType7 };
 
-type SdkType825 = undefined | SdkType826;
+type SdkType826 = undefined | SdkType827;
 
-type SdkType830 =
+type SdkType831 =
   | "credit_charge_10"
   | "credit_charge_30"
   | "credit_charge_100"
@@ -3576,16 +3580,16 @@ type SdkType830 =
   | "subscription_year_pro_t2"
   | "subscription_year_pro_t3";
 
-type SdkType831 = "payment" | "subscription";
+type SdkType832 = "payment" | "subscription";
 
-type SdkType833 = "day" | "month" | "week" | "year";
+type SdkType834 = "day" | "month" | "week" | "year";
 
-type SdkType832 = { type: SdkType833; value: number; inThisCycle?: SdkType8 };
+type SdkType833 = { type: SdkType834; value: number; inThisCycle?: SdkType8 };
 
-type SdkType829 = {
-  id: SdkType830;
+type SdkType830 = {
+  id: SdkType831;
   type: SdkType85;
-  mode: SdkType831;
+  mode: SdkType832;
   name: string;
   nameEn: string;
   nameZh?: SdkType7;
@@ -3598,62 +3602,62 @@ type SdkType829 = {
   currency: SdkType79;
   credits: number;
   totalCredits: number;
-  interval: SdkType832;
+  interval: SdkType833;
   maxUsersNum?: SdkType18;
   maxThemesNum?: SdkType18;
   maxMaterialTokenNum?: SdkType18;
   switchs: number;
 };
 
-type SdkType828 = undefined | SdkType829;
+type SdkType829 = undefined | SdkType830;
 
-type SdkType827 = {
-  credit_charge_10?: SdkType828;
-  credit_charge_100?: SdkType828;
-  credit_charge_1000?: SdkType828;
-  credit_charge_30?: SdkType828;
-  credit_charge_300?: SdkType828;
+type SdkType828 = {
+  credit_charge_10?: SdkType829;
+  credit_charge_100?: SdkType829;
+  credit_charge_1000?: SdkType829;
+  credit_charge_30?: SdkType829;
+  credit_charge_300?: SdkType829;
 };
 
-type SdkType834 =
+type SdkType835 =
   | "credit_charge_10"
   | "credit_charge_30"
   | "credit_charge_100"
   | "credit_charge_300"
   | "credit_charge_1000";
 
-type SdkType837 = "individual" | "team";
+type SdkType838 = "individual" | "team";
 
-type SdkType838 = "dedicated" | "premium" | "standard";
+type SdkType839 = "dedicated" | "premium" | "standard";
 
-type SdkType836 = {
+type SdkType837 = {
   switchs: number;
   maxMaterialTokenKNum: number;
   maxMaterialFileMB: number;
   maxUsersNum: number;
-  spaceMember: SdkType837;
+  spaceMember: SdkType838;
   maxDecksNum: number;
   maxFileMB: number;
   maxPagesPerDoc: number;
   maxGlossaryNum: number;
   maxGlossaryItemsNum: number;
   weeklyBonusCredits: number;
-  supportLevel: SdkType838;
+  supportLevel: SdkType839;
 };
 
-type SdkType835 = { Free: SdkType836; Paid: SdkType836; Team: SdkType836 };
+type SdkType836 = { Free: SdkType837; Paid: SdkType837; Team: SdkType837 };
 
-type SdkType841 = SdkType115[];
+type SdkType842 = SdkType115[];
 
-type SdkType840 = {
-  generation: SdkType841;
-  media: SdkType841;
-  order: SdkType841;
-  page: SdkType841;
-  translation: SdkType841;
+type SdkType841 = {
+  generation: SdkType842;
+  media: SdkType842;
+  order: SdkType842;
+  page: SdkType842;
+  translation: SdkType842;
 };
 
-type SdkType842 = {
+type SdkType843 = {
   generation: SdkType115;
   media: SdkType115;
   order: SdkType115;
@@ -3661,7 +3665,7 @@ type SdkType842 = {
   translation: SdkType115;
 };
 
-type SdkType843 = readonly [
+type SdkType844 = readonly [
   "generation",
   "translation",
   "page",
@@ -3669,14 +3673,14 @@ type SdkType843 = readonly [
   "media",
 ];
 
-type SdkType839 = {
-  presetQuestions: SdkType840;
-  stages: SdkType842;
-  targetTypes: SdkType843;
+type SdkType840 = {
+  presetQuestions: SdkType841;
+  stages: SdkType843;
+  targetTypes: SdkType844;
   actions: SdkType115;
 };
 
-type SdkType845 =
+type SdkType846 =
   | "freeNewbie"
   | "weekly"
   | "caseApprovePass"
@@ -3684,85 +3688,85 @@ type SdkType845 =
   | "beInvite"
   | "normal";
 
-type SdkType844 = {
-  id: SdkType845;
+type SdkType845 = {
+  id: SdkType846;
   name: string;
   amount: number;
   discountAmount?: SdkType18;
   currency: SdkType79;
   totalCredits: number;
-  interval: SdkType832;
+  interval: SdkType833;
 };
 
-type SdkType814 = {
-  billingCatalog: SdkType815;
+type SdkType815 = {
+  billingCatalog: SdkType816;
   name: string;
   startAt: string;
   now: string;
-  profile: SdkType820;
-  params: SdkType822;
+  profile: SdkType821;
+  params: SdkType823;
   domain: string;
   joinDomain: string;
   apiRoot: string;
   brand: string;
   switches: number;
-  meta: SdkType823;
+  meta: SdkType824;
   defaultLanguage: SdkType116;
   currency: SdkType7;
-  clerk: SdkType825;
-  paymentGoods: SdkType827;
-  recommendGoodsId: SdkType834;
-  spaceTypeLimit: SdkType835;
-  spaceLimits: SdkType835;
-  feedback: SdkType839;
-  weeklyGiftPackage: SdkType844;
-  freeNewbieGiftPackage: SdkType844;
-  freeMonthlyGiftPackage: SdkType844;
+  clerk: SdkType826;
+  paymentGoods: SdkType828;
+  recommendGoodsId: SdkType835;
+  spaceTypeLimit: SdkType836;
+  spaceLimits: SdkType836;
+  feedback: SdkType840;
+  weeklyGiftPackage: SdkType845;
+  freeNewbieGiftPackage: SdkType845;
+  freeMonthlyGiftPackage: SdkType845;
 };
-
-type SdkType846 = { code: string };
 
 type SdkType847 = { code: string };
 
-type SdkType850 = "compress" | "extract" | "zip";
+type SdkType848 = { code: string };
 
-type SdkType853 = { type: SdkType15; id: string };
+type SdkType851 = "compress" | "extract" | "zip";
 
-type SdkType854 = { revisionId?: SdkType7 };
+type SdkType854 = { type: SdkType15; id: string };
 
-type SdkType852 = SdkType853 & SdkType854;
+type SdkType855 = { revisionId?: SdkType7 };
 
-type SdkType851 = SdkType852[];
+type SdkType853 = SdkType854 & SdkType855;
 
-type SdkType849 = {
+type SdkType852 = SdkType853[];
+
+type SdkType850 = {
   spaceId: string;
-  action: SdkType850;
-  sources: SdkType851;
+  action: SdkType851;
+  sources: SdkType852;
   idempotencyKey: string;
 };
 
-type SdkType856 = undefined | "balanced" | "detail" | "small";
+type SdkType857 = undefined | "balanced" | "detail" | "small";
 
-type SdkType855 = {
+type SdkType856 = {
   folderId?: SdkType7;
   name?: SdkType7;
   recursive?: SdkType8;
-  quality?: SdkType856;
+  quality?: SdkType857;
   targetBytes?: SdkType18;
   planId?: SdkType7;
 };
 
-type SdkType848 = SdkType849 & SdkType855;
+type SdkType849 = SdkType850 & SdkType856;
 
-type SdkType857 = { operationId: string };
+type SdkType858 = { operationId: string };
 
-type SdkType859 = { spaceId: string; operationId: string };
+type SdkType860 = { spaceId: string; operationId: string };
 
-type SdkType860 = {};
+type SdkType861 = {};
 
-type SdkType858 = SdkType859 & SdkType860;
+type SdkType859 = SdkType860 & SdkType861;
 
-type SdkType863 = {
+type SdkType864 = {
   path: string;
   directory: boolean;
   bytes: number;
@@ -3771,16 +3775,16 @@ type SdkType863 = {
   revisionId?: SdkType7;
 };
 
-type SdkType862 = SdkType863[];
+type SdkType863 = SdkType864[];
 
-type SdkType861 = {
-  action: SdkType850;
+type SdkType862 = {
+  action: SdkType851;
   status: string;
   operationId: string;
   errorCode?: SdkType7;
   folderId: string;
   baseDir?: SdkType7;
-  entries: SdkType862;
+  entries: SdkType863;
   chargedUnits?: SdkType7;
   inputBytes?: SdkType18;
   outputBytes?: SdkType18;
@@ -3791,20 +3795,20 @@ type SdkType861 = {
   skipped?: SdkType8;
 };
 
-type SdkType865 = {
+type SdkType866 = {
   spaceId: string;
   creatorId: string;
-  action: SdkType850;
+  action: SdkType851;
   requestDigest: string;
 };
 
-type SdkType866 = {};
+type SdkType867 = {};
 
-type SdkType864 = SdkType865 & SdkType866;
+type SdkType865 = SdkType866 & SdkType867;
 
-type SdkType868 = "submitted" | "unconfirmed";
+type SdkType869 = "submitted" | "unconfirmed";
 
-type SdkType869 =
+type SdkType870 =
   | "cancelRequested"
   | "cancelled"
   | "failed"
@@ -3814,39 +3818,39 @@ type SdkType869 =
   | "succeeded"
   | "unknown";
 
-type SdkType870 = "charged" | "not_charged" | "unknown";
+type SdkType871 = "charged" | "not_charged" | "unknown";
 
-type SdkType871 =
+type SdkType872 =
   | "check_again"
   | "done"
   | "inspect_outputs"
   | "review_failure"
   | "verify_billing";
 
-type SdkType867 = {
-  action: SdkType850;
+type SdkType868 = {
+  action: SdkType851;
   operationId?: SdkType7;
-  submissionStatus: SdkType868;
-  status: SdkType869;
-  billingStatus: SdkType870;
+  submissionStatus: SdkType869;
+  status: SdkType870;
+  billingStatus: SdkType871;
   chargedUnits?: SdkType7;
-  nextStep: SdkType871;
+  nextStep: SdkType872;
 };
 
-type SdkType873 = { spaceId: string; action: SdkType850; sources: SdkType851 };
+type SdkType874 = { spaceId: string; action: SdkType851; sources: SdkType852 };
 
-type SdkType874 = {
+type SdkType875 = {
   folderId?: SdkType7;
   name?: SdkType7;
   recursive?: SdkType8;
-  quality?: SdkType856;
+  quality?: SdkType857;
   targetBytes?: SdkType18;
 };
 
-type SdkType872 = SdkType873 & SdkType874;
+type SdkType873 = SdkType874 & SdkType875;
 
-type SdkType875 = {
-  action: SdkType850;
+type SdkType876 = {
+  action: SdkType851;
   folderId: string;
   name?: SdkType7;
   baseDir?: SdkType7;
@@ -3856,60 +3860,60 @@ type SdkType875 = {
   planId: string;
   ready: boolean;
   reason?: SdkType7;
-  entries: SdkType862;
+  entries: SdkType863;
 };
 
-type SdkType877 = {
+type SdkType878 = {
   spaceId: string;
   resourceType: SdkType15;
   resourceId: string;
   idempotencyKey: string;
 };
 
-type SdkType878 = {};
+type SdkType879 = {};
 
-type SdkType876 = SdkType877 & SdkType878;
+type SdkType877 = SdkType878 & SdkType879;
 
-type SdkType879 = { operationId: string };
+type SdkType880 = { operationId: string };
 
-type SdkType881 = { spaceId: string };
+type SdkType882 = { spaceId: string };
 
-type SdkType882 = {
-  starred?: SdkType708;
+type SdkType883 = {
+  starred?: SdkType709;
   tagId?: SdkType7;
   _startIndex?: SdkType18;
   _maxResults?: SdkType18;
 };
 
-type SdkType880 = SdkType881 & SdkType882;
+type SdkType881 = SdkType882 & SdkType883;
 
-type SdkType883 = { count: number; folders: SdkType770; files: SdkType702 };
+type SdkType884 = { count: number; folders: SdkType771; files: SdkType703 };
 
-type SdkType885 = {
+type SdkType886 = {
   spaceId: string;
   targetType: SdkType15;
   targetId: string;
   starred: boolean;
 };
 
-type SdkType886 = {
+type SdkType887 = {
   expectedRowVersion?: SdkType18;
   expectedRevisionId?: SdkType7;
 };
 
-type SdkType884 = SdkType885 & SdkType886;
+type SdkType885 = SdkType886 & SdkType887;
 
-type SdkType887 = { changed?: SdkType8; starred: boolean };
+type SdkType888 = { changed?: SdkType8; starred: boolean };
 
-type SdkType889 = { spaceId: string; targetType: SdkType15; targetId: string };
+type SdkType890 = { spaceId: string; targetType: SdkType15; targetId: string };
 
-type SdkType892 = string[];
+type SdkType893 = string[];
 
-type SdkType891 = undefined | SdkType892;
+type SdkType892 = undefined | SdkType893;
 
-type SdkType896 = { name: string };
+type SdkType897 = { name: string };
 
-type SdkType898 =
+type SdkType899 =
   | undefined
   | null
   | "blue"
@@ -3920,38 +3924,38 @@ type SdkType898 =
   | "red"
   | "yellow";
 
-type SdkType897 = { color?: SdkType898 };
+type SdkType898 = { color?: SdkType899 };
 
-type SdkType895 = SdkType896 & SdkType897;
+type SdkType896 = SdkType897 & SdkType898;
 
-type SdkType894 = SdkType895[];
+type SdkType895 = SdkType896[];
 
-type SdkType893 = undefined | SdkType894;
+type SdkType894 = undefined | SdkType895;
 
-type SdkType890 = {
+type SdkType891 = {
   expectedRowVersion?: SdkType18;
   expectedRevisionId?: SdkType7;
-  addTagIds?: SdkType891;
-  removeTagIds?: SdkType891;
-  createTags?: SdkType893;
+  addTagIds?: SdkType892;
+  removeTagIds?: SdkType892;
+  createTags?: SdkType894;
 };
 
-type SdkType888 = SdkType889 & SdkType890;
+type SdkType889 = SdkType890 & SdkType891;
 
-type SdkType899 = { changed?: SdkType8; tagIds: SdkType674 };
+type SdkType900 = { changed?: SdkType8; tagIds: SdkType674 };
 
-type SdkType902 = "duplicate" | "move" | "restore" | "trash";
+type SdkType903 = "duplicate" | "move" | "restore" | "trash";
 
-type SdkType901 = {
+type SdkType902 = {
   spaceId: string;
-  operation: SdkType902;
+  operation: SdkType903;
   targetType: SdkType15;
   targetId: string;
   expectedRowVersion: number;
   planId: string;
 };
 
-type SdkType903 = {
+type SdkType904 = {
   entryId?: SdkType7;
   parentId?: SdkType9;
   name?: SdkType7;
@@ -3959,20 +3963,20 @@ type SdkType903 = {
   idempotencyKey?: SdkType7;
 };
 
-type SdkType900 = SdkType901 & SdkType903;
+type SdkType901 = SdkType902 & SdkType904;
 
-type SdkType905 = {
+type SdkType906 = {
   gained: number;
   lost: number;
   upgraded: number;
   downgraded: number;
 };
 
-type SdkType908 = "complete" | "restricted";
+type SdkType909 = "complete" | "restricted";
 
-type SdkType913 = "downgraded" | "gained" | "lost" | "upgraded";
+type SdkType914 = "downgraded" | "gained" | "lost" | "upgraded";
 
-type SdkType915 =
+type SdkType916 =
   | "attachment"
   | "default"
   | "none"
@@ -3980,34 +3984,34 @@ type SdkType915 =
   | "protected"
   | "role";
 
-type SdkType916 = undefined | "file" | "folder" | "space";
+type SdkType917 = undefined | "file" | "folder" | "space";
 
-type SdkType914 = {
+type SdkType915 = {
   role: SdkType4;
-  source: SdkType915;
-  resourceType?: SdkType916;
+  source: SdkType916;
+  resourceType?: SdkType917;
   resourceId?: SdkType7;
 };
 
-type SdkType912 = { change: SdkType913; before: SdkType914; after: SdkType914 };
+type SdkType913 = { change: SdkType914; before: SdkType915; after: SdkType915 };
 
-type SdkType911 = SdkType912[];
+type SdkType912 = SdkType913[];
 
-type SdkType910 = { userId: string; userName: string; changes: SdkType911 };
+type SdkType911 = { userId: string; userName: string; changes: SdkType912 };
 
-type SdkType909 = SdkType910[];
+type SdkType910 = SdkType911[];
 
-type SdkType907 = {
-  coverage: SdkType908;
+type SdkType908 = {
+  coverage: SdkType909;
   hiddenMembers: number;
-  members: SdkType909;
+  members: SdkType910;
 };
 
-type SdkType906 = undefined | SdkType907;
+type SdkType907 = undefined | SdkType908;
 
-type SdkType904 = {
+type SdkType905 = {
   spaceId: string;
-  operation: SdkType902;
+  operation: SdkType903;
   targetType: SdkType15;
   targetId: string;
   planId: string;
@@ -4017,29 +4021,29 @@ type SdkType904 = {
   changed: boolean;
   fileCount: number;
   folderCount: number;
-  access: SdkType905;
-  accessDetails?: SdkType906;
+  access: SdkType906;
+  accessDetails?: SdkType907;
   destinationParentId?: SdkType9;
   requiresConfirmation: boolean;
   createdId?: SdkType7;
   entryId?: SdkType7;
 };
 
-type SdkType918 = {
+type SdkType919 = {
   spaceId: string;
-  operation: SdkType902;
+  operation: SdkType903;
   targetType: SdkType15;
   targetId: string;
   expectedRowVersion: number;
 };
 
-type SdkType919 = { entryId?: SdkType7; parentId?: SdkType9; name?: SdkType7 };
+type SdkType920 = { entryId?: SdkType7; parentId?: SdkType9; name?: SdkType7 };
 
-type SdkType917 = SdkType918 & SdkType919;
+type SdkType918 = SdkType919 & SdkType920;
 
-type SdkType920 = { name: string; regionId: string };
+type SdkType921 = { name: string; regionId: string };
 
-type SdkType921 = {
+type SdkType922 = {
   id: string;
   name: string;
   regionId: string;
@@ -4049,47 +4053,47 @@ type SdkType921 = {
   createdAt: string;
 };
 
-type SdkType923 = "accept" | "reject";
+type SdkType924 = "accept" | "reject";
 
-type SdkType922 = { id: string; decision: SdkType923 };
+type SdkType923 = { id: string; decision: SdkType924 };
 
-type SdkType925 = { status: "accepted"; spaceId: string };
+type SdkType926 = { status: "accepted"; spaceId: string };
 
-type SdkType926 = { status: "rejected"; spaceId: string };
+type SdkType927 = { status: "rejected"; spaceId: string };
 
-type SdkType924 = SdkType925 | SdkType926;
+type SdkType925 = SdkType926 | SdkType927;
 
-type SdkType928 = { preferredSpaceId: SdkType12 };
+type SdkType929 = { preferredSpaceId: SdkType12 };
 
-type SdkType929 = {};
+type SdkType930 = {};
 
-type SdkType927 = SdkType928 & SdkType929;
+type SdkType928 = SdkType929 & SdkType930;
 
-type SdkType930 = { preferredSpaceId: SdkType12 };
+type SdkType931 = { preferredSpaceId: SdkType12 };
 
-type SdkType931 = { [key: string]: never };
+type SdkType932 = { [key: string]: never };
 
-type SdkType935 = "guest" | "leader" | "manager" | "restricted" | "teammate";
+type SdkType936 = "guest" | "leader" | "manager" | "restricted" | "teammate";
 
-type SdkType934 = {
+type SdkType935 = {
   id: string;
   spaceId: string;
   spaceName: string;
   creatorName: string;
-  role: SdkType935;
+  role: SdkType936;
   createdAt: string;
   expiredAt: string;
 };
 
-type SdkType933 = SdkType934[];
+type SdkType934 = SdkType935[];
 
-type SdkType932 = { rows: SdkType933; count: number };
+type SdkType933 = { rows: SdkType934; count: number };
 
-type SdkType936 = { [key: string]: never };
+type SdkType937 = { [key: string]: never };
 
-type SdkType939 = "activated" | "suspended" | "left" | "invited";
+type SdkType940 = "activated" | "suspended" | "left" | "invited";
 
-type SdkType938 = {
+type SdkType939 = {
   planId: SdkType464;
   eventSequence?: SdkType18;
   id: string;
@@ -4117,22 +4121,22 @@ type SdkType938 = {
   deletedAt?: SdkType9;
   createdAt?: SdkType7;
   updatedAt?: SdkType7;
-  role: SdkType935;
-  memberStatus: SdkType939;
+  role: SdkType936;
+  memberStatus: SdkType940;
 };
 
-type SdkType937 = SdkType938[];
+type SdkType938 = SdkType939[];
 
-type SdkType940 = { spaceId: string; goodsId: SdkType830 };
+type SdkType941 = { spaceId: string; goodsId: SdkType831 };
 
-type SdkType941 = {
+type SdkType942 = {
   id: string;
   amount: number;
   currency: string;
   status: SdkType77;
 };
 
-type SdkType943 =
+type SdkType944 =
   | "subscription_month_starter_t1"
   | "subscription_month_starter_t2"
   | "subscription_month_pro_t1"
@@ -4144,47 +4148,47 @@ type SdkType943 =
   | "subscription_year_pro_t2"
   | "subscription_year_pro_t3";
 
-type SdkType944 = "PAGE" | "WAP";
+type SdkType945 = "PAGE" | "WAP";
 
-type SdkType945 = 0 | 1 | 2 | 3 | 4;
+type SdkType946 = 0 | 1 | 2 | 3 | 4;
 
-type SdkType942 = {
+type SdkType943 = {
   _debugger?: SdkType7;
-  goodsId: SdkType943;
+  goodsId: SdkType944;
   spaceId: string;
-  tradeType: SdkType944;
-  qrPayMode: SdkType945;
+  tradeType: SdkType945;
+  qrPayMode: SdkType946;
   qrcodeWidth?: SdkType18;
   generationId?: SdkType7;
   quitUrl: string;
   appId: string;
 };
 
-type SdkType946 = {
+type SdkType947 = {
   id: string;
   amount: number;
   form?: SdkType7;
   currency: string;
 };
 
-type SdkType948 = "JSAPI" | "NATIVE" | "APP" | "MICROPAY" | "MWEB" | "FACEPAY";
+type SdkType949 = "JSAPI" | "NATIVE" | "APP" | "MICROPAY" | "MWEB" | "FACEPAY";
 
-type SdkType950 = { [key: string]: any };
+type SdkType951 = { [key: string]: any };
 
-type SdkType949 = undefined | SdkType950;
+type SdkType950 = undefined | SdkType951;
 
-type SdkType947 = {
+type SdkType948 = {
   _debugger?: SdkType7;
-  goodsId: SdkType943;
+  goodsId: SdkType944;
   spaceId: string;
-  tradeType: SdkType948;
+  tradeType: SdkType949;
   appid: string;
   openid?: SdkType7;
-  sceneInfo?: SdkType949;
+  sceneInfo?: SdkType950;
   generationId?: SdkType7;
 };
 
-type SdkType953 = {
+type SdkType954 = {
   appId: string;
   timeStamp: string;
   nonceStr: string;
@@ -4193,24 +4197,24 @@ type SdkType953 = {
   paySign: string;
 };
 
-type SdkType952 = undefined | SdkType953;
+type SdkType953 = undefined | SdkType954;
 
-type SdkType951 = {
+type SdkType952 = {
   id: string;
   amount: number;
   currency: string;
   h5Url?: SdkType7;
-  jsapiSign?: SdkType952;
+  jsapiSign?: SdkType953;
   codeUrl?: SdkType7;
 };
 
-type SdkType954 = { id: string };
+type SdkType955 = { id: string };
 
-type SdkType955 = { status: boolean };
+type SdkType956 = { status: boolean };
 
-type SdkType956 = { id: string };
+type SdkType957 = { id: string };
 
-type SdkType957 = {
+type SdkType958 = {
   goods: any;
   user: SdkType114;
   id: string;
@@ -4238,23 +4242,23 @@ type SdkType957 = {
   updatedAt: string;
 };
 
-type SdkType958 = { id: string; invoiceObject?: SdkType7; invoiced?: SdkType8 };
+type SdkType959 = { id: string; invoiceObject?: SdkType7; invoiced?: SdkType8 };
 
-type SdkType959 = { status: boolean };
+type SdkType960 = { status: boolean };
 
-type SdkType960 = { id: string; force: boolean };
+type SdkType961 = { id: string; force: boolean };
 
-type SdkType962 = { id: string; status: SdkType77 };
+type SdkType963 = { id: string; status: SdkType77 };
 
-type SdkType961 = null | SdkType962;
+type SdkType962 = null | SdkType963;
 
-type SdkType964 =
+type SdkType965 =
   | "TRADE_CLOSED"
   | "TRADE_FINISHED"
   | "TRADE_SUCCESS"
   | "WAIT_BUYER_PAY";
 
-type SdkType963 = {
+type SdkType964 = {
   gmt_create: string;
   charset: string;
   gmt_payment: string;
@@ -4269,7 +4273,7 @@ type SdkType963 = {
   notify_type: string;
   out_trade_no: string;
   total_amount: string;
-  trade_status: SdkType964;
+  trade_status: SdkType965;
   trade_no: string;
   auth_app_id: string;
   receipt_amount: string;
@@ -4288,9 +4292,9 @@ type SdkType963 = {
   voucher_detail_list?: SdkType7;
 };
 
-type SdkType965 = null | "success";
+type SdkType966 = null | "success";
 
-type SdkType967 = {
+type SdkType968 = {
   original_type: "transaction";
   algorithm: "AEAD_AES_256_GCM";
   ciphertext: string;
@@ -4298,26 +4302,26 @@ type SdkType967 = {
   associated_data: string;
 };
 
-type SdkType966 = {
+type SdkType967 = {
   id: string;
   create_time: string;
   event_type: "TRANSACTION.SUCCESS";
   summary: string;
   resource_type: "encrypt-resource";
-  resource: SdkType967;
+  resource: SdkType968;
 };
 
-type SdkType969 = {
+type SdkType970 = {
   spaceId: string;
   resourceType: SdkType3;
   resourceId: string;
 };
 
-type SdkType970 = {};
+type SdkType971 = {};
 
-type SdkType968 = SdkType969 & SdkType970;
+type SdkType969 = SdkType970 & SdkType971;
 
-type SdkType972 = {
+type SdkType973 = {
   read: boolean;
   create: boolean;
   createSibling?: SdkType8;
@@ -4325,101 +4329,101 @@ type SdkType972 = {
   manage: boolean;
 };
 
-type SdkType971 = {
+type SdkType972 = {
   resourceType: SdkType3;
   resourceId: string;
   role: SdkType4;
   nextChangeAt?: SdkType7;
-  actions: SdkType972;
+  actions: SdkType973;
 };
 
-type SdkType975 = { name?: SdkType7; notifyURL?: SdkType7; output: "text" };
+type SdkType976 = { name?: SdkType7; notifyURL?: SdkType7; output: "text" };
 
-type SdkType976 = { fileURL: string; fileId?: undefined };
+type SdkType977 = { fileURL: string; fileId?: undefined };
 
-type SdkType974 = SdkType975 & SdkType976;
+type SdkType975 = SdkType976 & SdkType977;
 
-type SdkType978 = { fileURL?: undefined; fileId: string };
+type SdkType979 = { fileURL?: undefined; fileId: string };
 
-type SdkType977 = SdkType975 & SdkType978;
+type SdkType978 = SdkType976 & SdkType979;
 
-type SdkType973 = SdkType974 | SdkType977;
+type SdkType974 = SdkType975 | SdkType978;
 
-type SdkType979 = { id: string };
+type SdkType980 = { id: string };
 
-type SdkType983 = "jpg" | "mp4" | "png";
+type SdkType984 = "jpg" | "mp4" | "png";
 
-type SdkType982 = {
+type SdkType983 = {
   name?: SdkType7;
   notifyURL?: SdkType7;
   fileName?: SdkType7;
-  output: SdkType983;
+  output: SdkType984;
   resolution?: SdkType18;
   type?: SdkType7;
   slides?: SdkType7;
 };
 
-type SdkType981 = SdkType982 & SdkType976;
+type SdkType982 = SdkType983 & SdkType977;
 
-type SdkType984 = SdkType982 & SdkType978;
+type SdkType985 = SdkType983 & SdkType979;
 
-type SdkType980 = SdkType981 | SdkType984;
+type SdkType981 = SdkType982 | SdkType985;
 
-type SdkType988 = undefined | string | false | true;
+type SdkType989 = undefined | string | false | true;
 
-type SdkType987 = {
+type SdkType988 = {
   name?: SdkType7;
   notifyURL?: SdkType7;
   from?: SdkType7;
   to: string;
   slides?: SdkType7;
-  isTest?: SdkType988;
-  byStep?: SdkType988;
+  isTest?: SdkType989;
+  byStep?: SdkType989;
 };
 
-type SdkType986 = SdkType987 & SdkType976;
+type SdkType987 = SdkType988 & SdkType977;
 
-type SdkType989 = SdkType987 & SdkType978;
+type SdkType990 = SdkType988 & SdkType979;
 
-type SdkType985 = SdkType986 | SdkType989;
+type SdkType986 = SdkType987 | SdkType990;
 
-type SdkType991 = { id: string };
+type SdkType992 = { id: string };
 
-type SdkType992 = {};
+type SdkType993 = {};
 
-type SdkType990 = SdkType991 & SdkType992;
+type SdkType991 = SdkType992 & SdkType993;
 
-type SdkType994 = "Picking" | "done" | "error" | "pending";
+type SdkType995 = "Picking" | "done" | "error" | "pending";
 
-type SdkType1002 = { text: string; fontSize: number };
+type SdkType1003 = { text: string; fontSize: number };
 
-type SdkType1001 = SdkType1002[];
+type SdkType1002 = SdkType1003[];
 
-type SdkType1000 = {
+type SdkType1001 = {
   phType?: SdkType7;
   hidden?: SdkType8;
   left: number;
   top: number;
   width: number;
   height: number;
-  paragraphs: SdkType1001;
+  paragraphs: SdkType1002;
 };
 
-type SdkType999 = SdkType1000[];
+type SdkType1000 = SdkType1001[];
 
-type SdkType1004 = string[];
+type SdkType1005 = string[];
 
-type SdkType1003 = undefined | string | SdkType1004;
+type SdkType1004 = undefined | string | SdkType1005;
 
-type SdkType998 = { elements: SdkType999; notes?: SdkType1003 };
+type SdkType999 = { elements: SdkType1000; notes?: SdkType1004 };
 
-type SdkType997 = SdkType998[];
+type SdkType998 = SdkType999[];
 
-type SdkType996 = { width: number; height: number; slides: SdkType997 };
+type SdkType997 = { width: number; height: number; slides: SdkType998 };
 
-type SdkType995 = null | SdkType996;
+type SdkType996 = null | SdkType997;
 
-type SdkType993 = {
+type SdkType994 = {
   userId: string;
   id: string;
   name: string;
@@ -4430,32 +4434,32 @@ type SdkType993 = {
   creatorId: string;
   createdAt: string;
   updatedAt: string;
-  status: SdkType994;
+  status: SdkType995;
   output: "text";
-  target: SdkType995;
+  target: SdkType996;
 };
 
-type SdkType1006 = { id: string };
+type SdkType1007 = { id: string };
 
-type SdkType1008 = undefined | "no" | "yes";
+type SdkType1009 = undefined | "no" | "yes";
 
-type SdkType1007 = { internal?: SdkType1008 };
+type SdkType1008 = { internal?: SdkType1009 };
 
-type SdkType1005 = SdkType1006 & SdkType1007;
+type SdkType1006 = SdkType1007 & SdkType1008;
 
-type SdkType1010 = "doing" | "done" | "error" | "pending";
+type SdkType1011 = "doing" | "done" | "error" | "pending";
 
-type SdkType1012 = number[];
+type SdkType1013 = number[];
 
-type SdkType1011 = null | SdkType1012;
+type SdkType1012 = null | SdkType1013;
 
-type SdkType1015 = [string, number, string];
+type SdkType1016 = [string, number, string];
 
-type SdkType1014 = SdkType1015[];
+type SdkType1015 = SdkType1016[];
 
-type SdkType1013 = null | SdkType1014;
+type SdkType1014 = null | SdkType1015;
 
-type SdkType1009 = {
+type SdkType1010 = {
   userId: string;
   id: string;
   name: string;
@@ -4466,15 +4470,15 @@ type SdkType1009 = {
   creatorId: string;
   createdAt: string;
   updatedAt: string;
-  status: SdkType1010;
+  status: SdkType1011;
   mode: "normal";
   resolution: number;
-  output: SdkType983;
-  slides: SdkType1011;
-  target: SdkType1013;
+  output: SdkType984;
+  slides: SdkType1012;
+  target: SdkType1014;
 };
 
-type SdkType1017 =
+type SdkType1018 =
   | "Picking"
   | "done"
   | "error"
@@ -4482,9 +4486,9 @@ type SdkType1017 =
   | "pending"
   | "translated";
 
-type SdkType1018 = null | SdkType1015;
+type SdkType1019 = null | SdkType1016;
 
-type SdkType1016 = {
+type SdkType1017 = {
   userId: string;
   id: string;
   name: string;
@@ -4497,14 +4501,14 @@ type SdkType1016 = {
   updatedAt: string;
   taskId: null;
   byStep: true;
-  status: SdkType1017;
+  status: SdkType1018;
   isTest: true;
   modifiedCount: number;
   lastUpdatedAt: SdkType12;
   lastModifiedAt: SdkType12;
   translateImageStatus: "none";
   pageNum: number;
-  slides: SdkType1011;
+  slides: SdkType1012;
   maxTokens: number;
   tokens: number;
   from: string;
@@ -4521,42 +4525,42 @@ type SdkType1016 = {
   beforeImageNum: number;
   downloadURL?: SdkType7;
   sourceAccessURL?: SdkType7;
-  source: SdkType1018;
+  source: SdkType1019;
 };
 
-type SdkType1022 = SdkType12[];
+type SdkType1023 = SdkType12[];
 
-type SdkType1021 = { pageNo: number; values: SdkType1022 };
+type SdkType1022 = { pageNo: number; values: SdkType1023 };
 
-type SdkType1020 = SdkType1021[];
+type SdkType1021 = SdkType1022[];
 
-type SdkType1019 = { before: SdkType1020; after: SdkType1020 };
+type SdkType1020 = { before: SdkType1021; after: SdkType1021 };
 
-type SdkType1023 = { downloadUrl: string };
+type SdkType1024 = { downloadUrl: string };
 
-type SdkType1029 = SdkType12[];
+type SdkType1030 = SdkType12[];
 
-type SdkType1028 = { pageNo: number; values: SdkType1029 };
-
-type SdkType1030 = {};
-
-type SdkType1027 = SdkType1028 & SdkType1030;
-
-type SdkType1026 = SdkType1027[];
-
-type SdkType1025 = { id: string; values: SdkType1026 };
+type SdkType1029 = { pageNo: number; values: SdkType1030 };
 
 type SdkType1031 = {};
 
-type SdkType1024 = SdkType1025 & SdkType1031;
+type SdkType1028 = SdkType1029 & SdkType1031;
 
-type SdkType1033 = {};
+type SdkType1027 = SdkType1028[];
 
-type SdkType1034 = { _startIndex?: SdkType18; _maxResults?: SdkType18 };
+type SdkType1026 = { id: string; values: SdkType1027 };
 
-type SdkType1032 = SdkType1033 & SdkType1034;
+type SdkType1032 = {};
 
-type SdkType1037 = {
+type SdkType1025 = SdkType1026 & SdkType1032;
+
+type SdkType1034 = {};
+
+type SdkType1035 = { _startIndex?: SdkType18; _maxResults?: SdkType18 };
+
+type SdkType1033 = SdkType1034 & SdkType1035;
+
+type SdkType1038 = {
   id: string;
   code: string;
   name: string;
@@ -4564,24 +4568,24 @@ type SdkType1037 = {
   capabilities: SdkType106;
 };
 
-type SdkType1036 = SdkType1037[];
+type SdkType1037 = SdkType1038[];
 
-type SdkType1035 = { count: number; rows: SdkType1036 };
+type SdkType1036 = { count: number; rows: SdkType1037 };
 
-type SdkType1039 = {
+type SdkType1040 = {
   spaceId: string;
   fileId: string;
   uploadId: string;
   expectedCurrentRevisionId: SdkType12;
 };
 
-type SdkType1040 = { changeSummary?: SdkType7; idempotencyKey?: SdkType7 };
+type SdkType1041 = { changeSummary?: SdkType7; idempotencyKey?: SdkType7 };
 
-type SdkType1038 = SdkType1039 & SdkType1040;
+type SdkType1039 = SdkType1040 & SdkType1041;
 
-type SdkType1042 = "single" | "zipPackage";
+type SdkType1043 = "single" | "zipPackage";
 
-type SdkType1041 = {
+type SdkType1042 = {
   id: string;
   spaceId: string;
   fileId: string;
@@ -4593,7 +4597,7 @@ type SdkType1041 = {
   deckPreviewStatus?: SdkType7;
   detectedMediaType: string;
   format: string;
-  packaging: SdkType1042;
+  packaging: SdkType1043;
   changeSummary?: SdkType9;
   restoredFromRevisionId?: SdkType9;
   creatorId: string;
@@ -4601,13 +4605,13 @@ type SdkType1041 = {
   createdAt: string;
 };
 
-type SdkType1044 = { spaceId: string; fileId: string; revisionId: string };
+type SdkType1045 = { spaceId: string; fileId: string; revisionId: string };
 
-type SdkType1045 = {};
+type SdkType1046 = {};
 
-type SdkType1043 = SdkType1044 & SdkType1045;
+type SdkType1044 = SdkType1045 & SdkType1046;
 
-type SdkType1046 = {
+type SdkType1047 = {
   fileId: string;
   revisionId: string;
   url: string;
@@ -4616,13 +4620,13 @@ type SdkType1046 = {
   sha256: string;
 };
 
-type SdkType1048 = { spaceId: string; fileId: string; revisionId: string };
+type SdkType1049 = { spaceId: string; fileId: string; revisionId: string };
 
-type SdkType1049 = {};
+type SdkType1050 = {};
 
-type SdkType1047 = SdkType1048 & SdkType1049;
+type SdkType1048 = SdkType1049 & SdkType1050;
 
-type SdkType1050 = {
+type SdkType1051 = {
   inheritedEntry?: SdkType7;
   spaceId: string;
   fileId: string;
@@ -4630,9 +4634,9 @@ type SdkType1050 = {
   idempotencyKey: string;
 };
 
-type SdkType1052 = { spaceId: string; fileId: string };
+type SdkType1053 = { spaceId: string; fileId: string };
 
-type SdkType1053 = {
+type SdkType1054 = {
   query?: SdkType7;
   fromDate?: SdkType7;
   toDate?: SdkType7;
@@ -4640,9 +4644,9 @@ type SdkType1053 = {
   _maxResults?: SdkType18;
 };
 
-type SdkType1051 = SdkType1052 & SdkType1053;
+type SdkType1052 = SdkType1053 & SdkType1054;
 
-type SdkType1056 = {
+type SdkType1057 = {
   id: string;
   spaceId: string;
   fileId: string;
@@ -4653,7 +4657,7 @@ type SdkType1056 = {
   declaredMediaType?: SdkType9;
   detectedMediaType: string;
   format: string;
-  packaging: SdkType1042;
+  packaging: SdkType1043;
   deckPreviewStatus?: SdkType7;
   downloadable?: SdkType8;
   sizeBytes?: SdkType267;
@@ -4664,13 +4668,13 @@ type SdkType1056 = {
   createdAt: string;
 };
 
-type SdkType1055 = SdkType1056[];
+type SdkType1056 = SdkType1057[];
 
-type SdkType1054 = { count: number; rows: SdkType1055 };
+type SdkType1055 = { count: number; rows: SdkType1056 };
 
-type SdkType1058 = { spaceId: string; fileId: string; revisionId: string };
+type SdkType1059 = { spaceId: string; fileId: string; revisionId: string };
 
-type SdkType1060 =
+type SdkType1061 =
   | undefined
   | "chart"
   | "entry"
@@ -4680,7 +4684,7 @@ type SdkType1060 =
   | "slide"
   | "table";
 
-type SdkType1059 = {
+type SdkType1060 = {
   starred?: SdkType8;
   shared?: SdkType8;
   tags?: SdkType680;
@@ -4691,17 +4695,17 @@ type SdkType1059 = {
   inside?: SdkType8;
   page?: SdkType18;
   sheet?: SdkType7;
-  type?: SdkType1060;
+  type?: SdkType1061;
   name?: SdkType7;
   createdAfter?: SdkType7;
   createdBefore?: SdkType7;
 };
 
-type SdkType1057 = SdkType1058 & SdkType1059;
+type SdkType1058 = SdkType1059 & SdkType1060;
 
-type SdkType1062 = undefined | "preview";
+type SdkType1063 = undefined | "preview";
 
-type SdkType1063 =
+type SdkType1064 =
   | "empty"
   | "failed"
   | "partial"
@@ -4710,7 +4714,7 @@ type SdkType1063 =
   | "unavailable"
   | "unsupported";
 
-type SdkType1066 =
+type SdkType1067 =
   | "chart"
   | "entry"
   | "image"
@@ -4719,8 +4723,8 @@ type SdkType1066 =
   | "slide"
   | "table";
 
-type SdkType1065 = {
-  kind: SdkType1066;
+type SdkType1066 = {
+  kind: SdkType1067;
   name: string;
   ordinal: number;
   page?: SdkType18;
@@ -4731,25 +4735,25 @@ type SdkType1065 = {
   bytes?: SdkType18;
 };
 
-type SdkType1064 = SdkType1065[];
+type SdkType1065 = SdkType1066[];
 
-type SdkType1061 = {
+type SdkType1062 = {
   nextCursor: SdkType12;
   snapshot: string;
   fileId: string;
   revisionId: string;
   format: string;
-  source?: SdkType1062;
-  status: SdkType1063;
-  items: SdkType1064;
+  source?: SdkType1063;
+  status: SdkType1064;
+  items: SdkType1065;
 };
 
-type SdkType1068 = { spaceId: string; fileId: string; revisionId: string };
+type SdkType1069 = { spaceId: string; fileId: string; revisionId: string };
 
-type SdkType1070 = undefined | "body" | "outline";
+type SdkType1071 = undefined | "body" | "outline";
 
-type SdkType1069 = {
-  representation?: SdkType1070;
+type SdkType1070 = {
+  representation?: SdkType1071;
   page?: SdkType18;
   pages?: SdkType7;
   sheet?: SdkType7;
@@ -4764,11 +4768,11 @@ type SdkType1069 = {
   dryRun?: SdkType8;
 };
 
-type SdkType1067 = SdkType1068 & SdkType1069;
+type SdkType1068 = SdkType1069 & SdkType1070;
 
-type SdkType1072 = "ocr" | "outline" | "parse" | "transcript" | "worksheet";
+type SdkType1073 = "ocr" | "outline" | "parse" | "transcript" | "worksheet";
 
-type SdkType1073 =
+type SdkType1074 =
   | "empty"
   | "failed"
   | "not_ready"
@@ -4778,83 +4782,83 @@ type SdkType1073 =
   | "unavailable"
   | "unsupported";
 
-type SdkType1077 = string[];
+type SdkType1078 = string[];
 
-type SdkType1076 = undefined | SdkType1077;
+type SdkType1077 = undefined | SdkType1078;
 
-type SdkType1075 = {
+type SdkType1076 = {
   text: string;
   page?: SdkType18;
   ordinal?: SdkType18;
   level?: SdkType18;
   sheet?: SdkType7;
   row?: SdkType18;
-  values?: SdkType1076;
+  values?: SdkType1077;
   start?: SdkType18;
   end?: SdkType18;
 };
 
-type SdkType1074 = SdkType1075[];
+type SdkType1075 = SdkType1076[];
 
-type SdkType1078 = { total: number; returned: number; offset: number };
+type SdkType1079 = { total: number; returned: number; offset: number };
 
-type SdkType1080 = { page?: SdkType18; reason: string };
+type SdkType1081 = { page?: SdkType18; reason: string };
 
-type SdkType1079 = SdkType1080[];
+type SdkType1080 = SdkType1081[];
 
-type SdkType1071 = {
+type SdkType1072 = {
   fileId: string;
   revisionId: string;
-  source: SdkType1072;
-  status: SdkType1073;
+  source: SdkType1073;
+  status: SdkType1074;
   snapshot: string;
-  items: SdkType1074;
-  coverage: SdkType1078;
-  missing: SdkType1079;
+  items: SdkType1075;
+  coverage: SdkType1079;
+  missing: SdkType1080;
   nextCursor: SdkType12;
 };
 
-type SdkType1082 = { spaceId: string; fileId: string; revisionId: string };
+type SdkType1083 = { spaceId: string; fileId: string; revisionId: string };
 
-type SdkType1083 = { artifactId?: SdkType7 };
+type SdkType1084 = { artifactId?: SdkType7 };
 
-type SdkType1081 = SdkType1082 & SdkType1083;
+type SdkType1082 = SdkType1083 & SdkType1084;
 
-type SdkType1085 = undefined | "browser" | "markdown";
+type SdkType1086 = undefined | "browser" | "markdown";
 
-type SdkType1087 = string[];
+type SdkType1088 = string[];
 
-type SdkType1086 = undefined | SdkType1087;
+type SdkType1087 = undefined | SdkType1088;
 
-type SdkType1089 = string[];
+type SdkType1090 = string[];
 
-type SdkType1088 = undefined | SdkType1089;
+type SdkType1089 = undefined | SdkType1090;
 
-type SdkType1084 = {
+type SdkType1085 = {
   status: string;
   reason?: SdkType7;
-  processor?: SdkType1085;
+  processor?: SdkType1086;
   url?: SdkType7;
   defaultEntrypoint?: SdkType18;
-  entrypoints?: SdkType1086;
-  entryUrls?: SdkType1088;
+  entrypoints?: SdkType1087;
+  entryUrls?: SdkType1089;
   resourceRoot?: SdkType7;
   archiveBytes?: SdkType18;
   storageBytes?: SdkType18;
 };
 
-type SdkType1091 = {
+type SdkType1092 = {
   spaceId: string;
   fileId: string;
   revisionId: string;
   expectedCurrentRevisionId: SdkType12;
 };
 
-type SdkType1092 = {};
+type SdkType1093 = {};
 
-type SdkType1090 = SdkType1091 & SdkType1092;
+type SdkType1091 = SdkType1092 & SdkType1093;
 
-type SdkType1093 = {
+type SdkType1094 = {
   id: string;
   spaceId: string;
   targetType: string;
@@ -4870,18 +4874,18 @@ type SdkType1093 = {
   updatedAt: string;
 };
 
-type SdkType1095 = {
+type SdkType1096 = {
   spaceId: string;
   fileId: string;
   revisionId: string;
   expectedCurrentRevisionId: SdkType12;
 };
 
-type SdkType1096 = { changeSummary?: SdkType7; idempotencyKey?: SdkType7 };
+type SdkType1097 = { changeSummary?: SdkType7; idempotencyKey?: SdkType7 };
 
-type SdkType1094 = SdkType1095 & SdkType1096;
+type SdkType1095 = SdkType1096 & SdkType1097;
 
-type SdkType1097 = {
+type SdkType1098 = {
   id: string;
   spaceId: string;
   fileId: string;
@@ -4892,7 +4896,7 @@ type SdkType1097 = {
   declaredMediaType?: SdkType9;
   detectedMediaType: string;
   format: string;
-  packaging: SdkType1042;
+  packaging: SdkType1043;
   changeSummary?: SdkType9;
   restoredFromRevisionId?: SdkType9;
   creatorId: string;
@@ -4900,13 +4904,13 @@ type SdkType1097 = {
   createdAt: string;
 };
 
-type SdkType1099 = { spaceId: string; fileId: string; revisionId: string };
+type SdkType1100 = { spaceId: string; fileId: string; revisionId: string };
 
-type SdkType1100 = {};
+type SdkType1101 = {};
 
-type SdkType1098 = SdkType1099 & SdkType1100;
+type SdkType1099 = SdkType1100 & SdkType1101;
 
-type SdkType1103 = {
+type SdkType1104 = {
   id: string;
   nickname: string;
   content: string;
@@ -4915,22 +4919,22 @@ type SdkType1103 = {
   anchor?: SdkType105;
 };
 
-type SdkType1102 = SdkType1103[];
+type SdkType1103 = SdkType1104[];
 
-type SdkType1101 = { rows: SdkType1102 };
+type SdkType1102 = { rows: SdkType1103 };
 
-type SdkType1105 = {
+type SdkType1106 = {
   spaceId: string;
   fileId: string;
   revisionId: string;
   id: string;
 };
 
-type SdkType1106 = {};
+type SdkType1107 = {};
 
-type SdkType1104 = SdkType1105 & SdkType1106;
+type SdkType1105 = SdkType1106 & SdkType1107;
 
-type SdkType1108 = {
+type SdkType1109 = {
   spaceId: string;
   fileId: string;
   revisionId: string;
@@ -4938,23 +4942,23 @@ type SdkType1108 = {
   resolved: boolean;
 };
 
-type SdkType1109 = {};
+type SdkType1110 = {};
 
-type SdkType1107 = SdkType1108 & SdkType1109;
+type SdkType1108 = SdkType1109 & SdkType1110;
 
-type SdkType1111 = { spaceId: string; query: string; idempotencyKey: string };
+type SdkType1112 = { spaceId: string; query: string; idempotencyKey: string };
 
-type SdkType1115 = { type: SdkType3 };
+type SdkType1116 = { type: SdkType3 };
 
-type SdkType1116 = { folderId?: SdkType7; fileId?: SdkType7 };
+type SdkType1117 = { folderId?: SdkType7; fileId?: SdkType7 };
 
-type SdkType1114 = SdkType1115 & SdkType1116;
+type SdkType1115 = SdkType1116 & SdkType1117;
 
-type SdkType1113 = undefined | SdkType1114;
+type SdkType1114 = undefined | SdkType1115;
 
-type SdkType1120 = { fileId: string; revisionId: string };
+type SdkType1121 = { fileId: string; revisionId: string };
 
-type SdkType1121 = {
+type SdkType1122 = {
   page?: SdkType18;
   pages?: SdkType7;
   sheet?: SdkType7;
@@ -4967,119 +4971,119 @@ type SdkType1121 = {
   lines?: SdkType7;
 };
 
-type SdkType1119 = SdkType1120 & SdkType1121;
+type SdkType1120 = SdkType1121 & SdkType1122;
 
-type SdkType1118 = SdkType1119[];
+type SdkType1119 = SdkType1120[];
 
-type SdkType1117 = undefined | SdkType1118;
+type SdkType1118 = undefined | SdkType1119;
 
-type SdkType1122 = undefined | SdkType140;
+type SdkType1123 = undefined | SdkType140;
 
-type SdkType1123 = undefined | "allow_partial" | "require_ready";
+type SdkType1124 = undefined | "allow_partial" | "require_ready";
 
-type SdkType1124 = undefined | false | true | SdkType140;
+type SdkType1125 = undefined | false | true | SdkType140;
 
-type SdkType1112 = {
-  scope?: SdkType1113;
-  references?: SdkType1117;
-  filters?: SdkType1122;
-  indexPolicy?: SdkType1123;
-  rewrite?: SdkType1124;
-  options?: SdkType1122;
+type SdkType1113 = {
+  scope?: SdkType1114;
+  references?: SdkType1118;
+  filters?: SdkType1123;
+  indexPolicy?: SdkType1124;
+  rewrite?: SdkType1125;
+  options?: SdkType1123;
 };
 
-type SdkType1110 = SdkType1111 & SdkType1112;
+type SdkType1111 = SdkType1112 & SdkType1113;
 
-type SdkType1130 = { hitId: string; unit: string; value: string };
+type SdkType1131 = { hitId: string; unit: string; value: string };
 
-type SdkType1129 = SdkType1130[];
+type SdkType1130 = SdkType1131[];
 
-type SdkType1131 = "calculation" | "fact" | "inference";
+type SdkType1132 = "calculation" | "fact" | "inference";
 
-type SdkType1128 = {
+type SdkType1129 = {
   hitIds: SdkType115;
-  inputs: SdkType1129;
-  kind: SdkType1131;
+  inputs: SdkType1130;
+  kind: SdkType1132;
   text: string;
 };
 
-type SdkType1127 = SdkType1128[];
+type SdkType1128 = SdkType1129[];
 
-type SdkType1126 = undefined | SdkType1127;
+type SdkType1127 = undefined | SdkType1128;
 
-type SdkType1132 = null | "high" | "low" | "medium";
+type SdkType1133 = null | "high" | "low" | "medium";
 
-type SdkType1134 = {
+type SdkType1135 = {
   basis?: SdkType7;
   hitIds: SdkType115;
   period?: SdkType7;
   value: string;
 };
 
-type SdkType1133 = SdkType1134[];
+type SdkType1134 = SdkType1135[];
 
-type SdkType1136 = "complete" | "partial";
+type SdkType1137 = "complete" | "partial";
 
-type SdkType1137 = { [key: string]: number };
+type SdkType1138 = { [key: string]: number };
 
-type SdkType1135 = {
-  completeness: SdkType1136;
+type SdkType1136 = {
+  completeness: SdkType1137;
   eligibleFiles: number;
   excludedByPlan?: SdkType18;
   excludedBySwitch?: SdkType18;
   excludedByUser: number;
   profiles: SdkType115;
   searchedFiles: number;
-  unavailable: SdkType1137;
+  unavailable: SdkType1138;
 };
 
-type SdkType1138 = {
+type SdkType1139 = {
   llmError?: SdkType7;
   llmMs: SdkType127;
   model: SdkType12;
   searchMs: number;
 };
 
-type SdkType1143 = { sentences: number; spanS: number };
+type SdkType1144 = { sentences: number; spanS: number };
 
-type SdkType1142 = undefined | SdkType1143;
+type SdkType1143 = undefined | SdkType1144;
 
-type SdkType1147 = "both" | "literal" | "semantic";
+type SdkType1148 = "both" | "literal" | "semantic";
 
-type SdkType1148 = "frame" | "screen" | "section" | "speech";
+type SdkType1149 = "frame" | "screen" | "section" | "speech";
 
-type SdkType1149 = SdkType1148[];
+type SdkType1150 = SdkType1149[];
 
-type SdkType1146 = {
-  match: SdkType1147;
+type SdkType1147 = {
+  match: SdkType1148;
   score: number;
   segmentId: number;
   segmentKind: string;
-  source: SdkType1148;
-  sources: SdkType1149;
+  source: SdkType1149;
+  sources: SdkType1150;
   tEnd: number;
   tStart: number;
   text: SdkType12;
 };
 
-type SdkType1145 = SdkType1146[];
+type SdkType1146 = SdkType1147[];
 
-type SdkType1144 = undefined | SdkType1145;
+type SdkType1145 = undefined | SdkType1146;
 
-type SdkType1153 = "literal" | "semantic" | "term";
+type SdkType1154 = "literal" | "semantic" | "term";
 
-type SdkType1152 = {
+type SdkType1153 = {
   end: number;
-  kind: SdkType1153;
+  kind: SdkType1154;
   start: number;
   term: string;
 };
 
-type SdkType1151 = SdkType1152[];
+type SdkType1152 = SdkType1153[];
 
-type SdkType1150 = undefined | SdkType1151;
+type SdkType1151 = undefined | SdkType1152;
 
-type SdkType1156 =
+type SdkType1157 =
   | "figure"
   | "frame"
   | "page_image"
@@ -5087,34 +5091,34 @@ type SdkType1156 =
   | "slide_image"
   | "thumbnail";
 
-type SdkType1155 = {
+type SdkType1156 = {
   height?: SdkType18;
-  kind: SdkType1156;
+  kind: SdkType1157;
   url: string;
   width?: SdkType18;
 };
 
-type SdkType1154 = null | SdkType1155;
+type SdkType1155 = null | SdkType1156;
 
-type SdkType1158 = { kept: number; pages: number };
+type SdkType1159 = { kept: number; pages: number };
 
-type SdkType1157 = undefined | null | SdkType1158;
+type SdkType1158 = undefined | null | SdkType1159;
 
-type SdkType1159 = undefined | null | SdkType115;
+type SdkType1160 = undefined | null | SdkType115;
 
-type SdkType1141 = {
-  allWords?: SdkType1142;
-  items?: SdkType1144;
-  marks?: SdkType1150;
+type SdkType1142 = {
+  allWords?: SdkType1143;
+  items?: SdkType1145;
+  marks?: SdkType1151;
   matchedText: SdkType12;
-  preview: SdkType1154;
-  previewCut?: SdkType1157;
+  preview: SdkType1155;
+  previewCut?: SdkType1158;
   snippet: SdkType12;
-  tableHeader?: SdkType1159;
+  tableHeader?: SdkType1160;
   text?: SdkType7;
 };
 
-type SdkType1160 =
+type SdkType1161 =
   | "audio"
   | "document"
   | "image"
@@ -5123,117 +5127,117 @@ type SdkType1160 =
   | "text"
   | "video";
 
-type SdkType1162 = null | "image" | "page";
+type SdkType1163 = null | "image" | "page";
 
-type SdkType1163 = null | SdkType115;
+type SdkType1164 = null | SdkType115;
 
-type SdkType1166 = [number, number, number, number];
+type SdkType1167 = [number, number, number, number];
 
-type SdkType1165 = SdkType1166[];
+type SdkType1166 = SdkType1167[];
 
-type SdkType1164 = null | SdkType1165;
+type SdkType1165 = null | SdkType1166;
 
-type SdkType1168 = { kind: "shape"; name: string };
+type SdkType1169 = { kind: "shape"; name: string };
 
-type SdkType1169 = { kind: "element"; ordinal: number; type: string };
+type SdkType1170 = { kind: "element"; ordinal: number; type: string };
 
-type SdkType1170 = { col: number; kind: "cell"; row: number; table: number };
+type SdkType1171 = { col: number; kind: "cell"; row: number; table: number };
 
-type SdkType1167 = null | SdkType1168 | SdkType1169 | SdkType1170;
+type SdkType1168 = null | SdkType1169 | SdkType1170 | SdkType1171;
 
-type SdkType1171 = undefined | "character" | "doc1" | "doc2";
+type SdkType1172 = undefined | "character" | "doc1" | "doc2";
 
-type SdkType1173 = {
+type SdkType1174 = {
   ordinal: number;
   tEnd: number;
   tStart: number;
   title: SdkType12;
 };
 
-type SdkType1172 = undefined | SdkType1173;
+type SdkType1173 = undefined | SdkType1174;
 
-type SdkType1175 = { end: number; start: number };
+type SdkType1176 = { end: number; start: number };
 
-type SdkType1174 = null | SdkType1175;
+type SdkType1175 = null | SdkType1176;
 
-type SdkType1161 = {
-  boxSpace: SdkType1162;
-  headingPath: SdkType1163;
-  highlightBoxes: SdkType1164;
+type SdkType1162 = {
+  boxSpace: SdkType1163;
+  headingPath: SdkType1164;
+  highlightBoxes: SdkType1165;
   imagePage?: SdkType267;
-  label: SdkType1167;
-  level?: SdkType1171;
+  label: SdkType1168;
+  level?: SdkType1172;
   locatorVersion: string;
   objectId: SdkType12;
   page: SdkType127;
-  section?: SdkType1172;
+  section?: SdkType1173;
   segmentId: number;
   segmentKind: string;
-  span: SdkType1174;
+  span: SdkType1175;
   tEnd: SdkType127;
   tStart: SdkType127;
   textUnit: "unicode_codepoint";
 };
 
-type SdkType1179 = "fulltext" | "lexical" | "literal" | "regex" | "vector";
+type SdkType1180 = "fulltext" | "lexical" | "literal" | "regex" | "vector";
 
-type SdkType1178 = SdkType1179[];
+type SdkType1179 = SdkType1180[];
 
-type SdkType1183 = { modality: string; z: number };
+type SdkType1184 = { modality: string; z: number };
 
-type SdkType1182 = { code: "semantic"; params: SdkType1183 };
+type SdkType1183 = { code: "semantic"; params: SdkType1184 };
 
-type SdkType1185 = { modality: string; z: number };
+type SdkType1186 = { modality: string; z: number };
 
-type SdkType1184 = { code: "semantic_soft"; params: SdkType1185 };
+type SdkType1185 = { code: "semantic_soft"; params: SdkType1186 };
 
-type SdkType1187 = { matched: number; total: number };
+type SdkType1188 = { matched: number; total: number };
 
-type SdkType1186 = { code: "terms"; params: SdkType1187 };
+type SdkType1187 = { code: "terms"; params: SdkType1188 };
 
-type SdkType1189 = { [key: string]: never };
+type SdkType1190 = { [key: string]: never };
 
-type SdkType1188 = { code: "low_confidence"; params: SdkType1189 };
+type SdkType1189 = { code: "low_confidence"; params: SdkType1190 };
 
-type SdkType1190 = { code: "page_has_picture"; params: SdkType1189 };
+type SdkType1191 = { code: "page_has_picture"; params: SdkType1190 };
 
-type SdkType1192 = { modality: string };
+type SdkType1193 = { modality: string };
 
-type SdkType1191 = { code: "calibration_sparse"; params: SdkType1192 };
+type SdkType1192 = { code: "calibration_sparse"; params: SdkType1193 };
 
-type SdkType1194 = { path: SdkType115 };
+type SdkType1195 = { path: SdkType115 };
 
-type SdkType1193 = { code: "heading"; params: SdkType1194 };
+type SdkType1194 = { code: "heading"; params: SdkType1195 };
 
-type SdkType1196 = { kind: string };
+type SdkType1197 = { kind: string };
 
-type SdkType1195 = { code: "category"; params: SdkType1196 };
+type SdkType1196 = { code: "category"; params: SdkType1197 };
 
-type SdkType1198 = { kind: string; label: SdkType12 };
+type SdkType1199 = { kind: string; label: SdkType12 };
 
-type SdkType1197 = { code: "element_type_hint"; params: SdkType1198 };
+type SdkType1198 = { code: "element_type_hint"; params: SdkType1199 };
 
-type SdkType1181 =
-  | SdkType1182
-  | SdkType1184
-  | SdkType1186
-  | SdkType1188
-  | SdkType1190
+type SdkType1182 =
+  | SdkType1183
+  | SdkType1185
+  | SdkType1187
+  | SdkType1189
   | SdkType1191
-  | SdkType1193
-  | SdkType1195
-  | SdkType1197;
+  | SdkType1192
+  | SdkType1194
+  | SdkType1196
+  | SdkType1198;
 
-type SdkType1180 = SdkType1181[];
+type SdkType1181 = SdkType1182[];
 
-type SdkType1177 = {
+type SdkType1178 = {
   cosine?: SdkType267;
   coverage: SdkType127;
   hubShift?: SdkType18;
-  matchedBy: SdkType1178;
+  matchedBy: SdkType1179;
   rank: number;
   rareCoverage?: SdkType18;
-  reasons: SdkType1180;
+  reasons: SdkType1181;
   score: number;
   scoreType: string;
   weak: boolean;
@@ -5241,56 +5245,56 @@ type SdkType1177 = {
   z: SdkType127;
 };
 
-type SdkType1176 = null | SdkType1177;
+type SdkType1177 = null | SdkType1178;
 
-type SdkType1201 = { fileId: string; revisionId: string; title: string };
+type SdkType1202 = { fileId: string; revisionId: string; title: string };
 
-type SdkType1200 = SdkType1201[];
+type SdkType1201 = SdkType1202[];
 
-type SdkType1199 = undefined | SdkType1200;
+type SdkType1200 = undefined | SdkType1201;
 
-type SdkType1203 = {
-  evidence: SdkType1141;
-  location: SdkType1161;
-  ranking: SdkType1176;
+type SdkType1204 = {
+  evidence: SdkType1142;
+  location: SdkType1162;
+  ranking: SdkType1177;
 };
 
-type SdkType1202 = undefined | SdkType1203;
+type SdkType1203 = undefined | SdkType1204;
 
-type SdkType1140 = {
+type SdkType1141 = {
   duplicateKey: string;
-  evidence: SdkType1141;
+  evidence: SdkType1142;
   fileId: string;
   hitId: string;
-  kind: SdkType1160;
-  location: SdkType1161;
-  ranking: SdkType1176;
+  kind: SdkType1161;
+  location: SdkType1162;
+  ranking: SdkType1177;
   revisionId: string;
-  sameContent?: SdkType1199;
-  semanticEvidence?: SdkType1202;
+  sameContent?: SdkType1200;
+  semanticEvidence?: SdkType1203;
   title: string;
 };
 
-type SdkType1139 = SdkType1140[];
+type SdkType1140 = SdkType1141[];
 
-type SdkType1207 =
+type SdkType1208 =
   | "index_not_ready"
   | "location_not_indexed"
   | "search_disabled"
   | "vector_unavailable";
 
-type SdkType1206 = {
+type SdkType1207 = {
   fileId: string;
-  reason: SdkType1207;
+  reason: SdkType1208;
   referenceIndex?: SdkType18;
   revisionId: string;
 };
 
-type SdkType1205 = SdkType1206[];
+type SdkType1206 = SdkType1207[];
 
-type SdkType1204 = undefined | SdkType1205;
+type SdkType1205 = undefined | SdkType1206;
 
-type SdkType1208 =
+type SdkType1209 =
   | undefined
   | "EVIDENCE_EMPTY"
   | "INSUFFICIENT_EVIDENCE"
@@ -5299,186 +5303,186 @@ type SdkType1208 =
   | "NO_STRONG_HIT"
   | "VISUAL_VERIFICATION_REQUIRED";
 
-type SdkType1213 = { code: "NO_MATCH_TERM"; terms: SdkType115 };
+type SdkType1214 = { code: "NO_MATCH_TERM"; terms: SdkType115 };
 
-type SdkType1214 = { code: "FILTERS_EXCLUDE_ALL" };
+type SdkType1215 = { code: "FILTERS_EXCLUDE_ALL" };
 
-type SdkType1215 = { code: "SCOPE_EMPTY" };
+type SdkType1216 = { code: "SCOPE_EMPTY" };
 
-type SdkType1216 = { code: "INDEX_PARTIAL"; pendingFiles: number };
+type SdkType1217 = { code: "INDEX_PARTIAL"; pendingFiles: number };
 
-type SdkType1217 = { code: "VECTOR_NOT_USED" };
+type SdkType1218 = { code: "VECTOR_NOT_USED" };
 
-type SdkType1218 = { code: "SEMANTIC_ONLY" };
+type SdkType1219 = { code: "SEMANTIC_ONLY" };
 
-type SdkType1212 =
-  | SdkType1213
+type SdkType1213 =
   | SdkType1214
   | SdkType1215
   | SdkType1216
   | SdkType1217
-  | SdkType1218;
+  | SdkType1218
+  | SdkType1219;
 
-type SdkType1211 = SdkType1212[];
+type SdkType1212 = SdkType1213[];
 
-type SdkType1221 =
+type SdkType1222 =
   | "drop_filter"
   | "drop_term"
   | "replace_term"
   | "switch_mode"
   | "widen_scope";
 
-type SdkType1222 = "search.answer" | "search.find" | "search.query";
+type SdkType1223 = "search.answer" | "search.find" | "search.query";
 
-type SdkType1223 = { [key: string]: unknown };
+type SdkType1224 = { [key: string]: unknown };
 
-type SdkType1220 = {
-  action: SdkType1221;
+type SdkType1221 = {
+  action: SdkType1222;
   estimatedHits?: SdkType18;
   label: string;
-  method: SdkType1222;
-  requestPatch: SdkType1223;
+  method: SdkType1223;
+  requestPatch: SdkType1224;
 };
 
-type SdkType1219 = SdkType1220[];
+type SdkType1220 = SdkType1221[];
 
-type SdkType1210 = { reasons: SdkType1211; suggestions: SdkType1219 };
+type SdkType1211 = { reasons: SdkType1212; suggestions: SdkType1220 };
 
-type SdkType1209 = undefined | SdkType1210;
+type SdkType1210 = undefined | SdkType1211;
 
-type SdkType1229 = { end: number; start: number };
+type SdkType1230 = { end: number; start: number };
 
-type SdkType1228 = {
+type SdkType1229 = {
   field: "created_by";
   label: string;
-  sourceSpan: SdkType1229;
+  sourceSpan: SdkType1230;
   value: string;
-};
-
-type SdkType1230 = {
-  field: "kinds";
-  label: string;
-  sourceSpan: SdkType1229;
-  value: SdkType1160;
 };
 
 type SdkType1231 = {
+  field: "kinds";
+  label: string;
+  sourceSpan: SdkType1230;
+  value: SdkType1161;
+};
+
+type SdkType1232 = {
   field: "negations";
   label: string;
-  sourceSpan: SdkType1229;
+  sourceSpan: SdkType1230;
   value: string;
 };
 
-type SdkType1233 = { createdAfter: string; createdBefore?: SdkType7 };
+type SdkType1234 = { createdAfter: string; createdBefore?: SdkType7 };
 
-type SdkType1232 = {
+type SdkType1233 = {
   field: "time_range";
   label: string;
-  sourceSpan: SdkType1229;
-  value: SdkType1233;
+  sourceSpan: SdkType1230;
+  value: SdkType1234;
 };
 
-type SdkType1227 = SdkType1228 | SdkType1230 | SdkType1231 | SdkType1232;
+type SdkType1228 = SdkType1229 | SdkType1231 | SdkType1232 | SdkType1233;
 
-type SdkType1226 = SdkType1227[];
+type SdkType1227 = SdkType1228[];
 
-type SdkType1235 = undefined | SdkType115;
+type SdkType1236 = undefined | SdkType115;
 
-type SdkType1237 = SdkType1160[];
+type SdkType1238 = SdkType1161[];
 
-type SdkType1236 = undefined | SdkType1237;
+type SdkType1237 = undefined | SdkType1238;
 
-type SdkType1234 = {
+type SdkType1235 = {
   color?: SdkType682;
   createdAfter?: SdkType7;
   createdBefore?: SdkType7;
-  createdBy?: SdkType1235;
-  excludeTerms?: SdkType1235;
+  createdBy?: SdkType1236;
+  excludeTerms?: SdkType1236;
   format?: SdkType7;
-  kinds?: SdkType1236;
+  kinds?: SdkType1237;
   shared?: SdkType8;
   starred?: SdkType8;
-  tags?: SdkType1235;
+  tags?: SdkType1236;
 };
 
-type SdkType1225 = {
-  chips: SdkType1226;
+type SdkType1226 = {
+  chips: SdkType1227;
   confidence: number;
-  filters: SdkType1234;
+  filters: SdkType1235;
   negations: SdkType115;
   rewrittenQuery: string;
 };
 
-type SdkType1224 = undefined | SdkType1225;
+type SdkType1225 = undefined | SdkType1226;
 
-type SdkType1240 = { hitId: string; referenceIndex: number };
+type SdkType1241 = { hitId: string; referenceIndex: number };
 
-type SdkType1239 = SdkType1240[];
+type SdkType1240 = SdkType1241[];
 
-type SdkType1238 = undefined | SdkType1239;
+type SdkType1239 = undefined | SdkType1240;
 
-type SdkType1241 = "answered" | "no_answer";
+type SdkType1242 = "answered" | "no_answer";
 
-type SdkType1243 =
+type SdkType1244 =
   | "CALIBRATION_SPARSE"
   | "INDEX_PARTIAL"
   | "PROFILE_DISABLED"
   | "QUERY_BUDGET_EXCEEDED";
 
-type SdkType1242 = SdkType1243[];
+type SdkType1243 = SdkType1244[];
 
-type SdkType1125 = {
+type SdkType1126 = {
   answer: SdkType12;
   chargedUnits: string;
   citations: SdkType115;
-  claims?: SdkType1126;
-  confidence: SdkType1132;
-  conflicts: SdkType1133;
-  coverage: SdkType1135;
-  diagnostics: SdkType1138;
-  hits: SdkType1139;
-  indexPolicy?: SdkType1123;
-  missing?: SdkType1204;
-  reason?: SdkType1208;
-  remediation?: SdkType1209;
+  claims?: SdkType1127;
+  confidence: SdkType1133;
+  conflicts: SdkType1134;
+  coverage: SdkType1136;
+  diagnostics: SdkType1139;
+  hits: SdkType1140;
+  indexPolicy?: SdkType1124;
+  missing?: SdkType1205;
+  reason?: SdkType1209;
+  remediation?: SdkType1210;
   requestId: string;
-  rewrite?: SdkType1224;
-  selectionHits?: SdkType1238;
-  status: SdkType1241;
-  warnings: SdkType1242;
+  rewrite?: SdkType1225;
+  selectionHits?: SdkType1239;
+  status: SdkType1242;
+  warnings: SdkType1243;
 };
 
-type SdkType1245 = { spaceId: string };
-
-type SdkType1246 = {
-  scope?: SdkType1113;
-  references?: SdkType1117;
-  filters?: SdkType1122;
-  indexPolicy?: SdkType1123;
-};
-
-type SdkType1244 = SdkType1245 & SdkType1246;
-
-type SdkType1248 = "allow_partial" | "require_ready";
+type SdkType1246 = { spaceId: string };
 
 type SdkType1247 = {
+  scope?: SdkType1114;
+  references?: SdkType1118;
+  filters?: SdkType1123;
+  indexPolicy?: SdkType1124;
+};
+
+type SdkType1245 = SdkType1246 & SdkType1247;
+
+type SdkType1249 = "allow_partial" | "require_ready";
+
+type SdkType1248 = {
   answerEnabled: boolean;
-  coverage: SdkType1135;
+  coverage: SdkType1136;
   estimatedUnits: "100";
-  indexPolicy: SdkType1248;
-  missing: SdkType1205;
+  indexPolicy: SdkType1249;
+  missing: SdkType1206;
   ready: boolean;
 };
 
-type SdkType1250 = { spaceId: string };
+type SdkType1251 = { spaceId: string };
 
-type SdkType1251 = {};
+type SdkType1252 = {};
 
-type SdkType1249 = SdkType1250 & SdkType1251;
+type SdkType1250 = SdkType1251 & SdkType1252;
 
-type SdkType1253 = { min: 1; max: number };
+type SdkType1254 = { min: 1; max: number };
 
-type SdkType1256 =
+type SdkType1257 =
   | "color"
   | "createdAfter"
   | "createdBefore"
@@ -5487,9 +5491,9 @@ type SdkType1256 =
   | "starred"
   | "tags";
 
-type SdkType1255 = SdkType1256[];
+type SdkType1256 = SdkType1257[];
 
-type SdkType1259 =
+type SdkType1260 =
   | "audio"
   | "document"
   | "image"
@@ -5498,148 +5502,148 @@ type SdkType1259 =
   | "text"
   | "video";
 
-type SdkType1258 = SdkType1259[];
+type SdkType1259 = SdkType1260[];
 
-type SdkType1257 = { values: SdkType1258 };
+type SdkType1258 = { values: SdkType1259 };
 
-type SdkType1260 = { maxItems: 8; maxLength: 64 };
+type SdkType1261 = { maxItems: 8; maxLength: 64 };
 
-type SdkType1254 = {
-  collection: SdkType1255;
-  kinds: SdkType1257;
-  excludeTerms: SdkType1260;
+type SdkType1255 = {
+  collection: SdkType1256;
+  kinds: SdkType1258;
+  excludeTerms: SdkType1261;
 };
 
-type SdkType1265 = "literal" | "regex";
+type SdkType1266 = "literal" | "regex";
 
-type SdkType1264 = SdkType1265[];
+type SdkType1265 = SdkType1266[];
 
-type SdkType1263 = { values: SdkType1264; default: SdkType1265 };
+type SdkType1264 = { values: SdkType1265; default: SdkType1266 };
 
-type SdkType1266 = { default: boolean };
+type SdkType1267 = { default: boolean };
 
-type SdkType1269 = "nfkc" | "none";
+type SdkType1270 = "nfkc" | "none";
 
-type SdkType1268 = SdkType1269[];
+type SdkType1269 = SdkType1270[];
 
-type SdkType1267 = { values: SdkType1268; default: SdkType1269 };
+type SdkType1268 = { values: SdkType1269; default: SdkType1270 };
 
-type SdkType1272 = "off" | "section";
+type SdkType1273 = "off" | "section";
 
-type SdkType1271 = SdkType1272[];
+type SdkType1272 = SdkType1273[];
 
-type SdkType1270 = { values: SdkType1271; default: SdkType1272 };
-
-type SdkType1273 = { min: number; max: number; default: number };
+type SdkType1271 = { values: SdkType1272; default: SdkType1273 };
 
 type SdkType1274 = { min: number; max: number; default: number };
 
-type SdkType1262 = {
-  mode: SdkType1263;
-  caseSensitive: SdkType1266;
-  normalization: SdkType1267;
-  allWords: SdkType1270;
-  allWordsSpanS: SdkType1273;
-  limit: SdkType1274;
+type SdkType1275 = { min: number; max: number; default: number };
+
+type SdkType1263 = {
+  mode: SdkType1264;
+  caseSensitive: SdkType1267;
+  normalization: SdkType1268;
+  allWords: SdkType1271;
+  allWordsSpanS: SdkType1274;
+  limit: SdkType1275;
   available: false;
   reason: "searchDisabled";
 };
 
-type SdkType1276 = { values: SdkType1264; default: SdkType1265 };
+type SdkType1277 = { values: SdkType1265; default: SdkType1266 };
 
-type SdkType1277 = { default: boolean };
+type SdkType1278 = { default: boolean };
 
-type SdkType1278 = { values: SdkType1268; default: SdkType1269 };
+type SdkType1279 = { values: SdkType1269; default: SdkType1270 };
 
-type SdkType1279 = { values: SdkType1271; default: SdkType1272 };
-
-type SdkType1280 = { min: number; max: number; default: number };
+type SdkType1280 = { values: SdkType1272; default: SdkType1273 };
 
 type SdkType1281 = { min: number; max: number; default: number };
 
-type SdkType1275 = {
-  mode: SdkType1276;
-  caseSensitive: SdkType1277;
-  normalization: SdkType1278;
-  allWords: SdkType1279;
-  allWordsSpanS: SdkType1280;
-  limit: SdkType1281;
+type SdkType1282 = { min: number; max: number; default: number };
+
+type SdkType1276 = {
+  mode: SdkType1277;
+  caseSensitive: SdkType1278;
+  normalization: SdkType1279;
+  allWords: SdkType1280;
+  allWordsSpanS: SdkType1281;
+  limit: SdkType1282;
   available: true;
   reason?: undefined;
 };
 
-type SdkType1261 = SdkType1262 | SdkType1275;
+type SdkType1262 = SdkType1263 | SdkType1276;
 
-type SdkType1285 = SdkType1248[];
+type SdkType1286 = SdkType1249[];
 
-type SdkType1284 = { values: SdkType1285; default: SdkType1248 };
+type SdkType1285 = { values: SdkType1286; default: SdkType1249 };
 
-type SdkType1287 = { min: number; max: number; default: number };
-
-type SdkType1288 = { default: boolean };
+type SdkType1288 = { min: number; max: number; default: number };
 
 type SdkType1289 = { default: boolean };
 
 type SdkType1290 = { default: boolean };
 
-type SdkType1293 = 0.5 | 1 | 2 | 10 | 100;
+type SdkType1291 = { default: boolean };
 
-type SdkType1292 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1294 = 0.5 | 1 | 2 | 10 | 100;
 
-type SdkType1294 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1293 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1295 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1295 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1296 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1296 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1297 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1297 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1298 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1298 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1299 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1299 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1300 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1300 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1291 = {
-  meaning: SdkType1292;
-  words: SdkType1294;
-  lookupMeaning: SdkType1295;
-  lookupWords: SdkType1296;
-  coverageExponent: SdkType1297;
-  coverageGate: SdkType1298;
-  softGate: SdkType1299;
-  groupTie: SdkType1300;
+type SdkType1301 = { min: SdkType119; max: SdkType1294; default: number };
+
+type SdkType1292 = {
+  meaning: SdkType1293;
+  words: SdkType1295;
+  lookupMeaning: SdkType1296;
+  lookupWords: SdkType1297;
+  coverageExponent: SdkType1298;
+  coverageGate: SdkType1299;
+  softGate: SdkType1300;
+  groupTie: SdkType1301;
 };
 
-type SdkType1302 = { default: boolean };
-
-type SdkType1303 = { min: number; max: number; default: number };
+type SdkType1303 = { default: boolean };
 
 type SdkType1304 = { min: number; max: number; default: number };
 
-type SdkType1301 = {
-  enabled: SdkType1302;
-  pages: SdkType1303;
-  margin: SdkType1304;
+type SdkType1305 = { min: number; max: number; default: number };
+
+type SdkType1302 = {
+  enabled: SdkType1303;
+  pages: SdkType1304;
+  margin: SdkType1305;
   timeoutMs: number;
   maxNewSentences: number;
 };
 
-type SdkType1307 = "off" | "on" | "only";
+type SdkType1308 = "off" | "on" | "only";
 
-type SdkType1306 = SdkType1307[];
+type SdkType1307 = SdkType1308[];
 
-type SdkType1305 = { values: SdkType1306; default: SdkType1307 };
+type SdkType1306 = { values: SdkType1307; default: SdkType1308 };
 
-type SdkType1308 = { min: number; max: number; default: number };
+type SdkType1309 = { min: number; max: number; default: number };
 
-type SdkType1311 = "byClass" | "single";
+type SdkType1312 = "byClass" | "single";
 
-type SdkType1310 = SdkType1311[];
+type SdkType1311 = SdkType1312[];
 
-type SdkType1309 = { values: SdkType1310; default: SdkType1311 };
+type SdkType1310 = { values: SdkType1311; default: SdkType1312 };
 
-type SdkType1314 =
+type SdkType1315 =
   | "fingerprint_mismatch"
   | "incomplete"
   | "no_profile"
@@ -5647,397 +5651,397 @@ type SdkType1314 =
   | "ready"
   | "unknown";
 
-type SdkType1313 = { version: string; state: SdkType1314 };
+type SdkType1314 = { version: string; state: SdkType1315 };
 
-type SdkType1316 = "nearest" | "off";
+type SdkType1317 = "nearest" | "off";
 
-type SdkType1315 = SdkType1316[];
+type SdkType1316 = SdkType1317[];
 
-type SdkType1312 = {
-  references: SdkType1313;
-  values: SdkType1315;
-  default: SdkType1316;
+type SdkType1313 = {
+  references: SdkType1314;
+  values: SdkType1316;
+  default: SdkType1317;
 };
 
-type SdkType1319 = "off" | "profile";
+type SdkType1320 = "off" | "profile";
 
-type SdkType1318 = SdkType1319[];
+type SdkType1319 = SdkType1320[];
 
-type SdkType1317 = {
+type SdkType1318 = {
   profileValue: number;
-  values: SdkType1318;
-  default: SdkType1319;
+  values: SdkType1319;
+  default: SdkType1320;
 };
 
-type SdkType1320 = { default: boolean };
-
-type SdkType1321 = { min: number; max: number; default: number };
-
-type SdkType1286 = {
-  perFile: SdkType1287;
-  prefixLast: SdkType1288;
-  lexicalRescore: SdkType1289;
-  elementTypeHint: SdkType1290;
-  rescore: SdkType1291;
-  sentenceOrder: SdkType1301;
-  sectionVectors: SdkType1305;
-  momentWindowS: SdkType1308;
-  candidatePaths: SdkType1309;
-  hubCorrection: SdkType1312;
-  sigmaFloor: SdkType1317;
-  literalRecall: SdkType1320;
-  literalStrong: SdkType1321;
-};
+type SdkType1321 = { default: boolean };
 
 type SdkType1322 = { min: number; max: number; default: number };
 
-type SdkType1323 = { default: boolean };
-
-type SdkType1324 = "noEmbedder" | "searchDisabled";
-
-type SdkType1283 = {
-  indexPolicy: SdkType1284;
-  options: SdkType1286;
-  limit: SdkType1322;
-  rewrite: SdkType1323;
-  available: false;
-  reason: SdkType1324;
+type SdkType1287 = {
+  perFile: SdkType1288;
+  prefixLast: SdkType1289;
+  lexicalRescore: SdkType1290;
+  elementTypeHint: SdkType1291;
+  rescore: SdkType1292;
+  sentenceOrder: SdkType1302;
+  sectionVectors: SdkType1306;
+  momentWindowS: SdkType1309;
+  candidatePaths: SdkType1310;
+  hubCorrection: SdkType1313;
+  sigmaFloor: SdkType1318;
+  literalRecall: SdkType1321;
+  literalStrong: SdkType1322;
 };
 
-type SdkType1326 = { values: SdkType1285; default: SdkType1248 };
+type SdkType1323 = { min: number; max: number; default: number };
 
-type SdkType1328 = { min: number; max: number; default: number };
+type SdkType1324 = { default: boolean };
 
-type SdkType1329 = { default: boolean };
+type SdkType1325 = "noEmbedder" | "searchDisabled";
+
+type SdkType1284 = {
+  indexPolicy: SdkType1285;
+  options: SdkType1287;
+  limit: SdkType1323;
+  rewrite: SdkType1324;
+  available: false;
+  reason: SdkType1325;
+};
+
+type SdkType1327 = { values: SdkType1286; default: SdkType1249 };
+
+type SdkType1329 = { min: number; max: number; default: number };
 
 type SdkType1330 = { default: boolean };
 
 type SdkType1331 = { default: boolean };
 
-type SdkType1333 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1332 = { default: boolean };
 
-type SdkType1334 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1334 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1335 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1335 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1336 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1336 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1337 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1337 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1338 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1338 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1339 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1339 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1340 = { min: SdkType119; max: SdkType1293; default: number };
+type SdkType1340 = { min: SdkType119; max: SdkType1294; default: number };
 
-type SdkType1332 = {
-  meaning: SdkType1333;
-  words: SdkType1334;
-  lookupMeaning: SdkType1335;
-  lookupWords: SdkType1336;
-  coverageExponent: SdkType1337;
-  coverageGate: SdkType1338;
-  softGate: SdkType1339;
-  groupTie: SdkType1340;
+type SdkType1341 = { min: SdkType119; max: SdkType1294; default: number };
+
+type SdkType1333 = {
+  meaning: SdkType1334;
+  words: SdkType1335;
+  lookupMeaning: SdkType1336;
+  lookupWords: SdkType1337;
+  coverageExponent: SdkType1338;
+  coverageGate: SdkType1339;
+  softGate: SdkType1340;
+  groupTie: SdkType1341;
 };
 
-type SdkType1342 = { default: boolean };
-
-type SdkType1343 = { min: number; max: number; default: number };
+type SdkType1343 = { default: boolean };
 
 type SdkType1344 = { min: number; max: number; default: number };
 
-type SdkType1341 = {
-  enabled: SdkType1342;
-  pages: SdkType1343;
-  margin: SdkType1344;
+type SdkType1345 = { min: number; max: number; default: number };
+
+type SdkType1342 = {
+  enabled: SdkType1343;
+  pages: SdkType1344;
+  margin: SdkType1345;
   timeoutMs: number;
   maxNewSentences: number;
 };
 
-type SdkType1345 = { values: SdkType1306; default: SdkType1307 };
+type SdkType1346 = { values: SdkType1307; default: SdkType1308 };
 
-type SdkType1346 = { min: number; max: number; default: number };
+type SdkType1347 = { min: number; max: number; default: number };
 
-type SdkType1347 = { values: SdkType1310; default: SdkType1311 };
+type SdkType1348 = { values: SdkType1311; default: SdkType1312 };
 
-type SdkType1349 = { version: string; state: SdkType1314 };
+type SdkType1350 = { version: string; state: SdkType1315 };
 
-type SdkType1348 = {
-  references: SdkType1349;
-  values: SdkType1315;
-  default: SdkType1316;
+type SdkType1349 = {
+  references: SdkType1350;
+  values: SdkType1316;
+  default: SdkType1317;
 };
 
-type SdkType1350 = {
+type SdkType1351 = {
   profileValue: number;
-  values: SdkType1318;
-  default: SdkType1319;
+  values: SdkType1319;
+  default: SdkType1320;
 };
 
-type SdkType1351 = { default: boolean };
-
-type SdkType1352 = { min: number; max: number; default: number };
-
-type SdkType1327 = {
-  perFile: SdkType1328;
-  prefixLast: SdkType1329;
-  lexicalRescore: SdkType1330;
-  elementTypeHint: SdkType1331;
-  rescore: SdkType1332;
-  sentenceOrder: SdkType1341;
-  sectionVectors: SdkType1345;
-  momentWindowS: SdkType1346;
-  candidatePaths: SdkType1347;
-  hubCorrection: SdkType1348;
-  sigmaFloor: SdkType1350;
-  literalRecall: SdkType1351;
-  literalStrong: SdkType1352;
-};
+type SdkType1352 = { default: boolean };
 
 type SdkType1353 = { min: number; max: number; default: number };
 
-type SdkType1354 = { default: boolean };
+type SdkType1328 = {
+  perFile: SdkType1329;
+  prefixLast: SdkType1330;
+  lexicalRescore: SdkType1331;
+  elementTypeHint: SdkType1332;
+  rescore: SdkType1333;
+  sentenceOrder: SdkType1342;
+  sectionVectors: SdkType1346;
+  momentWindowS: SdkType1347;
+  candidatePaths: SdkType1348;
+  hubCorrection: SdkType1349;
+  sigmaFloor: SdkType1351;
+  literalRecall: SdkType1352;
+  literalStrong: SdkType1353;
+};
 
-type SdkType1325 = {
-  indexPolicy: SdkType1326;
-  options: SdkType1327;
-  limit: SdkType1353;
-  rewrite: SdkType1354;
+type SdkType1354 = { min: number; max: number; default: number };
+
+type SdkType1355 = { default: boolean };
+
+type SdkType1326 = {
+  indexPolicy: SdkType1327;
+  options: SdkType1328;
+  limit: SdkType1354;
+  rewrite: SdkType1355;
   available: true;
   reason?: undefined;
 };
 
-type SdkType1282 = SdkType1283 | SdkType1325;
+type SdkType1283 = SdkType1284 | SdkType1326;
 
-type SdkType1357 = { values: SdkType1285; default: SdkType1248 };
+type SdkType1358 = { values: SdkType1286; default: SdkType1249 };
 
-type SdkType1359 = { min: number; max: number; default: number };
+type SdkType1360 = { min: number; max: number; default: number };
 
-type SdkType1358 = { maxHits: SdkType1359 };
+type SdkType1359 = { maxHits: SdkType1360 };
 
-type SdkType1360 = { default: boolean };
+type SdkType1361 = { default: boolean };
 
-type SdkType1361 = "noEmbedder" | "noModel" | "readOnlyKey" | "searchDisabled";
+type SdkType1362 = "noEmbedder" | "noModel" | "readOnlyKey" | "searchDisabled";
 
-type SdkType1356 = {
+type SdkType1357 = {
   costUnits: "100";
   maxAttempts: number;
-  indexPolicy: SdkType1357;
-  options: SdkType1358;
-  rewrite: SdkType1360;
+  indexPolicy: SdkType1358;
+  options: SdkType1359;
+  rewrite: SdkType1361;
   available: false;
-  reason: SdkType1361;
+  reason: SdkType1362;
 };
 
-type SdkType1363 = { values: SdkType1285; default: SdkType1248 };
+type SdkType1364 = { values: SdkType1286; default: SdkType1249 };
 
-type SdkType1365 = { min: number; max: number; default: number };
+type SdkType1366 = { min: number; max: number; default: number };
 
-type SdkType1364 = { maxHits: SdkType1365 };
+type SdkType1365 = { maxHits: SdkType1366 };
 
-type SdkType1366 = { default: boolean };
+type SdkType1367 = { default: boolean };
 
-type SdkType1362 = {
+type SdkType1363 = {
   costUnits: "100";
   maxAttempts: number;
-  indexPolicy: SdkType1363;
-  options: SdkType1364;
-  rewrite: SdkType1366;
+  indexPolicy: SdkType1364;
+  options: SdkType1365;
+  rewrite: SdkType1367;
   available: true;
   reason?: undefined;
 };
 
-type SdkType1355 = SdkType1356 | SdkType1362;
+type SdkType1356 = SdkType1357 | SdkType1363;
 
-type SdkType1369 = { min: number; max: number; default: number };
+type SdkType1370 = { min: number; max: number; default: number };
 
-type SdkType1368 = { hits: SdkType1369; available: false; reason: SdkType1324 };
+type SdkType1369 = { hits: SdkType1370; available: false; reason: SdkType1325 };
 
-type SdkType1371 = { min: number; max: number; default: number };
+type SdkType1372 = { min: number; max: number; default: number };
 
-type SdkType1370 = { hits: SdkType1371; available: true; reason?: undefined };
+type SdkType1371 = { hits: SdkType1372; available: true; reason?: undefined };
 
-type SdkType1367 = SdkType1368 | SdkType1370;
+type SdkType1368 = SdkType1369 | SdkType1371;
 
-type SdkType1373 = { min: number; max: number; default: number };
+type SdkType1374 = { min: number; max: number; default: number };
 
-type SdkType1374 = { min: 0 };
+type SdkType1375 = { min: 0 };
 
-type SdkType1372 = { window: SdkType1373; around: SdkType1374 };
+type SdkType1373 = { window: SdkType1374; around: SdkType1375 };
 
-type SdkType1378 = "extract" | "index";
+type SdkType1379 = "extract" | "index";
 
-type SdkType1377 = { kind: SdkType1378; planAllowed: boolean };
+type SdkType1378 = { kind: SdkType1379; planAllowed: boolean };
 
-type SdkType1376 = undefined | SdkType1377;
+type SdkType1377 = undefined | SdkType1378;
 
-type SdkType1375 = {
-  asr?: SdkType1376;
-  fullText?: SdkType1376;
-  ocr?: SdkType1376;
-  semanticAudio?: SdkType1376;
-  semanticImage?: SdkType1376;
-  semanticText?: SdkType1376;
-  semanticVideo?: SdkType1376;
-  text?: SdkType1376;
+type SdkType1376 = {
+  asr?: SdkType1377;
+  fullText?: SdkType1377;
+  ocr?: SdkType1377;
+  semanticAudio?: SdkType1377;
+  semanticImage?: SdkType1377;
+  semanticText?: SdkType1377;
+  semanticVideo?: SdkType1377;
+  text?: SdkType1377;
 };
 
-type SdkType1379 = { maxDurationS: number };
+type SdkType1380 = { maxDurationS: number };
 
-type SdkType1252 = {
+type SdkType1253 = {
   enabled: boolean;
-  queryLength: SdkType1253;
-  filters: SdkType1254;
-  find: SdkType1261;
-  query: SdkType1282;
-  answer: SdkType1355;
-  evidence: SdkType1367;
-  segment: SdkType1372;
-  switches: SdkType1375;
-  media: SdkType1379;
+  queryLength: SdkType1254;
+  filters: SdkType1255;
+  find: SdkType1262;
+  query: SdkType1283;
+  answer: SdkType1356;
+  evidence: SdkType1368;
+  segment: SdkType1373;
+  switches: SdkType1376;
+  media: SdkType1380;
   canManageSettings: boolean;
   canViewLargest: boolean;
   canViewDeployment: boolean;
 };
 
-type SdkType1381 = { spaceId: string };
+type SdkType1382 = { spaceId: string };
 
-type SdkType1382 = { folderId?: SdkType7; fileId?: SdkType7 };
+type SdkType1383 = { folderId?: SdkType7; fileId?: SdkType7 };
 
-type SdkType1380 = SdkType1381 & SdkType1382;
-
-type SdkType1384 = {};
+type SdkType1381 = SdkType1382 & SdkType1383;
 
 type SdkType1385 = {};
 
-type SdkType1383 = SdkType1384 & SdkType1385;
+type SdkType1386 = {};
 
-type SdkType1389 = null | string | number;
+type SdkType1384 = SdkType1385 & SdkType1386;
 
-type SdkType1390 = "default" | "env" | "unset";
+type SdkType1390 = null | string | number;
 
-type SdkType1388 = {
+type SdkType1391 = "default" | "env" | "unset";
+
+type SdkType1389 = {
   name: string;
-  value: SdkType1389;
-  source: SdkType1390;
+  value: SdkType1390;
+  source: SdkType1391;
   redundant: boolean;
 };
 
-type SdkType1387 = SdkType1388[];
+type SdkType1388 = SdkType1389[];
 
-type SdkType1386 = { settings: SdkType1387; unknown: SdkType115 };
+type SdkType1387 = { settings: SdkType1388; unknown: SdkType115 };
 
-type SdkType1395 = { segmentId: string; fileId: string };
+type SdkType1396 = { segmentId: string; fileId: string };
 
-type SdkType1396 = {};
+type SdkType1397 = {};
 
-type SdkType1394 = SdkType1395 & SdkType1396;
+type SdkType1395 = SdkType1396 & SdkType1397;
 
-type SdkType1393 = SdkType1394[];
+type SdkType1394 = SdkType1395[];
 
-type SdkType1392 = { spaceId: string; query: string; hits: SdkType1393 };
+type SdkType1393 = { spaceId: string; query: string; hits: SdkType1394 };
 
-type SdkType1397 = { sessionId?: SdkType7 };
+type SdkType1398 = { sessionId?: SdkType7 };
 
-type SdkType1391 = SdkType1392 & SdkType1397;
+type SdkType1392 = SdkType1393 & SdkType1398;
 
-type SdkType1399 = { pending: number; sentences: number; tookMs: number };
+type SdkType1400 = { pending: number; sentences: number; tookMs: number };
 
-type SdkType1402 = null | SdkType1161;
+type SdkType1403 = null | SdkType1162;
 
-type SdkType1404 = { end: number; score: number; start: number };
+type SdkType1405 = { end: number; score: number; start: number };
 
-type SdkType1403 = null | SdkType1404;
+type SdkType1404 = null | SdkType1405;
 
-type SdkType1405 = "none" | "pending" | "ready";
+type SdkType1406 = "none" | "pending" | "ready";
 
-type SdkType1407 = {
+type SdkType1408 = {
   from: number;
-  marks: SdkType1151;
+  marks: SdkType1152;
   text: string;
   to: number;
 };
 
-type SdkType1406 = null | SdkType1407;
+type SdkType1407 = null | SdkType1408;
 
-type SdkType1401 = {
+type SdkType1402 = {
   fileId: string;
-  location: SdkType1402;
+  location: SdkType1403;
   segmentId: number;
-  sentence: SdkType1403;
-  status: SdkType1405;
-  window: SdkType1406;
+  sentence: SdkType1404;
+  status: SdkType1406;
+  window: SdkType1407;
 };
 
-type SdkType1400 = SdkType1401[];
+type SdkType1401 = SdkType1402[];
 
-type SdkType1398 = { diagnostics: SdkType1399; results: SdkType1400 };
+type SdkType1399 = { diagnostics: SdkType1400; results: SdkType1401 };
 
-type SdkType1409 = { spaceId: string; query: string };
+type SdkType1410 = { spaceId: string; query: string };
 
-type SdkType1411 = undefined | "literal" | "regex";
+type SdkType1412 = undefined | "literal" | "regex";
 
-type SdkType1412 = undefined | "nfkc" | "none";
+type SdkType1413 = undefined | "nfkc" | "none";
 
-type SdkType1413 = undefined | "off" | "section";
+type SdkType1414 = undefined | "off" | "section";
 
-type SdkType1410 = {
-  scope?: SdkType1113;
-  mode?: SdkType1411;
+type SdkType1411 = {
+  scope?: SdkType1114;
+  mode?: SdkType1412;
   caseSensitive?: SdkType8;
-  normalization?: SdkType1412;
-  allWords?: SdkType1413;
+  normalization?: SdkType1413;
+  allWords?: SdkType1414;
   allWordsSpanS?: SdkType18;
-  filters?: SdkType1122;
+  filters?: SdkType1123;
   limit?: SdkType18;
   cursor?: SdkType9;
 };
 
-type SdkType1408 = SdkType1409 & SdkType1410;
+type SdkType1409 = SdkType1410 & SdkType1411;
 
-type SdkType1415 = {
+type SdkType1416 = {
   type: SdkType3;
   fileId?: SdkType7;
   folderId?: SdkType7;
   spaceId: string;
 };
 
-type SdkType1421 = { pooled: boolean; rows: number };
+type SdkType1422 = { pooled: boolean; rows: number };
 
-type SdkType1420 = { [key: string]: SdkType1421 };
+type SdkType1421 = { [key: string]: SdkType1422 };
 
-type SdkType1419 = undefined | SdkType1420;
+type SdkType1420 = undefined | SdkType1421;
 
-type SdkType1422 = undefined | "not_measured";
+type SdkType1423 = undefined | "not_measured";
 
-type SdkType1418 = {
-  byModality?: SdkType1419;
+type SdkType1419 = {
+  byModality?: SdkType1420;
   rows: number;
   sigmaFloor?: SdkType18;
-  sigmaFloorReason?: SdkType1422;
+  sigmaFloorReason?: SdkType1423;
   sparse: boolean;
 };
 
-type SdkType1417 = undefined | SdkType1418;
+type SdkType1418 = undefined | SdkType1419;
 
-type SdkType1427 = "file" | "image" | "media";
+type SdkType1428 = "file" | "image" | "media";
 
-type SdkType1426 = {
+type SdkType1427 = {
   exact: boolean;
-  path: SdkType1427;
+  path: SdkType1428;
   rows: number;
-  short?: SdkType708;
+  short?: SdkType709;
   taken: number;
 };
 
-type SdkType1425 = SdkType1426[];
+type SdkType1426 = SdkType1427[];
 
-type SdkType1424 = { exactRows: number; mode: "byClass"; paths: SdkType1425 };
+type SdkType1425 = { exactRows: number; mode: "byClass"; paths: SdkType1426 };
 
-type SdkType1423 = undefined | SdkType1424;
+type SdkType1424 = undefined | SdkType1425;
 
-type SdkType1429 = {
+type SdkType1430 = {
   base: number;
   computed: number;
   missingVectors?: SdkType18;
@@ -6045,40 +6049,40 @@ type SdkType1429 = {
   version: string;
 };
 
-type SdkType1431 =
+type SdkType1432 =
   | "base_not_measured"
   | "fingerprint_mismatch"
   | "incomplete"
   | "no_references"
   | "read_failed";
 
-type SdkType1430 = {
+type SdkType1431 = {
   mode: "off";
-  reason: SdkType1431;
+  reason: SdkType1432;
   requested: "nearest";
   version: string;
 };
 
-type SdkType1428 = undefined | SdkType1429 | SdkType1430;
+type SdkType1429 = undefined | SdkType1430 | SdkType1431;
 
-type SdkType1435 = { df: number; term: string };
+type SdkType1436 = { df: number; term: string };
 
-type SdkType1434 = SdkType1435[];
+type SdkType1435 = SdkType1436[];
 
-type SdkType1433 = {
+type SdkType1434 = {
   added: number;
   k: number;
   noVector: number;
   scanMs: number;
   taken: number;
-  terms: SdkType1434;
+  terms: SdkType1435;
   total: number;
   vectorsMs: number;
 };
 
-type SdkType1432 = undefined | SdkType1433;
+type SdkType1433 = undefined | SdkType1434;
 
-type SdkType1437 = {
+type SdkType1438 = {
   coverageExponent: number;
   coverageGate: number;
   groupTie: number;
@@ -6089,9 +6093,9 @@ type SdkType1437 = {
   words: number;
 };
 
-type SdkType1436 = undefined | SdkType1437;
+type SdkType1437 = undefined | SdkType1438;
 
-type SdkType1439 = {
+type SdkType1440 = {
   groups: number;
   margin: number;
   ms: number;
@@ -6102,65 +6106,65 @@ type SdkType1439 = {
   timedOut: boolean;
 };
 
-type SdkType1438 = undefined | SdkType1439;
+type SdkType1439 = undefined | SdkType1440;
 
-type SdkType1416 = {
+type SdkType1417 = {
   calibMs?: SdkType18;
-  calibration?: SdkType1417;
-  candidatePaths?: SdkType1423;
+  calibration?: SdkType1418;
+  candidatePaths?: SdkType1424;
   candidates?: SdkType18;
   embedMs?: SdkType18;
   encodeMs?: SdkType18;
   fuseMs?: SdkType18;
-  hub?: SdkType1428;
+  hub?: SdkType1429;
   lexicalMs?: SdkType18;
-  literal?: SdkType1432;
+  literal?: SdkType1433;
   locateMs?: SdkType18;
   pendingMs?: SdkType18;
   prefilterMs?: SdkType18;
   remediationMs?: SdkType18;
-  rescore?: SdkType1436;
+  rescore?: SdkType1437;
   scanBytes?: SdkType18;
   scanMs?: SdkType18;
   scopeMs?: SdkType18;
-  sentenceOrder?: SdkType1438;
+  sentenceOrder?: SdkType1439;
   tookMs: number;
   vectorMs?: SdkType18;
-  warnings: SdkType1242;
+  warnings: SdkType1243;
 };
 
-type SdkType1440 = "find" | "search";
+type SdkType1441 = "find" | "search";
 
-type SdkType1442 = { lexical: SdkType1135; semantic: SdkType1135 };
+type SdkType1443 = { lexical: SdkType1136; semantic: SdkType1136 };
 
-type SdkType1441 = undefined | SdkType1442;
+type SdkType1442 = undefined | SdkType1443;
 
-type SdkType1414 = {
-  scope: SdkType1415;
-  coverage: SdkType1135;
-  diagnostics: SdkType1416;
+type SdkType1415 = {
+  scope: SdkType1416;
+  coverage: SdkType1136;
+  diagnostics: SdkType1417;
   executedModes: SdkType115;
-  hits: SdkType1139;
-  intent: SdkType1440;
+  hits: SdkType1140;
+  intent: SdkType1441;
   nextCursor: SdkType12;
-  remediation?: SdkType1209;
+  remediation?: SdkType1210;
   requestId: string;
   requestedMode: string;
-  rewrite?: SdkType1224;
-  sourceCoverage?: SdkType1441;
-  status: SdkType1136;
+  rewrite?: SdkType1225;
+  sourceCoverage?: SdkType1442;
+  status: SdkType1137;
   strongCount: SdkType127;
 };
 
-type SdkType1444 = { spaceId: string };
+type SdkType1445 = { spaceId: string };
 
-type SdkType1446 = undefined | "figure" | "parse" | "total" | "vector";
+type SdkType1447 = undefined | "figure" | "parse" | "total" | "vector";
 
-type SdkType1445 = { order?: SdkType1446; limit?: SdkType18 };
+type SdkType1446 = { order?: SdkType1447; limit?: SdkType18 };
 
-type SdkType1443 = SdkType1444 & SdkType1445;
+type SdkType1444 = SdkType1445 & SdkType1446;
 
-type SdkType1449 = {
+type SdkType1450 = {
   fileId: string;
   name: SdkType12;
   parseBytes: number;
@@ -6171,76 +6175,76 @@ type SdkType1449 = {
   sharedWith: number;
 };
 
-type SdkType1448 = SdkType1449[];
+type SdkType1449 = SdkType1450[];
 
-type SdkType1447 = { rows: SdkType1448 };
+type SdkType1448 = { rows: SdkType1449 };
 
-type SdkType1451 = { spaceId: string; query: string };
+type SdkType1452 = { spaceId: string; query: string };
 
-type SdkType1453 = undefined | "hybrid" | "lexical" | "semantic";
+type SdkType1454 = undefined | "hybrid" | "lexical" | "semantic";
 
-type SdkType1452 = {
-  scope?: SdkType1113;
-  mode?: SdkType1453;
-  filters?: SdkType1122;
-  indexPolicy?: SdkType1123;
-  options?: SdkType1122;
+type SdkType1453 = {
+  scope?: SdkType1114;
+  mode?: SdkType1454;
+  filters?: SdkType1123;
+  indexPolicy?: SdkType1124;
+  options?: SdkType1123;
   limit?: SdkType18;
   cursor?: SdkType9;
   sessionId?: SdkType7;
-  rewrite?: SdkType1124;
+  rewrite?: SdkType1125;
 };
 
-type SdkType1450 = SdkType1451 & SdkType1452;
+type SdkType1451 = SdkType1452 & SdkType1453;
 
-type SdkType1455 = { spaceId: string; fileId: string };
+type SdkType1456 = { spaceId: string; fileId: string };
 
-type SdkType1456 = {};
+type SdkType1457 = {};
 
-type SdkType1454 = SdkType1455 & SdkType1456;
+type SdkType1455 = SdkType1456 & SdkType1457;
 
-type SdkType1460 = "both" | "fallback" | "start" | "text" | "visual";
+type SdkType1461 = "both" | "fallback" | "start" | "text" | "visual";
 
-type SdkType1459 = {
+type SdkType1460 = {
   ordinal: number;
-  preview: SdkType1154;
-  reason: SdkType1460;
+  preview: SdkType1155;
+  reason: SdkType1461;
   tEnd: number;
   tStart: number;
   title: SdkType12;
 };
 
-type SdkType1458 = SdkType1459[];
+type SdkType1459 = SdkType1460[];
 
-type SdkType1457 = {
+type SdkType1458 = {
   extractionId: number;
   fileId: string;
-  sections: SdkType1458;
+  sections: SdkType1459;
   version: SdkType12;
 };
 
-type SdkType1462 = { spaceId: string; segmentId: string; fileId: string };
+type SdkType1463 = { spaceId: string; segmentId: string; fileId: string };
 
-type SdkType1463 = {
+type SdkType1464 = {
   query?: SdkType7;
   window?: SdkType18;
   around?: SdkType18;
   literal?: SdkType8;
   caseSensitive?: SdkType8;
-  normalization?: SdkType1412;
+  normalization?: SdkType1413;
   elementTypeHint?: SdkType8;
 };
 
-type SdkType1461 = SdkType1462 & SdkType1463;
+type SdkType1462 = SdkType1463 & SdkType1464;
 
-type SdkType1464 = {
+type SdkType1465 = {
   extractionId: number;
   fileId: string;
   from: number;
-  location: SdkType1161;
-  marks: SdkType1151;
+  location: SdkType1162;
+  marks: SdkType1152;
   page: SdkType127;
-  preview: SdkType1154;
+  preview: SdkType1155;
   segmentId: number;
   segmentKind: string;
   text: string;
@@ -6250,18 +6254,18 @@ type SdkType1464 = {
   totalCp: number;
 };
 
-type SdkType1466 = { spaceId: string; fileId: string };
+type SdkType1467 = { spaceId: string; fileId: string };
 
-type SdkType1467 = {
+type SdkType1468 = {
   aroundS?: SdkType18;
   beforeS?: SdkType18;
   afterS?: SdkType18;
   cursor?: SdkType7;
 };
 
-type SdkType1465 = SdkType1466 & SdkType1467;
+type SdkType1466 = SdkType1467 & SdkType1468;
 
-type SdkType1470 = {
+type SdkType1471 = {
   section: SdkType127;
   segmentId: number;
   tEnd: number;
@@ -6269,30 +6273,30 @@ type SdkType1470 = {
   text: string;
 };
 
-type SdkType1469 = SdkType1470[];
+type SdkType1470 = SdkType1471[];
 
-type SdkType1468 = {
+type SdkType1469 = {
   after: SdkType12;
   before: SdkType12;
   extractionId: number;
   fileId: string;
-  sentences: SdkType1469;
+  sentences: SdkType1470;
 };
 
-type SdkType1472 = { spaceId: string };
+type SdkType1473 = { spaceId: string };
 
-type SdkType1473 = {};
+type SdkType1474 = {};
 
-type SdkType1471 = SdkType1472 & SdkType1473;
+type SdkType1472 = SdkType1473 & SdkType1474;
 
-type SdkType1475 = {
+type SdkType1476 = {
   text: number;
   image: number;
   audio: number;
   video: number;
 };
 
-type SdkType1476 = {
+type SdkType1477 = {
   blocked: number;
   building: number;
   disabled: number;
@@ -6302,22 +6306,22 @@ type SdkType1476 = {
   unavailable: number;
 };
 
-type SdkType1474 = {
+type SdkType1475 = {
   bytes: number;
   parseBytes: number;
-  vectorBytes: SdkType1475;
+  vectorBytes: SdkType1476;
   figureBytes: number;
   frameBytes: number;
-  files: SdkType1476;
+  files: SdkType1477;
 };
 
-type SdkType1478 = { spaceId: string; fileId: string };
+type SdkType1479 = { spaceId: string; fileId: string };
 
-type SdkType1479 = {};
+type SdkType1480 = {};
 
-type SdkType1477 = SdkType1478 & SdkType1479;
+type SdkType1478 = SdkType1479 & SdkType1480;
 
-type SdkType1481 =
+type SdkType1482 =
   | "blocked"
   | "building"
   | "disabled"
@@ -6326,9 +6330,9 @@ type SdkType1481 =
   | "ready"
   | "unavailable";
 
-type SdkType1482 = { image?: SdkType18; text?: SdkType18 };
+type SdkType1483 = { image?: SdkType18; text?: SdkType18 };
 
-type SdkType1485 =
+type SdkType1486 =
   | "building"
   | "failed"
   | "notApplicable"
@@ -6337,33 +6341,33 @@ type SdkType1485 =
   | "ready"
   | "unavailable";
 
-type SdkType1486 = null | "lines" | "seconds" | "segments" | "vectors";
+type SdkType1487 = null | "lines" | "seconds" | "segments" | "vectors";
+
+type SdkType1485 = {
+  on: boolean;
+  state: SdkType1486;
+  count: SdkType127;
+  unit: SdkType1487;
+};
 
 type SdkType1484 = {
-  on: boolean;
-  state: SdkType1485;
-  count: SdkType127;
-  unit: SdkType1486;
+  asr: SdkType1485;
+  fullText: SdkType1485;
+  ocr: SdkType1485;
+  semanticAudio: SdkType1485;
+  semanticImage: SdkType1485;
+  semanticText: SdkType1485;
+  semanticVideo: SdkType1485;
+  text: SdkType1485;
 };
 
-type SdkType1483 = {
-  asr: SdkType1484;
-  fullText: SdkType1484;
-  ocr: SdkType1484;
-  semanticAudio: SdkType1484;
-  semanticImage: SdkType1484;
-  semanticText: SdkType1484;
-  semanticVideo: SdkType1484;
-  text: SdkType1484;
-};
+type SdkType1490 = "failed" | "pending" | "ready" | "running" | "unavailable";
 
-type SdkType1489 = "failed" | "pending" | "ready" | "running" | "unavailable";
-
-type SdkType1488 = {
+type SdkType1489 = {
   id: string;
   method: string;
   slaveMethods: SdkType115;
-  status: SdkType1489;
+  status: SdkType1490;
   reason: SdkType12;
   segments: number;
   figures: number;
@@ -6374,9 +6378,9 @@ type SdkType1488 = {
   extractedAt: SdkType12;
 };
 
-type SdkType1487 = null | SdkType1488;
+type SdkType1488 = null | SdkType1489;
 
-type SdkType1491 =
+type SdkType1492 =
   | null
   | "failed"
   | "fingerprintMismatch"
@@ -6390,122 +6394,122 @@ type SdkType1491 =
   | "timeout"
   | "unsupported";
 
-type SdkType1490 = {
+type SdkType1491 = {
   pending: number;
   failed: number;
   attempts: number;
-  lastError: SdkType1491;
+  lastError: SdkType1492;
   nextRetryAt: SdkType12;
 };
 
-type SdkType1493 = { method: string; reason: "noNodeServes" };
+type SdkType1494 = { method: string; reason: "noNodeServes" };
 
-type SdkType1492 = SdkType1493[];
+type SdkType1493 = SdkType1494[];
 
-type SdkType1496 = { profile: string; fingerprint: string };
+type SdkType1497 = { profile: string; fingerprint: string };
 
-type SdkType1495 = undefined | SdkType1496;
+type SdkType1496 = undefined | SdkType1497;
 
-type SdkType1494 = { image?: SdkType1495; text?: SdkType1495 };
+type SdkType1495 = { image?: SdkType1496; text?: SdkType1496 };
 
-type SdkType1500 = { reason: string; segments: number };
+type SdkType1501 = { reason: string; segments: number };
 
-type SdkType1499 = SdkType1500[];
+type SdkType1500 = SdkType1501[];
 
-type SdkType1498 = undefined | SdkType1499;
+type SdkType1499 = undefined | SdkType1500;
 
-type SdkType1497 = { image?: SdkType1498; text?: SdkType1498 };
+type SdkType1498 = { image?: SdkType1499; text?: SdkType1499 };
 
-type SdkType1504 = { engine: string; version: SdkType12; images: number };
+type SdkType1505 = { engine: string; version: SdkType12; images: number };
 
-type SdkType1503 = SdkType1504[];
+type SdkType1504 = SdkType1505[];
 
-type SdkType1506 = { reason: string; images: number };
+type SdkType1507 = { reason: string; images: number };
 
-type SdkType1505 = SdkType1506[];
+type SdkType1506 = SdkType1507[];
 
-type SdkType1502 = {
-  engines: SdkType1503;
-  refused: SdkType1505;
+type SdkType1503 = {
+  engines: SdkType1504;
+  refused: SdkType1506;
   truncated: number;
 };
 
-type SdkType1501 = null | SdkType1502;
+type SdkType1502 = null | SdkType1503;
 
-type SdkType1511 = "building" | "failed" | "pending" | "ready" | "unavailable";
+type SdkType1512 = "building" | "failed" | "pending" | "ready" | "unavailable";
 
-type SdkType1510 = {
-  state: SdkType1511;
+type SdkType1511 = {
+  state: SdkType1512;
   transcribedS: number;
   windows: number;
   reason: SdkType12;
   shrinks: number;
 };
 
-type SdkType1509 = null | SdkType1510;
+type SdkType1510 = null | SdkType1511;
 
-type SdkType1512 = { audioS: number; pictureS: number };
+type SdkType1513 = { audioS: number; pictureS: number };
 
-type SdkType1508 = {
+type SdkType1509 = {
   durationS: SdkType127;
-  speech: SdkType1509;
-  damaged: SdkType1512;
+  speech: SdkType1510;
+  damaged: SdkType1513;
 };
 
-type SdkType1507 = null | SdkType1508;
+type SdkType1508 = null | SdkType1509;
 
-type SdkType1480 = {
+type SdkType1481 = {
   fileId: string;
   name: SdkType12;
   kind: SdkType12;
   currentRevisionId: SdkType12;
   indexedRevisionId: SdkType12;
   behind: boolean;
-  state: SdkType1481;
+  state: SdkType1482;
   reason: SdkType12;
   segments: number;
-  vectors: SdkType1482;
-  bits: SdkType1483;
-  extraction: SdkType1487;
-  jobs: SdkType1490;
-  waiting: SdkType1492;
-  fingerprints: SdkType1494;
-  vectorsRefused: SdkType1497;
-  ocr: SdkType1501;
-  media: SdkType1507;
+  vectors: SdkType1483;
+  bits: SdkType1484;
+  extraction: SdkType1488;
+  jobs: SdkType1491;
+  waiting: SdkType1493;
+  fingerprints: SdkType1495;
+  vectorsRefused: SdkType1498;
+  ocr: SdkType1502;
+  media: SdkType1508;
   updatedAt: SdkType12;
 };
 
-type SdkType1514 = { spaceId: string };
+type SdkType1515 = { spaceId: string };
 
-type SdkType1515 = {
+type SdkType1516 = {
   folderId?: SdkType7;
   state?: SdkType7;
   limit?: SdkType18;
   cursor?: SdkType7;
 };
 
-type SdkType1513 = SdkType1514 & SdkType1515;
+type SdkType1514 = SdkType1515 & SdkType1516;
 
-type SdkType1517 = SdkType1480[];
+type SdkType1518 = SdkType1481[];
 
-type SdkType1516 = { rows: SdkType1517; total: number; nextCursor: SdkType12 };
+type SdkType1517 = { rows: SdkType1518; total: number; nextCursor: SdkType12 };
 
-type SdkType1519 = { spaceId: string; fileId: string };
+type SdkType1520 = { spaceId: string; fileId: string };
 
-type SdkType1520 = {};
+type SdkType1521 = {};
 
-type SdkType1518 = SdkType1519 & SdkType1520;
+type SdkType1519 = SdkType1520 & SdkType1521;
 
-type SdkType1521 = { fileId: string; queued: boolean };
+type SdkType1522 = { fileId: string; queued: boolean };
 
-type SdkType1523 = { spaceId: string };
+type SdkType1524 = { spaceId: string };
 
-type SdkType1524 = { fileId?: SdkType7 };
+type SdkType1525 = { fileId?: SdkType7 };
 
-type SdkType1522 = SdkType1523 & SdkType1524;
+type SdkType1523 = SdkType1524 & SdkType1525;
 
-type SdkType1527 =
+type SdkType1528 =
   | "asr"
   | "fullText"
   | "ocr"
@@ -6515,9 +6519,9 @@ type SdkType1527 =
   | "semanticVideo"
   | "text";
 
-type SdkType1526 = SdkType1527[];
+type SdkType1527 = SdkType1528[];
 
-type SdkType1528 = {
+type SdkType1529 = {
   text?: SdkType8;
   ocr?: SdkType8;
   asr?: SdkType8;
@@ -6528,80 +6532,80 @@ type SdkType1528 = {
   semanticVideo?: SdkType8;
 };
 
-type SdkType1529 = null | SdkType1528;
+type SdkType1530 = null | SdkType1529;
 
-type SdkType1532 = "default" | "file" | "space";
+type SdkType1533 = "default" | "file" | "space";
 
-type SdkType1533 =
+type SdkType1534 =
   | undefined
   | "needsText"
   | "off"
   | "planNotAllowed"
   | "unavailable";
 
-type SdkType1531 = {
+type SdkType1532 = {
   available: boolean;
   on: boolean;
-  source: SdkType1532;
-  reason?: SdkType1533;
+  source: SdkType1533;
+  reason?: SdkType1534;
 };
 
-type SdkType1530 = { [key: string]: SdkType1531 };
+type SdkType1531 = { [key: string]: SdkType1532 };
 
-type SdkType1525 = {
+type SdkType1526 = {
   spaceId: string;
   fileId: SdkType12;
-  allowed: SdkType1526;
-  space: SdkType1528;
-  file: SdkType1529;
-  bits: SdkType1530;
-  effective: SdkType1528;
+  allowed: SdkType1527;
+  space: SdkType1529;
+  file: SdkType1530;
+  bits: SdkType1531;
+  effective: SdkType1529;
 };
 
-type SdkType1535 = { spaceId: string; switches: SdkType140 };
+type SdkType1536 = { spaceId: string; switches: SdkType140 };
 
-type SdkType1536 = { fileId?: SdkType7 };
+type SdkType1537 = { fileId?: SdkType7 };
 
-type SdkType1534 = SdkType1535 & SdkType1536;
+type SdkType1535 = SdkType1536 & SdkType1537;
 
-type SdkType1537 = {
+type SdkType1538 = {
   spaceId: string;
   fileId: SdkType12;
-  allowed: SdkType1526;
-  space: SdkType1528;
-  file: SdkType1529;
-  bits: SdkType1530;
-  effective: SdkType1528;
+  allowed: SdkType1527;
+  space: SdkType1529;
+  file: SdkType1530;
+  bits: SdkType1531;
+  effective: SdkType1529;
   affectedFiles: number;
 };
 
-type SdkType1539 = { spaceId: string; host: string };
+type SdkType1540 = { spaceId: string; host: string };
 
-type SdkType1540 = { expectedId?: SdkType7; idempotencyKey?: SdkType7 };
+type SdkType1541 = { expectedId?: SdkType7; idempotencyKey?: SdkType7 };
 
-type SdkType1538 = SdkType1539 & SdkType1540;
+type SdkType1539 = SdkType1540 & SdkType1541;
 
-type SdkType1544 = "custom" | "subdomain";
+type SdkType1545 = "custom" | "subdomain";
 
-type SdkType1545 = "active" | "grace" | "pending" | "protected";
+type SdkType1546 = "active" | "grace" | "pending" | "protected";
 
-type SdkType1547 = { name: string; type: string; value: string };
+type SdkType1548 = { name: string; type: string; value: string };
 
-type SdkType1546 = SdkType1547[];
+type SdkType1547 = SdkType1548[];
 
-type SdkType1543 = {
+type SdkType1544 = {
   id: string;
   host: string;
-  kind: SdkType1544;
-  state: SdkType1545;
+  kind: SdkType1545;
+  state: SdkType1546;
   expiresAt: SdkType12;
   problem: SdkType12;
-  records: SdkType1546;
+  records: SdkType1547;
 };
 
-type SdkType1542 = SdkType1543[];
+type SdkType1543 = SdkType1544[];
 
-type SdkType1541 = {
+type SdkType1542 = {
   root: string;
   origin: string;
   allowSubdomain: boolean;
@@ -6609,46 +6613,46 @@ type SdkType1541 = {
   configured: boolean;
   customEnabled: boolean;
   gatewayConfigured: boolean;
-  bindings: SdkType1542;
+  bindings: SdkType1543;
 };
 
-type SdkType1549 = { spaceId: string };
+type SdkType1550 = { spaceId: string };
 
-type SdkType1550 = {};
+type SdkType1551 = {};
 
-type SdkType1548 = SdkType1549 & SdkType1550;
+type SdkType1549 = SdkType1550 & SdkType1551;
 
-type SdkType1552 = { spaceId: string; id: string };
+type SdkType1553 = { spaceId: string; id: string };
 
-type SdkType1553 = { idempotencyKey?: SdkType7 };
+type SdkType1554 = { idempotencyKey?: SdkType7 };
 
-type SdkType1551 = SdkType1552 & SdkType1553;
+type SdkType1552 = SdkType1553 & SdkType1554;
 
-type SdkType1556 = "share" | "temporary";
+type SdkType1557 = "share" | "temporary";
 
-type SdkType1555 = { kind: SdkType1556; identifier: string };
+type SdkType1556 = { kind: SdkType1557; identifier: string };
 
-type SdkType1557 = {};
+type SdkType1558 = {};
 
-type SdkType1554 = SdkType1555 & SdkType1557;
+type SdkType1555 = SdkType1556 & SdkType1558;
 
-type SdkType1558 = { bindingId: string };
+type SdkType1559 = { bindingId: string };
 
-type SdkType1560 = { spaceId: string; prefix: string };
+type SdkType1561 = { spaceId: string; prefix: string };
 
-type SdkType1561 = { expectedId?: SdkType7; idempotencyKey?: SdkType7 };
+type SdkType1562 = { expectedId?: SdkType7; idempotencyKey?: SdkType7 };
 
-type SdkType1559 = SdkType1560 & SdkType1561;
+type SdkType1560 = SdkType1561 & SdkType1562;
 
-type SdkType1563 = { spaceId: string; id: string };
+type SdkType1564 = { spaceId: string; id: string };
 
-type SdkType1564 = {};
+type SdkType1565 = {};
 
-type SdkType1562 = SdkType1563 & SdkType1564;
+type SdkType1563 = SdkType1564 & SdkType1565;
 
-type SdkType1566 = { spaceId: string; id: string };
+type SdkType1567 = { spaceId: string; id: string };
 
-type SdkType1568 =
+type SdkType1569 =
   | undefined
   | "content_access"
   | "document_open"
@@ -6656,18 +6660,18 @@ type SdkType1568 =
   | "page_open"
   | "unlock";
 
-type SdkType1567 = {
+type SdkType1568 = {
   from?: SdkType7;
   to?: SdkType7;
   viewerId?: SdkType7;
-  type?: SdkType1568;
+  type?: SdkType1569;
   cursor?: SdkType7;
   limit?: SdkType18;
 };
 
-type SdkType1565 = SdkType1566 & SdkType1567;
+type SdkType1566 = SdkType1567 & SdkType1568;
 
-type SdkType1571 = {
+type SdkType1572 = {
   id: string;
   viewerId: string;
   sessionId: SdkType12;
@@ -6679,21 +6683,21 @@ type SdkType1571 = {
   occurredAt: string;
 };
 
-type SdkType1570 = SdkType1571[];
+type SdkType1571 = SdkType1572[];
 
-type SdkType1569 = { rows: SdkType1570; nextCursor: SdkType12 };
+type SdkType1570 = { rows: SdkType1571; nextCursor: SdkType12 };
 
-type SdkType1573 = { spaceId: string; title: string };
+type SdkType1574 = { spaceId: string; title: string };
 
-type SdkType1577 = {};
+type SdkType1578 = {};
 
-type SdkType1579 = undefined | "global" | "legacy" | "payment" | "quick";
+type SdkType1580 = undefined | "global" | "legacy" | "payment" | "quick";
 
-type SdkType1580 = undefined | "draft" | "live" | "offline" | "paused";
+type SdkType1581 = undefined | "draft" | "live" | "offline" | "paused";
 
-type SdkType1578 = {
-  kind?: SdkType1579;
-  lifecycle?: SdkType1580;
+type SdkType1579 = {
+  kind?: SdkType1580;
+  lifecycle?: SdkType1581;
   cover?: SdkType7;
   theme?: SdkType7;
   watermark?: SdkType269;
@@ -6703,31 +6707,31 @@ type SdkType1578 = {
   private?: SdkType8;
 };
 
-type SdkType1576 = SdkType1577 & SdkType1578;
+type SdkType1577 = SdkType1578 & SdkType1579;
 
-type SdkType1575 = undefined | SdkType1576;
+type SdkType1576 = undefined | SdkType1577;
 
-type SdkType1583 = { fileId: string; hours: number };
+type SdkType1584 = { fileId: string; hours: number };
 
-type SdkType1584 = {};
+type SdkType1585 = {};
 
-type SdkType1582 = SdkType1583 & SdkType1584;
+type SdkType1583 = SdkType1584 & SdkType1585;
 
-type SdkType1581 = undefined | SdkType1582;
+type SdkType1582 = undefined | SdkType1583;
 
-type SdkType1574 = {
+type SdkType1575 = {
   avatarFileId?: SdkType141;
-  presentation?: SdkType1575;
-  review?: SdkType1581;
+  presentation?: SdkType1576;
+  review?: SdkType1582;
   idempotencyKey?: SdkType7;
   description?: SdkType7;
 };
 
-type SdkType1572 = SdkType1573 & SdkType1574;
+type SdkType1573 = SdkType1574 & SdkType1575;
 
-type SdkType1587 = {
-  kind?: SdkType1579;
-  lifecycle?: SdkType1580;
+type SdkType1588 = {
+  kind?: SdkType1580;
+  lifecycle?: SdkType1581;
   cover?: SdkType7;
   theme?: SdkType7;
   watermark?: SdkType269;
@@ -6737,106 +6741,106 @@ type SdkType1587 = {
   private?: SdkType8;
 };
 
-type SdkType1586 = undefined | SdkType1587;
+type SdkType1587 = undefined | SdkType1588;
 
-type SdkType1588 = "collection" | "itemized";
+type SdkType1589 = "collection" | "itemized";
 
-type SdkType1589 = "active" | "deleted" | "disabled";
+type SdkType1590 = "active" | "deleted" | "disabled";
 
-type SdkType1590 = {
+type SdkType1591 = {
   publicLevel: number;
   previewPercent?: SdkType18;
   previewPages?: SdkType18;
 };
 
-type SdkType1585 = {
+type SdkType1586 = {
   id: string;
   spaceId: string;
   slug: string;
   avatar?: SdkType9;
   avatarMode?: SdkType645;
   publicUrl: SdkType12;
-  presentation?: SdkType1586;
+  presentation?: SdkType1587;
   documentCount?: SdkType18;
   title: string;
   description: string;
-  mode: SdkType1588;
+  mode: SdkType1589;
   epoch: number;
   rowVersion: number;
-  status: SdkType1589;
+  status: SdkType1590;
   expiresAt?: SdkType9;
-  defaultPolicy: SdkType1590;
-  collectionPolicy: SdkType1590;
+  defaultPolicy: SdkType1591;
+  collectionPolicy: SdkType1591;
   createdAt: string;
   updatedAt: string;
 };
 
-type SdkType1593 = "document" | "section";
+type SdkType1594 = "document" | "section";
 
-type SdkType1592 = {
+type SdkType1593 = {
   spaceId: string;
   id: string;
   rowVersion: number;
-  type: SdkType1593;
+  type: SdkType1594;
 };
 
-type SdkType1597 = { publicLevel: number };
+type SdkType1598 = { publicLevel: number };
 
-type SdkType1598 = { previewPercent?: SdkType18; previewPages?: SdkType18 };
+type SdkType1599 = { previewPercent?: SdkType18; previewPages?: SdkType18 };
 
-type SdkType1596 = SdkType1597 & SdkType1598;
+type SdkType1597 = SdkType1598 & SdkType1599;
 
-type SdkType1595 = undefined | SdkType1596;
+type SdkType1596 = undefined | SdkType1597;
 
-type SdkType1594 = {
+type SdkType1595 = {
   fileId?: SdkType7;
   title?: SdkType7;
-  policy?: SdkType1595;
+  policy?: SdkType1596;
 };
 
-type SdkType1591 = SdkType1592 & SdkType1594;
+type SdkType1592 = SdkType1593 & SdkType1595;
 
-type SdkType1601 = null | SdkType1590;
+type SdkType1602 = null | SdkType1591;
 
-type SdkType1600 = {
+type SdkType1601 = {
   id: string;
   sharePageId: string;
-  type: SdkType1593;
+  type: SdkType1594;
   fileId: SdkType12;
   title: string;
   position: number;
-  policy: SdkType1601;
+  policy: SdkType1602;
 };
 
-type SdkType1599 = { item: SdkType1600; rowVersion: number };
+type SdkType1600 = { item: SdkType1601; rowVersion: number };
 
-type SdkType1603 = { spaceId: string; id: string };
+type SdkType1604 = { spaceId: string; id: string };
 
-type SdkType1604 = { offset?: SdkType18; fileIds?: SdkType7 };
+type SdkType1605 = { offset?: SdkType18; fileIds?: SdkType7 };
 
-type SdkType1602 = SdkType1603 & SdkType1604;
+type SdkType1603 = SdkType1604 & SdkType1605;
 
-type SdkType1608 = undefined | "download" | "locked" | "unavailable" | "unlock";
+type SdkType1609 = undefined | "download" | "locked" | "unavailable" | "unlock";
 
-type SdkType1607 = {
+type SdkType1608 = {
   id: string;
   fileId?: SdkType7;
   title: string;
   size?: SdkType18;
-  state?: SdkType1608;
+  state?: SdkType1609;
 };
 
-type SdkType1606 = SdkType1607[];
+type SdkType1607 = SdkType1608[];
 
-type SdkType1605 = { total: number; attachments: SdkType1606 };
+type SdkType1606 = { total: number; attachments: SdkType1607 };
 
-type SdkType1610 = { spaceId: string; id: string };
+type SdkType1611 = { spaceId: string; id: string };
 
-type SdkType1611 = { offset?: SdkType18; limit?: SdkType18 };
+type SdkType1612 = { offset?: SdkType18; limit?: SdkType18 };
 
-type SdkType1609 = SdkType1610 & SdkType1611;
+type SdkType1610 = SdkType1611 & SdkType1612;
 
-type SdkType1614 = {
+type SdkType1615 = {
   id: string;
   action: string;
   userId: string;
@@ -6845,67 +6849,67 @@ type SdkType1614 = {
   extra: SdkType578;
 };
 
-type SdkType1613 = SdkType1614[];
+type SdkType1614 = SdkType1615[];
 
-type SdkType1612 = { count: number; rows: SdkType1613 };
+type SdkType1613 = { count: number; rows: SdkType1614 };
 
-type SdkType1616 = { spaceId: string; orderId: string; requestId: string };
+type SdkType1617 = { spaceId: string; orderId: string; requestId: string };
 
-type SdkType1618 = undefined | "CNY" | "USD";
+type SdkType1619 = undefined | "CNY" | "USD";
 
-type SdkType1617 = {
+type SdkType1618 = {
   amountMinor?: SdkType18;
-  currency?: SdkType1618;
+  currency?: SdkType1619;
   reverseEntryId?: SdkType7;
 };
 
-type SdkType1615 = SdkType1616 & SdkType1617;
+type SdkType1616 = SdkType1617 & SdkType1618;
 
-type SdkType1619 = {
+type SdkType1620 = {
   id: string;
   kind: string;
   amountMinor: number;
   currency: string;
 };
 
-type SdkType1622 = "collection" | "default_item" | "item" | "page";
+type SdkType1623 = "collection" | "default_item" | "item" | "page";
 
-type SdkType1623 = "form" | "password" | "payment" | "public" | "whitelist";
+type SdkType1624 = "form" | "password" | "payment" | "public" | "whitelist";
 
-type SdkType1621 = {
+type SdkType1622 = {
   spaceId: string;
   id: string;
   rowVersion: number;
-  scope: SdkType1622;
+  scope: SdkType1623;
   enabled: boolean;
-  method: SdkType1623;
+  method: SdkType1624;
 };
 
-type SdkType1629 = "eq" | "in";
+type SdkType1630 = "eq" | "in";
 
-type SdkType1632 = string | number | false | true;
+type SdkType1633 = string | number | false | true;
 
-type SdkType1631 = SdkType1632[];
+type SdkType1632 = SdkType1633[];
 
-type SdkType1630 = string | number | false | true | SdkType1631;
+type SdkType1631 = string | number | false | true | SdkType1632;
 
-type SdkType1628 = {
+type SdkType1629 = {
   column: string;
-  operator: SdkType1629;
-  value: SdkType1630;
+  operator: SdkType1630;
+  value: SdkType1631;
 };
 
-type SdkType1633 = {};
+type SdkType1634 = {};
 
-type SdkType1627 = SdkType1628 & SdkType1633;
+type SdkType1628 = SdkType1629 & SdkType1634;
 
-type SdkType1626 = SdkType1627[];
+type SdkType1627 = SdkType1628[];
 
-type SdkType1625 = undefined | SdkType1626;
+type SdkType1626 = undefined | SdkType1627;
 
-type SdkType1634 = undefined | "email" | "none" | "sms";
+type SdkType1635 = undefined | "email" | "none" | "sms";
 
-type SdkType1639 =
+type SdkType1640 =
   | "checkbox"
   | "email"
   | "number"
@@ -6913,127 +6917,127 @@ type SdkType1639 =
   | "select"
   | "text";
 
-type SdkType1638 = {
+type SdkType1639 = {
   id: string;
   label: string;
-  kind: SdkType1639;
+  kind: SdkType1640;
   required: boolean;
 };
 
-type SdkType1642 = string[];
+type SdkType1643 = string[];
 
-type SdkType1641 = undefined | SdkType1642;
+type SdkType1642 = undefined | SdkType1643;
 
-type SdkType1640 = {
-  options?: SdkType1641;
+type SdkType1641 = {
+  options?: SdkType1642;
   minLength?: SdkType18;
   min?: SdkType18;
   max?: SdkType18;
   maxLength?: SdkType18;
 };
 
-type SdkType1637 = SdkType1638 & SdkType1640;
+type SdkType1638 = SdkType1639 & SdkType1641;
 
-type SdkType1636 = SdkType1637[];
+type SdkType1637 = SdkType1638[];
 
-type SdkType1635 = undefined | SdkType1636;
+type SdkType1636 = undefined | SdkType1637;
 
-type SdkType1624 = {
+type SdkType1625 = {
   itemId?: SdkType7;
   amountMinor?: SdkType18;
-  currency?: SdkType1618;
-  eligibility?: SdkType1625;
+  currency?: SdkType1619;
+  eligibility?: SdkType1626;
   whitelistId?: SdkType7;
   lookupColumn?: SdkType7;
-  verification?: SdkType1634;
+  verification?: SdkType1635;
   consentText?: SdkType7;
   verificationField?: SdkType7;
   password?: SdkType7;
   unlockedLevel?: SdkType18;
   ttlSeconds?: SdkType267;
-  fields?: SdkType1635;
+  fields?: SdkType1636;
 };
 
-type SdkType1620 = SdkType1621 & SdkType1624;
+type SdkType1621 = SdkType1622 & SdkType1625;
 
-type SdkType1643 = { gateId: string; rowVersion: number };
+type SdkType1644 = { gateId: string; rowVersion: number };
 
-type SdkType1645 = { spaceId: string; id: string };
+type SdkType1646 = { spaceId: string; id: string };
 
-type SdkType1646 = {};
+type SdkType1647 = {};
 
-type SdkType1644 = SdkType1645 & SdkType1646;
+type SdkType1645 = SdkType1646 & SdkType1647;
 
-type SdkType1653 = string[];
+type SdkType1654 = string[];
 
-type SdkType1652 = undefined | SdkType1653;
+type SdkType1653 = undefined | SdkType1654;
 
-type SdkType1651 = {
+type SdkType1652 = {
   id: string;
   label: string;
-  kind: SdkType1639;
+  kind: SdkType1640;
   required: boolean;
-  options?: SdkType1652;
+  options?: SdkType1653;
   minLength?: SdkType18;
   min?: SdkType18;
   max?: SdkType18;
   maxLength?: SdkType18;
 };
 
-type SdkType1650 = SdkType1651[];
+type SdkType1651 = SdkType1652[];
 
-type SdkType1654 = "email" | "none" | "sms";
+type SdkType1655 = "email" | "none" | "sms";
 
-type SdkType1658 = SdkType1632[];
+type SdkType1659 = SdkType1633[];
 
-type SdkType1657 = string | number | false | true | SdkType1658;
+type SdkType1658 = string | number | false | true | SdkType1659;
 
-type SdkType1656 = {
+type SdkType1657 = {
   column: string;
-  operator: SdkType1629;
-  value: SdkType1657;
+  operator: SdkType1630;
+  value: SdkType1658;
 };
 
-type SdkType1655 = SdkType1656[];
+type SdkType1656 = SdkType1657[];
 
-type SdkType1649 = {
+type SdkType1650 = {
   id: string;
-  scope: SdkType1622;
+  scope: SdkType1623;
   itemId: SdkType12;
-  method: SdkType1623;
+  method: SdkType1624;
   enabled: boolean;
   unlockedLevel: SdkType127;
   ttlSeconds: SdkType127;
   passwordConfigured: boolean;
-  fields: SdkType1650;
-  verification: SdkType1654;
+  fields: SdkType1651;
+  verification: SdkType1655;
   verificationField: SdkType12;
   consentText: SdkType12;
   whitelistId: SdkType12;
   lookupColumn: SdkType12;
-  eligibility: SdkType1655;
+  eligibility: SdkType1656;
   amountMinor: SdkType127;
   currency: SdkType12;
 };
 
-type SdkType1648 = SdkType1649[];
+type SdkType1649 = SdkType1650[];
 
-type SdkType1659 = SdkType1600[];
+type SdkType1660 = SdkType1601[];
 
-type SdkType1647 = {
+type SdkType1648 = {
   hasGates: boolean;
-  gates: SdkType1648;
-  page: SdkType1585;
-  items: SdkType1659;
+  gates: SdkType1649;
+  page: SdkType1586;
+  items: SdkType1660;
 };
 
-type SdkType1661 = { spaceId: string; currency: SdkType134 };
+type SdkType1662 = { spaceId: string; currency: SdkType134 };
 
-type SdkType1662 = {};
+type SdkType1663 = {};
 
-type SdkType1660 = SdkType1661 & SdkType1662;
+type SdkType1661 = SdkType1662 & SdkType1663;
 
-type SdkType1665 = {
+type SdkType1666 = {
   id: string;
   orderId: SdkType12;
   kind: string;
@@ -7042,50 +7046,50 @@ type SdkType1665 = {
   createdAt: string;
 };
 
-type SdkType1664 = SdkType1665[];
+type SdkType1665 = SdkType1666[];
 
-type SdkType1667 = {
+type SdkType1668 = {
   id: string;
   status: string;
   amountMinor: number;
   paymentProof: SdkType12;
 };
 
-type SdkType1666 = SdkType1667[];
+type SdkType1667 = SdkType1668[];
 
-type SdkType1663 = {
+type SdkType1664 = {
   availableMinor: number;
   currency: string;
-  ledger: SdkType1664;
-  settlements: SdkType1666;
+  ledger: SdkType1665;
+  settlements: SdkType1667;
 };
 
-type SdkType1670 = "add" | "down" | "remove" | "up";
+type SdkType1671 = "add" | "down" | "remove" | "up";
 
-type SdkType1669 = {
+type SdkType1670 = {
   id: string;
   spaceId: string;
   rowVersion: number;
-  action: SdkType1670;
+  action: SdkType1671;
 };
 
-type SdkType1673 = string[];
+type SdkType1674 = string[];
 
-type SdkType1672 = undefined | SdkType1673;
+type SdkType1673 = undefined | SdkType1674;
 
-type SdkType1671 = { attachmentId?: SdkType7; fileIds?: SdkType1672 };
+type SdkType1672 = { attachmentId?: SdkType7; fileIds?: SdkType1673 };
 
-type SdkType1668 = SdkType1669 & SdkType1671;
+type SdkType1669 = SdkType1670 & SdkType1672;
 
-type SdkType1674 = { rowVersion: number };
+type SdkType1675 = { rowVersion: number };
 
-type SdkType1676 = { spaceId: string; id: string };
+type SdkType1677 = { spaceId: string; id: string };
 
-type SdkType1677 = { offset?: SdkType18; limit?: SdkType18 };
+type SdkType1678 = { offset?: SdkType18; limit?: SdkType18 };
 
-type SdkType1675 = SdkType1676 & SdkType1677;
+type SdkType1676 = SdkType1677 & SdkType1678;
 
-type SdkType1680 = {
+type SdkType1681 = {
   id: string;
   viewerId: string;
   scope: string;
@@ -7096,17 +7100,17 @@ type SdkType1680 = {
   sourceOrderId: SdkType12;
 };
 
-type SdkType1679 = SdkType1680[];
+type SdkType1680 = SdkType1681[];
 
-type SdkType1678 = { count: number; rows: SdkType1679 };
+type SdkType1679 = { count: number; rows: SdkType1680 };
 
-type SdkType1682 = { spaceId: string; id: string; mode: SdkType1588 };
+type SdkType1683 = { spaceId: string; id: string; mode: SdkType1589 };
 
-type SdkType1683 = {};
+type SdkType1684 = {};
 
-type SdkType1681 = SdkType1682 & SdkType1683;
+type SdkType1682 = SdkType1683 & SdkType1684;
 
-type SdkType1684 = {
+type SdkType1685 = {
   rowVersion: number;
   epoch: number;
   changesMode: boolean;
@@ -7114,112 +7118,112 @@ type SdkType1684 = {
   affectedPaidOrders: number;
 };
 
-type SdkType1686 = { spaceId: string; name: string; csv: string };
+type SdkType1687 = { spaceId: string; name: string; csv: string };
 
-type SdkType1687 = {};
+type SdkType1688 = {};
 
-type SdkType1685 = SdkType1686 & SdkType1687;
+type SdkType1686 = SdkType1687 & SdkType1688;
 
-type SdkType1689 = string[];
+type SdkType1690 = string[];
 
-type SdkType1688 = { id: string; count: number; fields: SdkType1689 };
+type SdkType1689 = { id: string; count: number; fields: SdkType1690 };
 
-type SdkType1691 = { spaceId: string };
+type SdkType1692 = { spaceId: string };
 
-type SdkType1692 = {
+type SdkType1693 = {
   includeDeleted?: SdkType8;
   offset?: SdkType18;
   limit?: SdkType18;
 };
 
-type SdkType1690 = SdkType1691 & SdkType1692;
+type SdkType1691 = SdkType1692 & SdkType1693;
 
-type SdkType1694 = SdkType1585[];
+type SdkType1695 = SdkType1586[];
 
-type SdkType1693 = { count: number; rows: SdkType1694 };
+type SdkType1694 = { count: number; rows: SdkType1695 };
 
-type SdkType1697 = "copy" | "create" | "remove" | "rename";
+type SdkType1698 = "copy" | "create" | "remove" | "rename";
 
-type SdkType1696 = { spaceId: string; action: SdkType1697 };
+type SdkType1697 = { spaceId: string; action: SdkType1698 };
 
-type SdkType1700 = string[];
+type SdkType1701 = string[];
 
-type SdkType1699 = undefined | SdkType1700;
+type SdkType1700 = undefined | SdkType1701;
 
-type SdkType1698 = {
+type SdkType1699 = {
   whitelistId?: SdkType7;
   rowVersion?: SdkType18;
   name?: SdkType7;
-  contacts?: SdkType1699;
+  contacts?: SdkType1700;
 };
 
-type SdkType1695 = SdkType1696 & SdkType1698;
+type SdkType1696 = SdkType1697 & SdkType1699;
 
-type SdkType1701 = { id: string };
+type SdkType1702 = { id: string };
 
-type SdkType1703 = { spaceId: string; id: string; rowVersion: number };
+type SdkType1704 = { spaceId: string; id: string; rowVersion: number };
 
-type SdkType1705 = undefined | "collection" | "itemized";
+type SdkType1706 = undefined | "collection" | "itemized";
 
-type SdkType1706 = undefined | "active" | "disabled";
+type SdkType1707 = undefined | "active" | "disabled";
 
-type SdkType1704 = {
+type SdkType1705 = {
   avatarFileId?: SdkType141;
-  presentation?: SdkType1575;
+  presentation?: SdkType1576;
   title?: SdkType7;
   description?: SdkType7;
-  mode?: SdkType1705;
+  mode?: SdkType1706;
   disableGates?: SdkType8;
   confirmModeChange?: SdkType8;
-  status?: SdkType1706;
-  defaultPolicy?: SdkType1595;
-  collectionPolicy?: SdkType1595;
+  status?: SdkType1707;
+  defaultPolicy?: SdkType1596;
+  collectionPolicy?: SdkType1596;
   expiresAt?: SdkType9;
 };
 
-type SdkType1702 = SdkType1703 & SdkType1704;
+type SdkType1703 = SdkType1704 & SdkType1705;
 
-type SdkType1708 = {
+type SdkType1709 = {
   spaceId: string;
   id: string;
   itemId: string;
   rowVersion: number;
 };
 
-type SdkType1710 = undefined | null | SdkType1596;
+type SdkType1711 = undefined | null | SdkType1597;
 
-type SdkType1709 = { title?: SdkType7; policy?: SdkType1710 };
+type SdkType1710 = { title?: SdkType7; policy?: SdkType1711 };
 
-type SdkType1707 = SdkType1708 & SdkType1709;
+type SdkType1708 = SdkType1709 & SdkType1710;
 
-type SdkType1711 = { item: SdkType1600; rowVersion: number };
+type SdkType1712 = { item: SdkType1601; rowVersion: number };
 
-type SdkType1714 = "add" | "remove" | "update";
+type SdkType1715 = "add" | "remove" | "update";
 
-type SdkType1713 = {
+type SdkType1714 = {
   spaceId: string;
   whitelistId: string;
   rowVersion: number;
-  action: SdkType1714;
+  action: SdkType1715;
 };
 
-type SdkType1717 = { [key: string]: string };
+type SdkType1718 = { [key: string]: string };
 
-type SdkType1716 = undefined | SdkType1717;
+type SdkType1717 = undefined | SdkType1718;
 
-type SdkType1715 = { rowId?: SdkType7; data?: SdkType1716 };
+type SdkType1716 = { rowId?: SdkType7; data?: SdkType1717 };
 
-type SdkType1712 = SdkType1713 & SdkType1715;
+type SdkType1713 = SdkType1714 & SdkType1716;
 
-type SdkType1718 = { rowVersion: number; rowId: string };
+type SdkType1719 = { rowVersion: number; rowId: string };
 
-type SdkType1720 = { spaceId: string; id: string };
+type SdkType1721 = { spaceId: string; id: string };
 
-type SdkType1721 = { offset?: SdkType18; limit?: SdkType18 };
+type SdkType1722 = { offset?: SdkType18; limit?: SdkType18 };
 
-type SdkType1719 = SdkType1720 & SdkType1721;
+type SdkType1720 = SdkType1721 & SdkType1722;
 
-type SdkType1724 = {
+type SdkType1725 = {
   id: string;
   status: string;
   viewerId: string;
@@ -7229,128 +7233,128 @@ type SdkType1724 = {
   currency: string;
 };
 
-type SdkType1723 = SdkType1724[];
+type SdkType1724 = SdkType1725[];
 
-type SdkType1722 = { count: number; rows: SdkType1723 };
+type SdkType1723 = { count: number; rows: SdkType1724 };
 
-type SdkType1726 = { spaceId: string; id: string };
+type SdkType1727 = { spaceId: string; id: string };
 
-type SdkType1727 = {};
+type SdkType1728 = {};
 
-type SdkType1725 = SdkType1726 & SdkType1727;
+type SdkType1726 = SdkType1727 & SdkType1728;
 
-type SdkType1730 = { itemId: string; status: string; operationId: SdkType12 };
+type SdkType1731 = { itemId: string; status: string; operationId: SdkType12 };
 
-type SdkType1729 = SdkType1730[];
+type SdkType1730 = SdkType1731[];
 
-type SdkType1728 = { jobs: SdkType1729 };
+type SdkType1729 = { jobs: SdkType1730 };
 
-type SdkType1733 = "anonymous" | "collection" | "item" | "page";
+type SdkType1734 = "anonymous" | "collection" | "item" | "page";
 
-type SdkType1732 = { spaceId: string; id: string; state: SdkType1733 };
+type SdkType1733 = { spaceId: string; id: string; state: SdkType1734 };
 
-type SdkType1734 = { itemId?: SdkType7 };
+type SdkType1735 = { itemId?: SdkType7 };
 
-type SdkType1731 = SdkType1732 & SdkType1734;
-
-type SdkType1738 = number[];
+type SdkType1732 = SdkType1733 & SdkType1735;
 
 type SdkType1739 = number[];
 
-type SdkType1737 = {
+type SdkType1740 = number[];
+
+type SdkType1738 = {
   id: string;
   title: string;
   effectiveLevel: number;
-  availableLevels: SdkType1738;
-  deliverableLevels: SdkType1739;
+  availableLevels: SdkType1739;
+  deliverableLevels: SdkType1740;
   available: boolean;
 };
 
-type SdkType1736 = SdkType1737[];
+type SdkType1737 = SdkType1738[];
 
-type SdkType1735 = { pageAdmitted: boolean; items: SdkType1736 };
+type SdkType1736 = { pageAdmitted: boolean; items: SdkType1737 };
 
-type SdkType1741 = {
+type SdkType1742 = {
   spaceId: string;
   orderId: string;
   requestId: string;
   amountMinor: number;
 };
 
-type SdkType1742 = {};
+type SdkType1743 = {};
 
-type SdkType1740 = SdkType1741 & SdkType1742;
+type SdkType1741 = SdkType1742 & SdkType1743;
 
-type SdkType1743 = { id: string; status: string };
+type SdkType1744 = { id: string; status: string };
 
-type SdkType1745 = { spaceId: string; id: string; rowVersion: number };
+type SdkType1746 = { spaceId: string; id: string; rowVersion: number };
 
-type SdkType1746 = {};
+type SdkType1747 = {};
 
-type SdkType1744 = SdkType1745 & SdkType1746;
+type SdkType1745 = SdkType1746 & SdkType1747;
 
-type SdkType1748 = {
+type SdkType1749 = {
   spaceId: string;
   id: string;
   itemId: string;
   rowVersion: number;
 };
 
-type SdkType1749 = {};
+type SdkType1750 = {};
 
-type SdkType1747 = SdkType1748 & SdkType1749;
+type SdkType1748 = SdkType1749 & SdkType1750;
 
-type SdkType1750 = { rowVersion: number };
+type SdkType1751 = { rowVersion: number };
 
-type SdkType1752 = {
+type SdkType1753 = {
   spaceId: string;
   id: string;
   rowVersion: number;
-  itemIds: SdkType1673;
+  itemIds: SdkType1674;
 };
 
-type SdkType1753 = {};
+type SdkType1754 = {};
 
-type SdkType1751 = SdkType1752 & SdkType1753;
+type SdkType1752 = SdkType1753 & SdkType1754;
 
-type SdkType1754 = { rowVersion: number };
+type SdkType1755 = { rowVersion: number };
 
-type SdkType1756 = { spaceId: string; id: string; rowVersion: number };
+type SdkType1757 = { spaceId: string; id: string; rowVersion: number };
 
-type SdkType1757 = {};
+type SdkType1758 = {};
 
-type SdkType1755 = SdkType1756 & SdkType1757;
+type SdkType1756 = SdkType1757 & SdkType1758;
 
-type SdkType1759 = { spaceId: string; id: string; grantId: string };
+type SdkType1760 = { spaceId: string; id: string; grantId: string };
 
-type SdkType1760 = {};
+type SdkType1761 = {};
 
-type SdkType1758 = SdkType1759 & SdkType1760;
+type SdkType1759 = SdkType1760 & SdkType1761;
 
-type SdkType1761 = { revoked: boolean };
+type SdkType1762 = { revoked: boolean };
 
-type SdkType1764 = "cancel" | "paid" | "reserve";
+type SdkType1765 = "cancel" | "paid" | "reserve";
 
-type SdkType1763 = { spaceId: string; action: SdkType1764; requestId: string };
+type SdkType1764 = { spaceId: string; action: SdkType1765; requestId: string };
 
-type SdkType1765 = {
-  currency?: SdkType1618;
+type SdkType1766 = {
+  currency?: SdkType1619;
   settlementId?: SdkType7;
   amountMinor?: SdkType18;
   paymentProof?: SdkType7;
 };
 
-type SdkType1762 = SdkType1763 & SdkType1765;
+type SdkType1763 = SdkType1764 & SdkType1766;
 
-type SdkType1766 = { id: string; status: string; amountMinor: number };
+type SdkType1767 = { id: string; status: string; amountMinor: number };
 
-type SdkType1768 = { spaceId: string; id: string };
+type SdkType1769 = { spaceId: string; id: string };
 
-type SdkType1769 = { offset?: SdkType18; limit?: SdkType18 };
+type SdkType1770 = { offset?: SdkType18; limit?: SdkType18 };
 
-type SdkType1767 = SdkType1768 & SdkType1769;
+type SdkType1768 = SdkType1769 & SdkType1770;
 
-type SdkType1772 = {
+type SdkType1773 = {
   id: string;
   viewerId: string;
   gateId: string;
@@ -7359,17 +7363,17 @@ type SdkType1772 = {
   createdAt: string;
 };
 
-type SdkType1771 = SdkType1772[];
+type SdkType1772 = SdkType1773[];
 
-type SdkType1770 = { count: number; rows: SdkType1771 };
+type SdkType1771 = { count: number; rows: SdkType1772 };
 
-type SdkType1774 = { spaceId: string; id: string };
+type SdkType1775 = { spaceId: string; id: string };
 
-type SdkType1775 = { from?: SdkType7; to?: SdkType7 };
+type SdkType1776 = { from?: SdkType7; to?: SdkType7 };
 
-type SdkType1773 = SdkType1774 & SdkType1775;
+type SdkType1774 = SdkType1775 & SdkType1776;
 
-type SdkType1776 = {
+type SdkType1777 = {
   pageViewCount: number;
   uniqueViewers: number;
   sessionCount: number;
@@ -7378,97 +7382,97 @@ type SdkType1776 = {
   downloadAuthorizedCount: number;
 };
 
-type SdkType1778 = { spaceId: string; whitelistId: string };
+type SdkType1779 = { spaceId: string; whitelistId: string };
 
-type SdkType1779 = { offset?: SdkType18; limit?: SdkType18 };
+type SdkType1780 = { offset?: SdkType18; limit?: SdkType18 };
 
-type SdkType1777 = SdkType1778 & SdkType1779;
+type SdkType1778 = SdkType1779 & SdkType1780;
 
-type SdkType1783 = { [key: string]: string };
+type SdkType1784 = { [key: string]: string };
 
-type SdkType1782 = { id: string; data: SdkType1783 };
+type SdkType1783 = { id: string; data: SdkType1784 };
 
-type SdkType1781 = SdkType1782[];
+type SdkType1782 = SdkType1783[];
 
-type SdkType1780 = { rowVersion: number; count: number; rows: SdkType1781 };
+type SdkType1781 = { rowVersion: number; count: number; rows: SdkType1782 };
 
-type SdkType1785 = { spaceId: string };
+type SdkType1786 = { spaceId: string };
 
-type SdkType1786 = { includeUsage?: SdkType8 };
+type SdkType1787 = { includeUsage?: SdkType8 };
 
-type SdkType1784 = SdkType1785 & SdkType1786;
+type SdkType1785 = SdkType1786 & SdkType1787;
 
-type SdkType1790 = string[];
+type SdkType1791 = string[];
 
-type SdkType1793 = { id: string; title: string };
+type SdkType1794 = { id: string; title: string };
 
-type SdkType1792 = SdkType1793[];
+type SdkType1793 = SdkType1794[];
 
-type SdkType1791 = undefined | SdkType1792;
+type SdkType1792 = undefined | SdkType1793;
 
-type SdkType1789 = {
+type SdkType1790 = {
   id: string;
   name: string;
-  fields: SdkType1790;
+  fields: SdkType1791;
   rowVersion?: SdkType18;
   count?: SdkType18;
-  references?: SdkType1791;
+  references?: SdkType1792;
 };
 
-type SdkType1788 = SdkType1789[];
+type SdkType1789 = SdkType1790[];
 
-type SdkType1787 = { rows: SdkType1788 };
+type SdkType1788 = { rows: SdkType1789 };
 
-type SdkType1795 = { slug: string };
+type SdkType1796 = { slug: string };
 
-type SdkType1796 = { offset?: SdkType18 };
+type SdkType1797 = { offset?: SdkType18 };
 
-type SdkType1794 = SdkType1795 & SdkType1796;
+type SdkType1795 = SdkType1796 & SdkType1797;
 
-type SdkType1799 = 4 | 5;
+type SdkType1800 = 4 | 5;
 
-type SdkType1798 = { slug: string; level: SdkType1799; requestId: string };
+type SdkType1799 = { slug: string; level: SdkType1800; requestId: string };
 
-type SdkType1800 = { readingId?: SdkType7; attachmentId?: SdkType7 };
+type SdkType1801 = { readingId?: SdkType7; attachmentId?: SdkType7 };
 
-type SdkType1797 = SdkType1798 & SdkType1800;
+type SdkType1798 = SdkType1799 & SdkType1801;
 
-type SdkType1801 = { ticket: string; expiresAt: string };
+type SdkType1802 = { ticket: string; expiresAt: string };
 
-type SdkType1803 = { slug: string; requestId: string; level: number };
+type SdkType1804 = { slug: string; requestId: string; level: number };
 
-type SdkType1805 =
+type SdkType1806 =
   | undefined
   | "converted_pdf"
   | "document_view"
   | "html_package";
 
-type SdkType1804 = {
+type SdkType1805 = {
   readingId?: SdkType7;
   attachmentId?: SdkType7;
-  format?: SdkType1805;
+  format?: SdkType1806;
 };
 
-type SdkType1802 = SdkType1803 & SdkType1804;
-
-type SdkType1809 = string[];
+type SdkType1803 = SdkType1804 & SdkType1805;
 
 type SdkType1810 = string[];
 
-type SdkType1812 = { path: string; url: string };
+type SdkType1811 = string[];
 
-type SdkType1811 = SdkType1812[];
+type SdkType1813 = { path: string; url: string };
 
-type SdkType1808 = {
+type SdkType1812 = SdkType1813[];
+
+type SdkType1809 = {
   defaultEntrypoint?: SdkType18;
-  entrypoints: SdkType1809;
-  paths: SdkType1810;
-  members: SdkType1811;
+  entrypoints: SdkType1810;
+  paths: SdkType1811;
+  members: SdkType1812;
 };
 
-type SdkType1807 = undefined | SdkType1808;
+type SdkType1808 = undefined | SdkType1809;
 
-type SdkType1814 = {
+type SdkType1815 = {
   artifactId: SdkType12;
   url?: SdkType7;
   page: SdkType127;
@@ -7476,122 +7480,122 @@ type SdkType1814 = {
   height?: SdkType18;
 };
 
-type SdkType1813 = SdkType1814[];
+type SdkType1814 = SdkType1815[];
 
-type SdkType1806 = {
+type SdkType1807 = {
   filename?: SdkType7;
-  deck?: SdkType1807;
+  deck?: SdkType1808;
   deliveryId: string;
   level: number;
   expiresAt: string;
-  resources: SdkType1813;
+  resources: SdkType1814;
 };
 
-type SdkType1816 = { slug: string; itemId: string; requestId: string };
+type SdkType1817 = { slug: string; itemId: string; requestId: string };
 
-type SdkType1817 = { describe?: SdkType8 };
+type SdkType1818 = { describe?: SdkType8 };
 
-type SdkType1815 = SdkType1816 & SdkType1817;
+type SdkType1816 = SdkType1817 & SdkType1818;
 
-type SdkType1819 = number[];
+type SdkType1820 = number[];
 
-type SdkType1820 = undefined | "audio" | "html" | "pdf" | "text" | "video";
+type SdkType1821 = undefined | "audio" | "html" | "pdf" | "text" | "video";
 
-type SdkType1824 = "document_view" | "html_package";
+type SdkType1825 = "document_view" | "html_package";
 
-type SdkType1823 = {
-  format: SdkType1824;
+type SdkType1824 = {
+  format: SdkType1825;
   kind: string;
   requiredLevel: 3;
   available: boolean;
   authorized: boolean;
 };
 
-type SdkType1822 = SdkType1823[];
+type SdkType1823 = SdkType1824[];
 
-type SdkType1821 = undefined | SdkType1822;
+type SdkType1822 = undefined | SdkType1823;
 
-type SdkType1826 = number[];
+type SdkType1827 = number[];
 
-type SdkType1825 = undefined | SdkType1826;
+type SdkType1826 = undefined | SdkType1827;
 
-type SdkType1818 = {
+type SdkType1819 = {
   readingId: string;
   private?: SdkType8;
   revisionId: string;
-  availableLevels: SdkType1819;
+  availableLevels: SdkType1820;
   publicLevel: number;
   effectiveLevel?: SdkType18;
   format?: SdkType7;
   filename?: SdkType7;
   watermark?: SdkType7;
   sizeBytes?: SdkType18;
-  viewKind?: SdkType1820;
-  readingCapabilities?: SdkType1821;
-  screenshotLevels?: SdkType1825;
+  viewKind?: SdkType1821;
+  readingCapabilities?: SdkType1822;
+  screenshotLevels?: SdkType1826;
   readingLanguage?: SdkType7;
   readingKind?: SdkType7;
   hasHtmlPackage?: SdkType8;
   title: string;
 };
 
-type SdkType1828 = { slug: string };
+type SdkType1829 = { slug: string };
 
-type SdkType1829 = { itemId?: SdkType7 };
+type SdkType1830 = { itemId?: SdkType7 };
 
-type SdkType1827 = SdkType1828 & SdkType1829;
+type SdkType1828 = SdkType1829 & SdkType1830;
 
-type SdkType1834 = SdkType231[];
+type SdkType1835 = SdkType231[];
 
-type SdkType1833 = undefined | SdkType1834;
+type SdkType1834 = undefined | SdkType1835;
 
-type SdkType1838 = string[];
+type SdkType1839 = string[];
 
-type SdkType1837 = undefined | SdkType1838;
+type SdkType1838 = undefined | SdkType1839;
 
-type SdkType1836 = {
+type SdkType1837 = {
   id: string;
   label: string;
   kind: string;
   required: boolean;
-  options?: SdkType1837;
+  options?: SdkType1838;
   minLength?: SdkType18;
   maxLength?: SdkType18;
   min?: SdkType18;
   max?: SdkType18;
 };
 
-type SdkType1835 = SdkType1836[];
+type SdkType1836 = SdkType1837[];
 
-type SdkType1832 = {
+type SdkType1833 = {
   id: string;
   scope: string;
   method: string;
   unlockedLevel?: SdkType267;
   ttlSeconds?: SdkType267;
   consentText?: SdkType9;
-  providers?: SdkType1833;
+  providers?: SdkType1834;
   amountMinor?: SdkType18;
   currency?: SdkType7;
-  fields: SdkType1835;
+  fields: SdkType1836;
 };
 
-type SdkType1831 = SdkType1832[];
+type SdkType1832 = SdkType1833[];
 
-type SdkType1830 = { gates: SdkType1831 };
+type SdkType1831 = { gates: SdkType1832 };
 
-type SdkType1840 = { slug: string };
+type SdkType1841 = { slug: string };
 
-type SdkType1841 = { itemId?: SdkType7 };
+type SdkType1842 = { itemId?: SdkType7 };
 
-type SdkType1839 = SdkType1840 & SdkType1841;
+type SdkType1840 = SdkType1841 & SdkType1842;
 
-type SdkType1843 = "collection" | "independent" | "open" | "page" | "payment";
+type SdkType1844 = "collection" | "independent" | "open" | "page" | "payment";
 
-type SdkType1845 = {
+type SdkType1846 = {
   id: string;
   fileId?: SdkType7;
-  type: SdkType1593;
+  type: SdkType1594;
   title: string;
   available: boolean;
   format?: SdkType7;
@@ -7600,9 +7604,9 @@ type SdkType1845 = {
   thumbnail?: SdkType7;
 };
 
-type SdkType1844 = SdkType1845[];
+type SdkType1845 = SdkType1846[];
 
-type SdkType1842 = {
+type SdkType1843 = {
   title: string;
   publicUrl: SdkType12;
   description: string;
@@ -7614,19 +7618,19 @@ type SdkType1842 = {
   hasAttachments?: SdkType8;
   thumbnailExpiresAt?: SdkType18;
   expiresAt?: SdkType9;
-  access: SdkType1843;
-  items: SdkType1844;
+  access: SdkType1844;
+  items: SdkType1845;
 };
 
-type SdkType1847 = { slug: string; requestId: string };
+type SdkType1848 = { slug: string; requestId: string };
 
-type SdkType1848 = { targetFileId?: SdkType7 };
+type SdkType1849 = { targetFileId?: SdkType7 };
 
-type SdkType1846 = SdkType1847 & SdkType1848;
+type SdkType1847 = SdkType1848 & SdkType1849;
 
-type SdkType1851 = {
-  kind?: SdkType1579;
-  lifecycle?: SdkType1580;
+type SdkType1852 = {
+  kind?: SdkType1580;
+  lifecycle?: SdkType1581;
   theme?: SdkType7;
   watermark?: SdkType269;
   watermarkText?: SdkType7;
@@ -7636,9 +7640,9 @@ type SdkType1851 = {
   cover?: SdkType7;
 };
 
-type SdkType1850 = undefined | SdkType1851;
+type SdkType1851 = undefined | SdkType1852;
 
-type SdkType1853 = {
+type SdkType1854 = {
   id: string;
   type: string;
   title: string;
@@ -7646,11 +7650,11 @@ type SdkType1853 = {
   avatar?: SdkType9;
 };
 
-type SdkType1852 = SdkType1853[];
+type SdkType1853 = SdkType1854[];
 
-type SdkType1849 = {
+type SdkType1850 = {
   id: string;
-  presentation?: SdkType1850;
+  presentation?: SdkType1851;
   title: string;
   publicUrl: SdkType12;
   description: string;
@@ -7659,16 +7663,16 @@ type SdkType1849 = {
   avatar?: SdkType9;
   targetItemId?: SdkType7;
   pageLocked: boolean;
-  items: SdkType1852;
+  items: SdkType1853;
 };
 
-type SdkType1855 = { slug: string; orderId: string };
+type SdkType1856 = { slug: string; orderId: string };
 
-type SdkType1856 = {};
+type SdkType1857 = {};
 
-type SdkType1854 = SdkType1855 & SdkType1856;
+type SdkType1855 = SdkType1856 & SdkType1857;
 
-type SdkType1857 = {
+type SdkType1858 = {
   id: string;
   status: string;
   amountMinor: number;
@@ -7677,28 +7681,28 @@ type SdkType1857 = {
   checkoutUrl: SdkType12;
 };
 
-type SdkType1860 = "begin" | "verify";
+type SdkType1861 = "begin" | "verify";
 
-type SdkType1859 = { slug: string; action: SdkType1860 };
+type SdkType1860 = { slug: string; action: SdkType1861 };
 
-type SdkType1861 = {
+type SdkType1862 = {
   orderId?: SdkType7;
   email?: SdkType7;
   challengeId?: SdkType7;
   code?: SdkType7;
 };
 
-type SdkType1858 = SdkType1859 & SdkType1861;
+type SdkType1859 = SdkType1860 & SdkType1862;
 
-type SdkType1863 = "failed" | "pending" | "success";
+type SdkType1864 = "failed" | "pending" | "success";
 
-type SdkType1862 = {
-  status: SdkType1863;
+type SdkType1863 = {
+  status: SdkType1864;
   challengeId?: SdkType7;
   grantId?: SdkType7;
 };
 
-type SdkType1866 =
+type SdkType1867 =
   | "copyright"
   | "fraud"
   | "harmful"
@@ -7706,74 +7710,74 @@ type SdkType1866 =
   | "privacy"
   | "spam";
 
-type SdkType1865 = { slug: string; requestId: string; reason: SdkType1866 };
+type SdkType1866 = { slug: string; requestId: string; reason: SdkType1867 };
 
-type SdkType1867 = { itemId?: SdkType7; note?: SdkType7 };
+type SdkType1868 = { itemId?: SdkType7; note?: SdkType7 };
 
-type SdkType1864 = SdkType1865 & SdkType1867;
+type SdkType1865 = SdkType1866 & SdkType1868;
 
-type SdkType1868 = { reportId: string; duplicate: boolean };
-
-type SdkType1870 = {};
+type SdkType1869 = { reportId: string; duplicate: boolean };
 
 type SdkType1871 = {};
 
-type SdkType1869 = SdkType1870 & SdkType1871;
+type SdkType1872 = {};
 
-type SdkType1872 = { viewerId: string };
+type SdkType1870 = SdkType1871 & SdkType1872;
 
-type SdkType1874 = { slug: string; gateId: string; requestId: string };
+type SdkType1873 = { viewerId: string };
 
-type SdkType1875 = {
+type SdkType1875 = { slug: string; gateId: string; requestId: string };
+
+type SdkType1876 = {
   _debugger?: SdkType7;
   itemId?: SdkType7;
   consent?: SdkType8;
   provider?: SdkType493;
   password?: SdkType7;
-  fields?: SdkType1122;
+  fields?: SdkType1123;
 };
 
-type SdkType1873 = SdkType1874 & SdkType1875;
+type SdkType1874 = SdkType1875 & SdkType1876;
 
-type SdkType1877 =
+type SdkType1878 =
   | "failed"
   | "pending_payment"
   | "pending_verification"
   | "success";
 
-type SdkType1876 = {
-  status: SdkType1877;
+type SdkType1877 = {
+  status: SdkType1878;
   orderId?: SdkType7;
   checkoutUrl?: SdkType7;
   challengeId?: SdkType7;
   grantId: SdkType12;
 };
 
-type SdkType1879 = { slug: string; challengeId: string; code: string };
+type SdkType1880 = { slug: string; challengeId: string; code: string };
 
-type SdkType1880 = {};
+type SdkType1881 = {};
 
-type SdkType1878 = SdkType1879 & SdkType1880;
+type SdkType1879 = SdkType1880 & SdkType1881;
 
-type SdkType1882 = "failed" | "pending_payment" | "success";
+type SdkType1883 = "failed" | "pending_payment" | "success";
 
-type SdkType1881 = {
-  status: SdkType1882;
+type SdkType1882 = {
+  status: SdkType1883;
   orderId?: SdkType7;
   checkoutUrl?: SdkType7;
   grantId: SdkType12;
 };
 
-type SdkType1884 = { ticket: string };
+type SdkType1885 = { ticket: string };
 
-type SdkType1885 = {};
+type SdkType1886 = {};
 
-type SdkType1883 = SdkType1884 & SdkType1885;
+type SdkType1884 = SdkType1885 & SdkType1886;
 
-type SdkType1886 = {
+type SdkType1887 = {
   id: string;
   regionId: string;
-  level: SdkType1799;
+  level: SdkType1800;
   name: string;
   expiresAt: string;
   spaceId?: SdkType7;
@@ -7782,32 +7786,32 @@ type SdkType1886 = {
   fileId?: SdkType7;
 };
 
-type SdkType1888 = {
+type SdkType1889 = {
   id: string;
   spaceId: string;
   name: string;
   requestId: string;
 };
 
-type SdkType1889 = { folderId?: SdkType7 };
+type SdkType1890 = { folderId?: SdkType7 };
 
-type SdkType1887 = SdkType1888 & SdkType1889;
+type SdkType1888 = SdkType1889 & SdkType1890;
 
-type SdkType1890 = {
+type SdkType1891 = {
   fileId?: SdkType7;
   operationId?: SdkType7;
   spaceId: string;
 };
 
-type SdkType1893 = "local" | "remote";
+type SdkType1894 = "local" | "remote";
 
-type SdkType1892 = { name: string; region: SdkType1893 };
+type SdkType1893 = { name: string; region: SdkType1894 };
 
-type SdkType1894 = { root?: SdkType9 };
+type SdkType1895 = { root?: SdkType9 };
 
-type SdkType1891 = SdkType1892 & SdkType1894;
+type SdkType1892 = SdkType1893 & SdkType1895;
 
-type SdkType1897 =
+type SdkType1898 =
   | "asr.transcribe"
   | "asr.transcribeAdvanced"
   | "asr.transcribeAdvancedSpeakers"
@@ -7938,11 +7942,11 @@ type SdkType1897 =
   | "xlsx.parseTextAndImage"
   | "xlsx.readSheets";
 
-type SdkType1896 = SdkType1897[];
+type SdkType1897 = SdkType1898[];
 
-type SdkType1895 = {
+type SdkType1896 = {
   id: string;
-  region: SdkType1893;
+  region: SdkType1894;
   root: string;
   name: string;
   status: SdkType102;
@@ -7950,7 +7954,7 @@ type SdkType1895 = {
   tag: string;
   os: string;
   bootAt: string;
-  scope: SdkType1896;
+  scope: SdkType1897;
   cpuFree: number;
   memoryFree: number;
   diskFree: number;
@@ -7966,11 +7970,11 @@ type SdkType1895 = {
   secret: string;
 };
 
-type SdkType1900 = SdkType1897[];
+type SdkType1901 = SdkType1898[];
 
-type SdkType1899 = undefined | SdkType1900;
+type SdkType1900 = undefined | SdkType1901;
 
-type SdkType1903 =
+type SdkType1904 =
   | "asr.transcribe"
   | "asr.transcribeAdvanced"
   | "asr.transcribeAdvancedSpeakers"
@@ -8170,15 +8174,15 @@ type SdkType1903 =
   | "xlsx.parseTextAndImage"
   | "xlsx.readSheets";
 
-type SdkType1902 = SdkType1903[];
+type SdkType1903 = SdkType1904[];
 
-type SdkType1901 = undefined | SdkType1902;
+type SdkType1902 = undefined | SdkType1903;
 
-type SdkType1898 = { id: string; add?: SdkType1899; remove?: SdkType1901 };
+type SdkType1899 = { id: string; add?: SdkType1900; remove?: SdkType1902 };
 
-type SdkType1904 = {
+type SdkType1905 = {
   id: string;
-  region: SdkType1893;
+  region: SdkType1894;
   root: string;
   name: string;
   status: SdkType102;
@@ -8186,7 +8190,7 @@ type SdkType1904 = {
   tag: string;
   os: string;
   bootAt: string;
-  scope: SdkType1896;
+  scope: SdkType1897;
   cpuFree: number;
   memoryFree: number;
   diskFree: number;
@@ -8201,23 +8205,23 @@ type SdkType1904 = {
   readonly updatedAt: string;
 };
 
-type SdkType1905 = { id: string; value: SdkType102 };
+type SdkType1906 = { id: string; value: SdkType102 };
 
-type SdkType1906 = { commitId: string };
+type SdkType1907 = { commitId: string };
 
-type SdkType1907 = { id: string };
+type SdkType1908 = { id: string };
 
-type SdkType1908 = {
+type SdkType1909 = {
   online: SdkType12;
   root: string;
   id: string;
-  scope: SdkType1896;
+  scope: SdkType1897;
   status: SdkType102;
   createdAt: string;
   updatedAt: string;
   name: string;
   creatorId: string;
-  region: SdkType1893;
+  region: SdkType1894;
   bindIps?: SdkType7;
   tag: string;
   version: string;
@@ -8233,41 +8237,41 @@ type SdkType1908 = {
   success: number;
 };
 
-type SdkType1910 = { id: string };
+type SdkType1911 = { id: string };
 
-type SdkType1911 = {};
+type SdkType1912 = {};
 
-type SdkType1909 = SdkType1910 & SdkType1911;
+type SdkType1910 = SdkType1911 & SdkType1912;
 
-type SdkType1913 = "cancelled" | "done" | "paused" | "running";
+type SdkType1914 = "cancelled" | "done" | "paused" | "running";
 
-type SdkType1916 = "applying" | "failed" | "ready" | "skipped" | "waiting";
+type SdkType1917 = "applying" | "failed" | "ready" | "skipped" | "waiting";
 
-type SdkType1918 = string[];
+type SdkType1919 = string[];
 
-type SdkType1917 = undefined | SdkType1918;
+type SdkType1918 = undefined | SdkType1919;
 
-type SdkType1915 = {
+type SdkType1916 = {
   id: string;
   version: number;
-  status: SdkType1916;
+  status: SdkType1917;
   code?: SdkType7;
-  previousCodes?: SdkType1917;
+  previousCodes?: SdkType1918;
 };
 
-type SdkType1914 = SdkType1915[];
+type SdkType1915 = SdkType1916[];
 
-type SdkType1912 = { id: string; status: SdkType1913; items: SdkType1914 };
+type SdkType1913 = { id: string; status: SdkType1914; items: SdkType1915 };
 
-type SdkType1921 = "cancel" | "continue" | "retry";
+type SdkType1922 = "cancel" | "continue" | "retry";
 
-type SdkType1920 = { id: string; requestId: string; action: SdkType1921 };
+type SdkType1921 = { id: string; requestId: string; action: SdkType1922 };
 
-type SdkType1922 = {};
+type SdkType1923 = {};
 
-type SdkType1919 = SdkType1920 & SdkType1922;
+type SdkType1920 = SdkType1921 & SdkType1923;
 
-type SdkType1924 =
+type SdkType1925 =
   | "applying"
   | "failed"
   | "importing"
@@ -8275,98 +8279,98 @@ type SdkType1924 =
   | "ready"
   | "rollback";
 
-type SdkType1925 = string[];
+type SdkType1926 = string[];
 
-type SdkType1927 = { version: number; keys: SdkType1925; createdAt: string };
+type SdkType1928 = { version: number; keys: SdkType1926; createdAt: string };
 
-type SdkType1926 = SdkType1927[];
+type SdkType1927 = SdkType1928[];
 
-type SdkType1930 = "boolean" | "integer" | "number" | "string";
+type SdkType1931 = "boolean" | "integer" | "number" | "string";
 
-type SdkType1931 = undefined | string | number | false | true;
+type SdkType1932 = undefined | string | number | false | true;
 
-type SdkType1929 = {
+type SdkType1930 = {
   key: string;
-  type: SdkType1930;
+  type: SdkType1931;
   group: string;
   description: string;
   required: boolean;
   sensitive: boolean;
-  aliases: SdkType1925;
-  enum?: SdkType1917;
+  aliases: SdkType1926;
+  enum?: SdkType1918;
   minimum?: SdkType18;
   maximum?: SdkType18;
   minLength?: SdkType18;
   maxLength?: SdkType18;
-  default?: SdkType1931;
+  default?: SdkType1932;
 };
 
-type SdkType1928 = SdkType1929[];
+type SdkType1929 = SdkType1930[];
 
-type SdkType1923 = {
+type SdkType1924 = {
   id: string;
   canWrite: boolean;
-  phase: SdkType1924;
+  phase: SdkType1925;
   version: number;
   allowedVersion: number;
   appliedVersion: number;
   matchesApplied?: SdkType8;
   code?: SdkType7;
   batchId?: SdkType7;
-  values: SdkType1783;
-  configured: SdkType1925;
-  history: SdkType1926;
-  fields: SdkType1928;
+  values: SdkType1784;
+  configured: SdkType1926;
+  history: SdkType1927;
+  fields: SdkType1929;
 };
 
-type SdkType1934 = "cancelImport" | "copy" | "enable" | "rollback" | "save";
+type SdkType1935 = "cancelImport" | "copy" | "enable" | "rollback" | "save";
 
-type SdkType1937 = { id: string; version: number };
+type SdkType1938 = { id: string; version: number };
 
-type SdkType1938 = {};
+type SdkType1939 = {};
 
-type SdkType1936 = SdkType1937 & SdkType1938;
+type SdkType1937 = SdkType1938 & SdkType1939;
 
-type SdkType1935 = SdkType1936[];
+type SdkType1936 = SdkType1937[];
 
-type SdkType1933 = {
-  action: SdkType1934;
+type SdkType1934 = {
+  action: SdkType1935;
   requestId: string;
-  targets: SdkType1935;
+  targets: SdkType1936;
 };
 
-type SdkType1941 = string[];
+type SdkType1942 = string[];
 
-type SdkType1940 = undefined | SdkType1941;
+type SdkType1941 = undefined | SdkType1942;
 
-type SdkType1942 = undefined | SdkType1936;
+type SdkType1943 = undefined | SdkType1937;
 
-type SdkType1939 = {
-  values?: SdkType1716;
-  remove?: SdkType1940;
-  source?: SdkType1942;
-  keys?: SdkType1940;
+type SdkType1940 = {
+  values?: SdkType1717;
+  remove?: SdkType1941;
+  source?: SdkType1943;
+  keys?: SdkType1941;
   rollbackVersion?: SdkType18;
   preview?: SdkType8;
 };
 
-type SdkType1932 = SdkType1933 & SdkType1939;
+type SdkType1933 = SdkType1934 & SdkType1940;
 
-type SdkType1945 = { id: string; keys: SdkType1925; warnings: SdkType1918 };
+type SdkType1946 = { id: string; keys: SdkType1926; warnings: SdkType1919 };
 
-type SdkType1944 = SdkType1945[];
+type SdkType1945 = SdkType1946[];
 
-type SdkType1943 = { batchId?: SdkType7; items: SdkType1944 };
+type SdkType1944 = { batchId?: SdkType7; items: SdkType1945 };
 
-type SdkType1947 = { id: string; version: number; key: string };
+type SdkType1948 = { id: string; version: number; key: string };
 
-type SdkType1948 = {};
+type SdkType1949 = {};
 
-type SdkType1946 = SdkType1947 & SdkType1948;
+type SdkType1947 = SdkType1948 & SdkType1949;
 
-type SdkType1949 = { value: string };
+type SdkType1950 = { value: string };
 
-type SdkType1952 =
+type SdkType1953 =
   | "failed"
   | "import"
   | "pull"
@@ -8374,40 +8378,40 @@ type SdkType1952 =
   | "starting"
   | "warning";
 
-type SdkType1951 = { action: SdkType1952; bootId: string };
+type SdkType1952 = { action: SdkType1953; bootId: string };
 
-type SdkType1953 = {
+type SdkType1954 = {
   version?: SdkType18;
   attempt?: SdkType7;
   proof?: SdkType7;
-  values?: SdkType1716;
+  values?: SdkType1717;
   code?: SdkType7;
 };
 
-type SdkType1950 = SdkType1951 & SdkType1953;
+type SdkType1951 = SdkType1952 & SdkType1954;
 
-type SdkType1955 = undefined | SdkType1783;
+type SdkType1956 = undefined | SdkType1784;
 
-type SdkType1954 = {
+type SdkType1955 = {
   version: number;
   attempt: string;
-  values?: SdkType1955;
+  values?: SdkType1956;
   queueProbe?: SdkType7;
 };
 
-type SdkType1956 = { _startIndex: number; _maxResults: number };
+type SdkType1957 = { _startIndex: number; _maxResults: number };
 
-type SdkType1959 = {
+type SdkType1960 = {
   online: SdkType12;
   root: string;
   id: string;
-  scope: SdkType1896;
+  scope: SdkType1897;
   status: SdkType102;
   createdAt: string;
   updatedAt: string;
   name: string;
   creatorId: string;
-  region: SdkType1893;
+  region: SdkType1894;
   bindIps?: SdkType7;
   tag: string;
   version: string;
@@ -8423,30 +8427,30 @@ type SdkType1959 = {
   success: number;
 };
 
-type SdkType1958 = SdkType1959[];
+type SdkType1959 = SdkType1960[];
 
-type SdkType1957 = { rows: SdkType1958; count: number };
+type SdkType1958 = { rows: SdkType1959; count: number };
 
-type SdkType1961 = { id: string };
+type SdkType1962 = { id: string };
 
-type SdkType1963 = undefined | "local" | "remote";
+type SdkType1964 = undefined | "local" | "remote";
 
-type SdkType1962 = {
+type SdkType1963 = {
   root?: SdkType9;
   name?: SdkType7;
-  region?: SdkType1963;
+  region?: SdkType1964;
   bindIps?: SdkType7;
 };
 
-type SdkType1960 = SdkType1961 & SdkType1962;
-
-type SdkType1964 = { id: string };
+type SdkType1961 = SdkType1962 & SdkType1963;
 
 type SdkType1965 = { id: string };
 
-type SdkType1968 = { sleepMS: number };
+type SdkType1966 = { id: string };
 
-type SdkType1967 = {
+type SdkType1969 = { sleepMS: number };
+
+type SdkType1968 = {
   success: number;
   running: number;
   failed: number;
@@ -8460,32 +8464,32 @@ type SdkType1967 = {
   os: string;
   name: string;
   tag: string;
-  params: SdkType1968;
+  params: SdkType1969;
 };
 
-type SdkType1971 = { [key: string]: SdkType12 };
+type SdkType1972 = { [key: string]: SdkType12 };
 
-type SdkType1970 = undefined | SdkType1971;
+type SdkType1971 = undefined | SdkType1972;
 
-type SdkType1969 = { readiness?: SdkType1970 };
+type SdkType1970 = { readiness?: SdkType1971 };
 
-type SdkType1966 = SdkType1967 & SdkType1969;
+type SdkType1967 = SdkType1968 & SdkType1970;
 
-type SdkType1973 = string[];
+type SdkType1974 = string[];
 
-type SdkType1976 = "apply" | "idle" | "import";
+type SdkType1977 = "apply" | "idle" | "import";
 
-type SdkType1975 = { version: number; attempt: string; action: SdkType1976 };
+type SdkType1976 = { version: number; attempt: string; action: SdkType1977 };
 
-type SdkType1974 = undefined | SdkType1975;
+type SdkType1975 = undefined | SdkType1976;
 
-type SdkType1972 = {
+type SdkType1973 = {
   id: string;
   status: SdkType102;
   root: string;
   name: string;
   creatorId: string;
-  region: SdkType1893;
+  region: SdkType1894;
   bindIps?: SdkType9;
   tag: string;
   version: string;
@@ -8501,27 +8505,27 @@ type SdkType1972 = {
   failed: number;
   running: number;
   success: number;
-  scope: SdkType1973;
-  jobQueueNames: SdkType1783;
+  scope: SdkType1974;
+  jobQueueNames: SdkType1784;
   resQueueName: "slave-res";
-  env?: SdkType1974;
-  embedProfiles?: SdkType1955;
+  env?: SdkType1975;
+  embedProfiles?: SdkType1956;
   deckBucket?: SdkType7;
 };
 
-type SdkType1977 = { id: string };
+type SdkType1978 = { id: string };
 
-type SdkType1978 = {
+type SdkType1979 = {
   id: string;
   secret: string;
   root: string;
-  scope: SdkType1896;
+  scope: SdkType1897;
   status: SdkType102;
   createdAt: string;
   updatedAt: string;
   name: string;
   creatorId: string;
-  region: SdkType1893;
+  region: SdkType1894;
   bindIps?: SdkType7;
   tag: string;
   version: string;
@@ -8537,11 +8541,11 @@ type SdkType1978 = {
   success: number;
 };
 
-type SdkType1979 = { id: string };
+type SdkType1980 = { id: string };
 
-type SdkType1981 = { spaceId: string };
+type SdkType1982 = { spaceId: string };
 
-type SdkType1982 = {
+type SdkType1983 = {
   userId?: SdkType7;
   email?: SdkType7;
   mobile?: SdkType7;
@@ -8549,38 +8553,38 @@ type SdkType1982 = {
   name?: SdkType7;
 };
 
-type SdkType1980 = SdkType1981 & SdkType1982;
+type SdkType1981 = SdkType1982 & SdkType1983;
 
-type SdkType1984 = "guest" | "manager" | "restricted" | "teammate";
+type SdkType1985 = "guest" | "manager" | "restricted" | "teammate";
 
-type SdkType1983 = {
+type SdkType1984 = {
   id: string;
   spaceId: string;
   processedBy: string;
   status: "accepted";
-  role: SdkType1984;
+  role: SdkType1985;
 };
 
-type SdkType1986 = { spaceId: string; requestId: string };
+type SdkType1987 = { spaceId: string; requestId: string };
 
-type SdkType1987 = {};
+type SdkType1988 = {};
 
-type SdkType1985 = SdkType1986 & SdkType1987;
+type SdkType1986 = SdkType1987 & SdkType1988;
 
-type SdkType1989 = "active" | "deleted" | "deleting" | "pending_deletion";
+type SdkType1990 = "active" | "deleted" | "deleting" | "pending_deletion";
 
-type SdkType1991 = {
+type SdkType1992 = {
   category: string;
   code: string;
   count: number;
   advice: string;
 };
 
-type SdkType1990 = SdkType1991[];
+type SdkType1991 = SdkType1992[];
 
-type SdkType1988 = {
+type SdkType1989 = {
   spaceId: string;
-  state: SdkType1989;
+  state: SdkType1990;
   requestId: string;
   requestedAt: string;
   deadline: string;
@@ -8589,12 +8593,12 @@ type SdkType1988 = {
   errorCode: string;
   rechargeUnits: string;
   planEnd: string;
-  blockers: SdkType1990;
+  blockers: SdkType1991;
 };
 
-type SdkType1992 = { id: string; value: SdkType102 };
+type SdkType1993 = { id: string; value: SdkType102 };
 
-type SdkType1993 = {
+type SdkType1994 = {
   eventSequence: number;
   id: string;
   name: string;
@@ -8622,37 +8626,37 @@ type SdkType1993 = {
   readonly updatedAt: string;
 };
 
-type SdkType1995 = { spaceId: string };
+type SdkType1996 = { spaceId: string };
 
-type SdkType1996 = {};
+type SdkType1997 = {};
 
-type SdkType1994 = SdkType1995 & SdkType1996;
+type SdkType1995 = SdkType1996 & SdkType1997;
 
-type SdkType1998 = { spaceId: string };
+type SdkType1999 = { spaceId: string };
 
-type SdkType1999 = {};
+type SdkType2000 = {};
 
-type SdkType1997 = SdkType1998 & SdkType1999;
+type SdkType1998 = SdkType1999 & SdkType2000;
 
-type SdkType2000 = { id: string };
+type SdkType2001 = { id: string };
 
-type SdkType2003 = {
+type SdkType2004 = {
   plan: SdkType464;
   storageBytes: string;
   storageLimitBytes: string;
 };
 
-type SdkType2002 = undefined | SdkType2003;
+type SdkType2003 = undefined | SdkType2004;
 
-type SdkType2005 = { amount: number; initAmount: number };
+type SdkType2006 = { amount: number; initAmount: number };
 
-type SdkType2004 = undefined | SdkType2005;
+type SdkType2005 = undefined | SdkType2006;
 
-type SdkType2006 = undefined | "individual" | "team";
+type SdkType2007 = undefined | "individual" | "team";
 
-type SdkType2007 = undefined | "dedicated" | "premium" | "standard";
+type SdkType2008 = undefined | "dedicated" | "premium" | "standard";
 
-type SdkType2001 = {
+type SdkType2002 = {
   lifecycle?: SdkType457;
   libraryAccessV2?: SdkType8;
   namedCopyReview?: SdkType8;
@@ -8660,13 +8664,13 @@ type SdkType2001 = {
   maxUsersNum?: SdkType18;
   maxUploadBytes: number;
   maxMediaUploadBytes: number;
-  usage?: SdkType2002;
+  usage?: SdkType2003;
   memberSeatsUsed?: SdkType18;
   guestSeatsUsed?: SdkType18;
   maxGuestsNum?: SdkType18;
   allowReceiveWeeklyPackage?: SdkType8;
-  role: SdkType935;
-  credits?: SdkType2004;
+  role: SdkType936;
+  credits?: SdkType2005;
   inviteCode?: SdkType103;
   id: string;
   type: SdkType85;
@@ -8694,28 +8698,28 @@ type SdkType2001 = {
   storageProfile?: SdkType9;
   maxMaterialTokenKNum?: SdkType18;
   maxMaterialFileMB?: SdkType18;
-  spaceMember?: SdkType2006;
+  spaceMember?: SdkType2007;
   maxDecksNum?: SdkType18;
   maxFileMB?: SdkType18;
   maxPagesPerDoc?: SdkType18;
   maxGlossaryNum?: SdkType18;
   maxGlossaryItemsNum?: SdkType18;
   weeklyBonusCredits?: SdkType18;
-  supportLevel?: SdkType2007;
+  supportLevel?: SdkType2008;
 };
 
-type SdkType2010 = "creator"[];
+type SdkType2011 = "creator"[];
 
-type SdkType2009 = undefined | SdkType2010;
+type SdkType2010 = undefined | SdkType2011;
 
-type SdkType2008 = {
+type SdkType2009 = {
   spaceId: string;
-  _includes?: SdkType2009;
+  _includes?: SdkType2010;
   _startIndex: number;
   _maxResults: number;
 };
 
-type SdkType2014 =
+type SdkType2015 =
   | "accepted"
   | "failed"
   | "invited"
@@ -8723,13 +8727,13 @@ type SdkType2014 =
   | "rejected"
   | "revoked";
 
-type SdkType2013 = {
+type SdkType2014 = {
   processedBy?: SdkType9;
   id: string;
   spaceId: string;
-  status: SdkType2014;
+  status: SdkType2015;
   name?: SdkType9;
-  role: SdkType935;
+  role: SdkType936;
   email?: SdkType9;
   mobile?: SdkType9;
   lastSentAt?: SdkType9;
@@ -8739,20 +8743,20 @@ type SdkType2013 = {
   updatedAt: string;
 };
 
-type SdkType2012 = SdkType2013[];
+type SdkType2013 = SdkType2014[];
 
-type SdkType2011 = { rows: SdkType2012; count: number };
+type SdkType2012 = { rows: SdkType2013; count: number };
 
-type SdkType2015 = { code: string };
+type SdkType2016 = { code: string };
 
-type SdkType2017 = {
+type SdkType2018 = {
   id: string;
   spaceId: string;
-  status: SdkType939;
+  status: SdkType940;
   name: string;
   avatar?: SdkType7;
   userId: string;
-  role: SdkType935;
+  role: SdkType936;
   limit: number;
   mcpWorkerId?: SdkType9;
   creatorId: SdkType12;
@@ -8761,11 +8765,11 @@ type SdkType2017 = {
   readonly updatedAt: string;
 };
 
-type SdkType2016 = { member: SdkType2017; user: SdkType114 };
+type SdkType2017 = { member: SdkType2018; user: SdkType114 };
 
-type SdkType2018 = { _startIndex: number; _maxResults: number };
+type SdkType2019 = { _startIndex: number; _maxResults: number };
 
-type SdkType2021 = {
+type SdkType2022 = {
   libraryAccessV2?: SdkType8;
   eventSequence: number;
   id: string;
@@ -8794,19 +8798,19 @@ type SdkType2021 = {
   readonly updatedAt: string;
 };
 
-type SdkType2020 = SdkType2021[];
+type SdkType2021 = SdkType2022[];
 
-type SdkType2019 = { rows: SdkType2020; count: number };
+type SdkType2020 = { rows: SdkType2021; count: number };
 
-type SdkType2022 = {
+type SdkType2023 = {
   spaceId: string;
   _startIndex: number;
   _maxResults: number;
 };
 
-type SdkType2026 = "credit" | "spark";
+type SdkType2027 = "credit" | "spark";
 
-type SdkType2027 =
+type SdkType2028 =
   | "storage"
   | "ttaskBase"
   | "ttaskMeter"
@@ -8829,42 +8833,42 @@ type SdkType2027 =
   | "fixHtmlSlide"
   | "addCustomTemplate";
 
-type SdkType2032 = { packageId: string; amount: number };
+type SdkType2033 = { packageId: string; amount: number };
 
-type SdkType2031 = SdkType2032[];
+type SdkType2032 = SdkType2033[];
 
-type SdkType2030 = null | string | number | false | true | SdkType2031;
+type SdkType2031 = null | string | number | false | true | SdkType2032;
 
-type SdkType2029 = { [key: string]: SdkType2030 };
+type SdkType2030 = { [key: string]: SdkType2031 };
 
-type SdkType2028 = undefined | null | SdkType2029;
+type SdkType2029 = undefined | null | SdkType2030;
 
-type SdkType2025 = {
+type SdkType2026 = {
   id: string;
   spaceId: string;
   packageId: string;
-  type: SdkType2026;
+  type: SdkType2027;
   name?: SdkType9;
-  action: SdkType2027;
+  action: SdkType2028;
   amount: number;
   targetType?: SdkType9;
   targetId?: SdkType9;
-  extra?: SdkType2028;
+  extra?: SdkType2029;
   creatorId: string;
   createdAt: string;
 };
 
-type SdkType2024 = SdkType2025[];
+type SdkType2025 = SdkType2026[];
 
-type SdkType2023 = { rows: SdkType2024; count: number };
+type SdkType2024 = { rows: SdkType2025; count: number };
 
-type SdkType2033 = {
+type SdkType2034 = {
   spaceId: string;
   _startIndex: number;
   _maxResults: number;
 };
 
-type SdkType2037 =
+type SdkType2038 =
   | undefined
   | null
   | "freeNewbie"
@@ -8889,11 +8893,11 @@ type SdkType2037 =
   | "subscription_year_pro_t2"
   | "subscription_year_pro_t3";
 
-type SdkType2036 = {
+type SdkType2037 = {
   id: string;
   spaceId: string;
-  type: SdkType2026;
-  goodsId?: SdkType2037;
+  type: SdkType2027;
+  goodsId?: SdkType2038;
   goodsName?: SdkType9;
   orderId?: SdkType9;
   initAmount: number;
@@ -8904,66 +8908,66 @@ type SdkType2036 = {
   updatedAt: string;
 };
 
-type SdkType2035 = SdkType2036[];
+type SdkType2036 = SdkType2037[];
 
-type SdkType2034 = { rows: SdkType2035; count: number };
+type SdkType2035 = { rows: SdkType2036; count: number };
 
-type SdkType2038 = { id: string; name: string };
+type SdkType2039 = { id: string; name: string };
 
-type SdkType2040 = { spaceId: string; requestKey: string };
+type SdkType2041 = { spaceId: string; requestKey: string };
 
-type SdkType2041 = { waiveUnits?: SdkType7; waivePlanEnd?: SdkType7 };
+type SdkType2042 = { waiveUnits?: SdkType7; waivePlanEnd?: SdkType7 };
 
-type SdkType2039 = SdkType2040 & SdkType2041;
+type SdkType2040 = SdkType2041 & SdkType2042;
 
-type SdkType2043 = {
+type SdkType2044 = {
   name: string;
   size: number;
   path: string;
   type?: SdkType7;
 };
 
-type SdkType2042 = { id: string; avatar: SdkType2043 };
+type SdkType2043 = { id: string; avatar: SdkType2044 };
 
-type SdkType2047 = "creator" | "user";
+type SdkType2048 = "creator" | "user";
 
-type SdkType2046 = SdkType2047[];
+type SdkType2047 = SdkType2048[];
 
-type SdkType2045 = undefined | SdkType2046;
+type SdkType2046 = undefined | SdkType2047;
 
-type SdkType2044 = {
+type SdkType2045 = {
   spaceId: string;
-  _includes?: SdkType2045;
+  _includes?: SdkType2046;
   _startIndex: number;
   _maxResults: number;
 };
 
-type SdkType2049 = SdkType2017[];
+type SdkType2050 = SdkType2018[];
 
-type SdkType2048 = { rows: SdkType2049; count: number };
+type SdkType2049 = { rows: SdkType2050; count: number };
 
-type SdkType2050 = { spaceId: string; userId: string; role: SdkType1984 };
+type SdkType2051 = { spaceId: string; userId: string; role: SdkType1985 };
 
-type SdkType2052 = "activated" | "suspended";
+type SdkType2053 = "activated" | "suspended";
 
-type SdkType2051 = { spaceId: string; userId: string; status: SdkType2052 };
-
-type SdkType2053 = { spaceId: string; userId: string };
+type SdkType2052 = { spaceId: string; userId: string; status: SdkType2053 };
 
 type SdkType2054 = { spaceId: string; userId: string };
 
-type SdkType2055 = { spaceId: string; userId: string; name: string };
+type SdkType2055 = { spaceId: string; userId: string };
 
-type SdkType2056 = { spaceId: string; userId: string; avatar: SdkType2043 };
+type SdkType2056 = { spaceId: string; userId: string; name: string };
 
-type SdkType2057 = {
+type SdkType2057 = { spaceId: string; userId: string; avatar: SdkType2044 };
+
+type SdkType2058 = {
   spaceId: string;
-  goodsId: SdkType943;
+  goodsId: SdkType944;
   successURL: string;
   cancelURL: string;
 };
 
-type SdkType2058 = {
+type SdkType2059 = {
   paymentURL: SdkType12;
   id: string;
   spaceId: string;
@@ -8990,7 +8994,7 @@ type SdkType2058 = {
   updatedAt: string;
 };
 
-type SdkType2059 = {
+type SdkType2060 = {
   id: string;
   object: string;
   api_version: string;
@@ -8998,13 +9002,13 @@ type SdkType2059 = {
   data: object;
 };
 
-type SdkType2061 = { name: string; spaceId: string };
+type SdkType2062 = { name: string; spaceId: string };
 
-type SdkType2062 = { color?: SdkType898 };
+type SdkType2063 = { color?: SdkType899 };
 
-type SdkType2060 = SdkType2061 & SdkType2062;
+type SdkType2061 = SdkType2062 & SdkType2063;
 
-type SdkType2064 =
+type SdkType2065 =
   | null
   | "blue"
   | "gray"
@@ -9014,91 +9018,91 @@ type SdkType2064 =
   | "red"
   | "yellow";
 
-type SdkType2063 = {
+type SdkType2064 = {
   name: string;
-  color: SdkType2064;
+  color: SdkType2065;
   id: string;
   rowVersion: number;
 };
 
-type SdkType2066 = { spaceId: string };
+type SdkType2067 = { spaceId: string };
 
-type SdkType2067 = {};
+type SdkType2068 = {};
 
-type SdkType2065 = SdkType2066 & SdkType2067;
+type SdkType2066 = SdkType2067 & SdkType2068;
 
-type SdkType2068 = { tagIds: SdkType674; rowVersion: number };
+type SdkType2069 = { tagIds: SdkType674; rowVersion: number };
 
-type SdkType2070 = { spaceId: string };
+type SdkType2071 = { spaceId: string };
 
-type SdkType2071 = {};
+type SdkType2072 = {};
 
-type SdkType2069 = SdkType2070 & SdkType2071;
+type SdkType2070 = SdkType2071 & SdkType2072;
 
-type SdkType2073 = SdkType2063[];
+type SdkType2074 = SdkType2064[];
 
-type SdkType2072 = { rows: SdkType2073; count: number; canManage: boolean };
+type SdkType2073 = { rows: SdkType2074; count: number; canManage: boolean };
 
-type SdkType2075 = {
+type SdkType2076 = {
   name: string;
-  color: SdkType2064;
+  color: SdkType2065;
   spaceId: string;
   tagId: string;
   expectedRowVersion: number;
 };
 
-type SdkType2076 = {};
+type SdkType2077 = {};
 
-type SdkType2074 = SdkType2075 & SdkType2076;
+type SdkType2075 = SdkType2076 & SdkType2077;
 
-type SdkType2078 = {
+type SdkType2079 = {
   spaceId: string;
   tagId: string;
   expectedRowVersion: number;
 };
 
-type SdkType2079 = {};
+type SdkType2080 = {};
 
-type SdkType2077 = SdkType2078 & SdkType2079;
+type SdkType2078 = SdkType2079 & SdkType2080;
 
-type SdkType2080 = { ok: true };
+type SdkType2081 = { ok: true };
 
-type SdkType2082 = {
+type SdkType2083 = {
   spaceId: string;
-  tagIds: SdkType892;
+  tagIds: SdkType893;
   expectedRowVersion: number;
 };
 
-type SdkType2083 = {};
+type SdkType2084 = {};
 
-type SdkType2081 = SdkType2082 & SdkType2083;
+type SdkType2082 = SdkType2083 & SdkType2084;
 
-type SdkType2086 = "create" | "disable" | "list";
+type SdkType2087 = "create" | "disable" | "list";
 
-type SdkType2087 = "all" | "mine";
+type SdkType2088 = "all" | "mine";
 
-type SdkType2085 = {
+type SdkType2086 = {
   spaceId: string;
-  operation: SdkType2086;
-  scope: SdkType2087;
+  operation: SdkType2087;
+  scope: SdkType2088;
   planId: string;
 };
 
-type SdkType2089 = undefined | 3 | 24 | 48;
+type SdkType2090 = undefined | 3 | 24 | 48;
 
-type SdkType2088 = {
+type SdkType2089 = {
   fileId?: SdkType7;
   id?: SdkType7;
   label?: SdkType7;
-  ttl?: SdkType2089;
+  ttl?: SdkType2090;
   allowDownload?: SdkType8;
   allowFeedback?: SdkType8;
   confirmed?: SdkType8;
 };
 
-type SdkType2084 = SdkType2085 & SdkType2088;
+type SdkType2085 = SdkType2086 & SdkType2089;
 
-type SdkType2092 = {
+type SdkType2093 = {
   id: string;
   url?: SdkType7;
   reused?: SdkType8;
@@ -9110,33 +9114,33 @@ type SdkType2092 = {
   mine: boolean;
 };
 
-type SdkType2091 = SdkType2092[];
+type SdkType2092 = SdkType2093[];
 
-type SdkType2090 = {
+type SdkType2091 = {
   spaceId: string;
   fileId?: SdkType7;
-  operation: SdkType2086;
-  scope: SdkType2087;
+  operation: SdkType2087;
+  scope: SdkType2088;
   planId: string;
   changed: boolean;
   requiresConfirmation: boolean;
-  rows: SdkType2091;
+  rows: SdkType2092;
   deletedCount?: SdkType18;
 };
 
-type SdkType2094 = { spaceId: string; fileId: string };
+type SdkType2095 = { spaceId: string; fileId: string };
 
-type SdkType2095 = {
+type SdkType2096 = {
   idempotencyKey?: SdkType7;
-  ttl?: SdkType2089;
+  ttl?: SdkType2090;
   label?: SdkType7;
   allowDownload?: SdkType8;
   allowFeedback?: SdkType8;
 };
 
-type SdkType2093 = SdkType2094 & SdkType2095;
+type SdkType2094 = SdkType2095 & SdkType2096;
 
-type SdkType2096 = {
+type SdkType2097 = {
   id: string;
   url: string;
   reused?: SdkType8;
@@ -9146,13 +9150,13 @@ type SdkType2096 = {
   allowFeedback: boolean;
 };
 
-type SdkType2098 = { id: string; spaceId: string; fileId: string };
+type SdkType2099 = { id: string; spaceId: string; fileId: string };
 
-type SdkType2099 = {};
+type SdkType2100 = {};
 
-type SdkType2097 = SdkType2098 & SdkType2099;
+type SdkType2098 = SdkType2099 & SdkType2100;
 
-type SdkType2100 = {
+type SdkType2101 = {
   id: string;
   url: string;
   label: SdkType12;
@@ -9161,26 +9165,26 @@ type SdkType2100 = {
   allowFeedback: boolean;
 };
 
-type SdkType2102 = {
+type SdkType2103 = {
   planId: string;
-  scope: SdkType2087;
+  scope: SdkType2088;
   spaceId: string;
   fileId: string;
 };
 
-type SdkType2103 = { confirmed?: SdkType8 };
+type SdkType2104 = { confirmed?: SdkType8 };
 
-type SdkType2101 = SdkType2102 & SdkType2103;
+type SdkType2102 = SdkType2103 & SdkType2104;
 
-type SdkType2104 = { deletedCount: number };
+type SdkType2105 = { deletedCount: number };
 
-type SdkType2106 = { spaceId: string; fileId: string };
+type SdkType2107 = { spaceId: string; fileId: string };
 
-type SdkType2107 = {};
+type SdkType2108 = {};
 
-type SdkType2105 = SdkType2106 & SdkType2107;
+type SdkType2106 = SdkType2107 & SdkType2108;
 
-type SdkType2110 = {
+type SdkType2111 = {
   id: string;
   url: string;
   label: SdkType12;
@@ -9189,23 +9193,23 @@ type SdkType2110 = {
   allowFeedback: boolean;
 };
 
-type SdkType2109 = SdkType2110[];
+type SdkType2110 = SdkType2111[];
 
-type SdkType2108 = { rows: SdkType2109 };
+type SdkType2109 = { rows: SdkType2110 };
 
-type SdkType2112 = { id: string; spaceId: string; fileId: string };
+type SdkType2113 = { id: string; spaceId: string; fileId: string };
 
-type SdkType2113 = {
+type SdkType2114 = {
   idempotencyKey?: SdkType7;
-  ttl?: SdkType2089;
+  ttl?: SdkType2090;
   label?: SdkType7;
   allowDownload?: SdkType8;
   allowFeedback?: SdkType8;
 };
 
-type SdkType2111 = SdkType2112 & SdkType2113;
+type SdkType2112 = SdkType2113 & SdkType2114;
 
-type SdkType2114 = {
+type SdkType2115 = {
   id: string;
   url: string;
   label: SdkType12;
@@ -9214,213 +9218,213 @@ type SdkType2114 = {
   allowFeedback: boolean;
 };
 
-type SdkType2116 = { spaceId: string; fileId: string; id: string };
+type SdkType2117 = { spaceId: string; fileId: string; id: string };
 
-type SdkType2117 = {};
+type SdkType2118 = {};
 
-type SdkType2115 = SdkType2116 & SdkType2117;
+type SdkType2116 = SdkType2117 & SdkType2118;
 
-type SdkType2118 = { deletedCount: number };
-
-type SdkType2120 = {
-  spaceId: string;
-  operation: SdkType2086;
-  scope: SdkType2087;
-};
+type SdkType2119 = { deletedCount: number };
 
 type SdkType2121 = {
+  spaceId: string;
+  operation: SdkType2087;
+  scope: SdkType2088;
+};
+
+type SdkType2122 = {
   fileId?: SdkType7;
   id?: SdkType7;
   label?: SdkType7;
-  ttl?: SdkType2089;
+  ttl?: SdkType2090;
   allowDownload?: SdkType8;
   allowFeedback?: SdkType8;
 };
 
-type SdkType2119 = SdkType2120 & SdkType2121;
+type SdkType2120 = SdkType2121 & SdkType2122;
 
-type SdkType2123 = { token: string; readingId: string };
+type SdkType2124 = { token: string; readingId: string };
 
-type SdkType2124 = {};
+type SdkType2125 = {};
 
-type SdkType2122 = SdkType2123 & SdkType2124;
+type SdkType2123 = SdkType2124 & SdkType2125;
 
-type SdkType2125 = { url: string; filename?: SdkType7 };
+type SdkType2126 = { url: string; filename?: SdkType7 };
 
-type SdkType2127 = { token: string };
+type SdkType2128 = { token: string };
 
-type SdkType2128 = { describe?: SdkType8 };
+type SdkType2129 = { describe?: SdkType8 };
 
-type SdkType2126 = SdkType2127 & SdkType2128;
+type SdkType2127 = SdkType2128 & SdkType2129;
 
-type SdkType2131 = {
+type SdkType2132 = {
   page: number;
   url: string;
   width?: SdkType18;
   height?: SdkType18;
 };
 
-type SdkType2130 = SdkType2131[];
+type SdkType2131 = SdkType2132[];
 
-type SdkType2129 = {
+type SdkType2130 = {
   readingKind?: SdkType7;
   totalPages?: SdkType18;
   previewPages?: SdkType18;
-  deck?: SdkType1807;
+  deck?: SdkType1808;
   title: string;
   readingId: string;
   unavailable: boolean;
   allowDownload: boolean;
   allowFeedback: boolean;
-  pages: SdkType2130;
+  pages: SdkType2131;
 };
 
-type SdkType2133 = {
+type SdkType2134 = {
   token: string;
   readingId: string;
   nickname: string;
   content: string;
 };
 
-type SdkType2137 = { page: number };
+type SdkType2138 = { page: number };
 
-type SdkType2138 = {};
+type SdkType2139 = {};
 
-type SdkType2136 = SdkType2137 & SdkType2138;
+type SdkType2137 = SdkType2138 & SdkType2139;
 
-type SdkType2135 = undefined | SdkType2136;
+type SdkType2136 = undefined | SdkType2137;
 
-type SdkType2134 = { anchor?: SdkType2135 };
+type SdkType2135 = { anchor?: SdkType2136 };
 
-type SdkType2132 = SdkType2133 & SdkType2134;
+type SdkType2133 = SdkType2134 & SdkType2135;
 
-type SdkType2139 = { id: string };
+type SdkType2140 = { id: string };
 
-type SdkType2141 = { token: string; readingId: string };
+type SdkType2142 = { token: string; readingId: string };
 
-type SdkType2142 = { screenshots?: SdkType8 };
+type SdkType2143 = { screenshots?: SdkType8 };
 
-type SdkType2140 = SdkType2141 & SdkType2142;
+type SdkType2141 = SdkType2142 & SdkType2143;
 
-type SdkType2144 = undefined | SdkType2130;
+type SdkType2145 = undefined | SdkType2131;
 
-type SdkType2143 = {
+type SdkType2144 = {
   kind: string;
-  pages?: SdkType2144;
+  pages?: SdkType2145;
   language?: SdkType7;
   url?: SdkType7;
-  deck?: SdkType1807;
+  deck?: SdkType1808;
 };
 
-type SdkType2154 = 0[];
+type SdkType2155 = 0[];
 
-type SdkType2153 = { source: SdkType2154 };
+type SdkType2154 = { source: SdkType2155 };
 
-type SdkType2155 = {};
+type SdkType2156 = {};
 
-type SdkType2152 = SdkType2153 & SdkType2155;
+type SdkType2153 = SdkType2154 & SdkType2156;
 
-type SdkType2151 = { input_mode: "upload_files"; inputs: SdkType2152 };
+type SdkType2152 = { input_mode: "upload_files"; inputs: SdkType2153 };
 
-type SdkType2156 = { params?: SdkType1122 };
+type SdkType2157 = { params?: SdkType1123 };
 
-type SdkType2150 = SdkType2151 & SdkType2156;
+type SdkType2151 = SdkType2152 & SdkType2157;
 
-type SdkType2149 = { payload: SdkType2150; file_count: 1 };
+type SdkType2150 = { payload: SdkType2151; file_count: 1 };
 
-type SdkType2157 = {};
+type SdkType2158 = {};
 
-type SdkType2148 = SdkType2149 & SdkType2157;
+type SdkType2149 = SdkType2150 & SdkType2158;
 
-type SdkType2147 = SdkType2148[];
+type SdkType2148 = SdkType2149[];
 
-type SdkType2146 = { toolId: string; jobs: SdkType2147 };
+type SdkType2147 = { toolId: string; jobs: SdkType2148 };
 
-type SdkType2158 = { spaceId?: SdkType7 };
+type SdkType2159 = { spaceId?: SdkType7 };
 
-type SdkType2145 = SdkType2146 & SdkType2158;
+type SdkType2146 = SdkType2147 & SdkType2159;
 
-type SdkType2161 = string[];
+type SdkType2162 = string[];
 
-type SdkType2160 = { job_ids: SdkType2161 };
+type SdkType2161 = { job_ids: SdkType2162 };
 
-type SdkType2162 = { poll_after_ms: number };
+type SdkType2163 = { poll_after_ms: number };
 
-type SdkType2159 = { data: SdkType2160; meta: SdkType2162 };
+type SdkType2160 = { data: SdkType2161; meta: SdkType2163 };
 
-type SdkType2164 = { toolId: string };
+type SdkType2165 = { toolId: string };
 
-type SdkType2165 = {};
+type SdkType2166 = {};
 
-type SdkType2163 = SdkType2164 & SdkType2165;
+type SdkType2164 = SdkType2165 & SdkType2166;
 
-type SdkType2168 = { version: string; units: string; credits: number };
+type SdkType2169 = { version: string; units: string; credits: number };
 
-type SdkType2169 = { method: string; version: number };
+type SdkType2170 = { method: string; version: number };
 
-type SdkType2167 = {
+type SdkType2168 = {
   tool_id: string;
   enabled: boolean;
   params: SdkType106;
   policy: SdkType106;
   policy_defaults: SdkType106;
-  price: SdkType2168;
-  required_slave_capability: SdkType2169;
+  price: SdkType2169;
+  required_slave_capability: SdkType2170;
 };
 
-type SdkType2166 = { data: SdkType2167 };
+type SdkType2167 = { data: SdkType2168 };
 
-type SdkType2172 = "upload_files" | "upload_zip" | "url";
+type SdkType2173 = "upload_files" | "upload_zip" | "url";
 
-type SdkType2174 = {};
+type SdkType2175 = {};
 
-type SdkType2177 = number[];
+type SdkType2178 = number[];
 
-type SdkType2176 = undefined | SdkType2177;
+type SdkType2177 = undefined | SdkType2178;
 
-type SdkType2178 = undefined | 0;
+type SdkType2179 = undefined | 0;
 
-type SdkType2175 = {
-  source?: SdkType2176;
-  package?: SdkType2178;
+type SdkType2176 = {
+  source?: SdkType2177;
+  package?: SdkType2179;
   url?: SdkType7;
 };
 
-type SdkType2173 = SdkType2174 & SdkType2175;
+type SdkType2174 = SdkType2175 & SdkType2176;
 
-type SdkType2171 = {
+type SdkType2172 = {
   toolId: string;
-  input_mode: SdkType2172;
-  inputs: SdkType2173;
+  input_mode: SdkType2173;
+  inputs: SdkType2174;
 };
 
-type SdkType2179 = { params?: SdkType1122; spaceId?: SdkType7 };
+type SdkType2180 = { params?: SdkType1123; spaceId?: SdkType7 };
 
-type SdkType2170 = SdkType2171 & SdkType2179;
+type SdkType2171 = SdkType2172 & SdkType2180;
 
-type SdkType2181 = { job_id: string; status: "queued" };
+type SdkType2182 = { job_id: string; status: "queued" };
 
-type SdkType2180 = { data: SdkType2181; meta: SdkType2162 };
+type SdkType2181 = { data: SdkType2182; meta: SdkType2163 };
 
-type SdkType2183 = { toolId: string; jobId: string };
+type SdkType2184 = { toolId: string; jobId: string };
 
-type SdkType2184 = {};
+type SdkType2185 = {};
 
-type SdkType2182 = SdkType2183 & SdkType2184;
+type SdkType2183 = SdkType2184 & SdkType2185;
 
-type SdkType2186 = { toolId: string; jobId: string };
+type SdkType2187 = { toolId: string; jobId: string };
 
-type SdkType2187 = { billingSpaceId?: SdkType7 };
+type SdkType2188 = { billingSpaceId?: SdkType7 };
 
-type SdkType2185 = SdkType2186 & SdkType2187;
+type SdkType2186 = SdkType2187 & SdkType2188;
 
-type SdkType2191 = "full" | "partial";
+type SdkType2192 = "full" | "partial";
 
-type SdkType2193 = string[];
+type SdkType2194 = string[];
 
-type SdkType2192 = undefined | SdkType2193;
+type SdkType2193 = undefined | SdkType2194;
 
-type SdkType2195 = {
+type SdkType2196 = {
   name: string;
   filename: string;
   content_type: string;
@@ -9429,62 +9433,62 @@ type SdkType2195 = {
   expires_at: string;
 };
 
-type SdkType2194 = SdkType2195[];
+type SdkType2195 = SdkType2196[];
 
-type SdkType2190 = {
-  status: SdkType2191;
-  warnings?: SdkType2192;
-  outputs: SdkType2194;
+type SdkType2191 = {
+  status: SdkType2192;
+  warnings?: SdkType2193;
+  outputs: SdkType2195;
 };
 
-type SdkType2189 = { result: SdkType2190; delivery_remaining: number };
+type SdkType2190 = { result: SdkType2191; delivery_remaining: number };
 
-type SdkType2188 = { data: SdkType2189 };
+type SdkType2189 = { data: SdkType2190 };
 
-type SdkType2198 = "failed" | "processing" | "queued" | "succeeded";
+type SdkType2199 = "failed" | "processing" | "queued" | "succeeded";
 
-type SdkType2200 = { code: string };
+type SdkType2201 = { code: string };
 
-type SdkType2199 = null | SdkType2200;
+type SdkType2200 = null | SdkType2201;
 
-type SdkType2197 = {
+type SdkType2198 = {
   job_id: string;
-  status: SdkType2198;
+  status: SdkType2199;
   progress: SdkType127;
-  error: SdkType2199;
+  error: SdkType2200;
   expires_at: string;
   delivery_count: number;
   delivery_limit: 5;
   delivery_remaining: number;
 };
 
-type SdkType2196 = { data: SdkType2197; meta: SdkType2162 };
+type SdkType2197 = { data: SdkType2198; meta: SdkType2163 };
 
-type SdkType2202 = {
+type SdkType2203 = {
   toolId: string;
   event: "unsupported_format_selected";
   extension: string;
 };
 
-type SdkType2203 = {};
+type SdkType2204 = {};
 
-type SdkType2201 = SdkType2202 & SdkType2203;
+type SdkType2202 = SdkType2203 & SdkType2204;
 
-type SdkType2205 = { toolId: string; spaceId: string };
+type SdkType2206 = { toolId: string; spaceId: string };
 
-type SdkType2206 = { cursor?: SdkType7 };
+type SdkType2207 = { cursor?: SdkType7 };
 
-type SdkType2204 = SdkType2205 & SdkType2206;
+type SdkType2205 = SdkType2206 & SdkType2207;
 
-type SdkType2209 = SdkType2197[];
+type SdkType2210 = SdkType2198[];
 
-type SdkType2208 = { items: SdkType2209; next_cursor: SdkType12 };
+type SdkType2209 = { items: SdkType2210; next_cursor: SdkType12 };
 
-type SdkType2207 = { data: SdkType2208 };
+type SdkType2208 = { data: SdkType2209 };
 
-type SdkType2211 = { spaceId: string; idempotencyKey: string };
+type SdkType2212 = { spaceId: string; idempotencyKey: string };
 
-type SdkType2212 = {
+type SdkType2213 = {
   name?: SdkType7;
   bytes?: SdkType18;
   fileId?: SdkType7;
@@ -9492,31 +9496,31 @@ type SdkType2212 = {
   sampleId?: SdkType7;
 };
 
-type SdkType2210 = SdkType2211 & SdkType2212;
+type SdkType2211 = SdkType2212 & SdkType2213;
 
-type SdkType2215 = { url: string; method: string; headers: SdkType106 };
+type SdkType2216 = { url: string; method: string; headers: SdkType106 };
 
-type SdkType2214 = undefined | SdkType2215;
+type SdkType2215 = undefined | SdkType2216;
 
-type SdkType2213 = { id: string; upload?: SdkType2214 };
+type SdkType2214 = { id: string; upload?: SdkType2215 };
 
-type SdkType2217 = { spaceId: string; id: string };
+type SdkType2218 = { spaceId: string; id: string };
 
-type SdkType2218 = {};
+type SdkType2219 = {};
 
-type SdkType2216 = SdkType2217 & SdkType2218;
+type SdkType2217 = SdkType2218 & SdkType2219;
 
-type SdkType2220 = { spaceId: string; id: string };
+type SdkType2221 = { spaceId: string; id: string };
 
-type SdkType2221 = {};
+type SdkType2222 = {};
 
-type SdkType2219 = SdkType2220 & SdkType2221;
+type SdkType2220 = SdkType2221 & SdkType2222;
 
-type SdkType2223 = "Pro" | "Standard";
+type SdkType2224 = "Pro" | "Standard";
 
-type SdkType2224 = string[];
+type SdkType2225 = string[];
 
-type SdkType2222 = {
+type SdkType2223 = {
   id: string;
   name: string;
   status: string;
@@ -9531,7 +9535,7 @@ type SdkType2222 = {
   dirty: boolean;
   sample: boolean;
   error?: SdkType7;
-  model: SdkType2223;
+  model: SdkType2224;
   imageTranslate: boolean;
   useGlossary: boolean;
   tokens: number;
@@ -9540,50 +9544,50 @@ type SdkType2222 = {
   translatedImages: number;
   sourceUrl?: SdkType7;
   targetUrl?: SdkType7;
-  before: SdkType2224;
-  after: SdkType2224;
+  before: SdkType2225;
+  after: SdkType2225;
   canFull: boolean;
   canGlossary: boolean;
   canEdit: boolean;
 };
 
-type SdkType2226 = { spaceId: string; id: string };
+type SdkType2227 = { spaceId: string; id: string };
 
-type SdkType2227 = {};
+type SdkType2228 = {};
 
-type SdkType2225 = SdkType2226 & SdkType2227;
+type SdkType2226 = SdkType2227 & SdkType2228;
 
-type SdkType2230 = { page: number; source: string; target: string };
+type SdkType2231 = { page: number; source: string; target: string };
 
-type SdkType2229 = SdkType2230[];
+type SdkType2230 = SdkType2231[];
 
-type SdkType2228 = { rows: SdkType2229; version: number };
+type SdkType2229 = { rows: SdkType2230; version: number };
 
-type SdkType2233 = "source" | "target";
+type SdkType2234 = "source" | "target";
 
-type SdkType2232 = { spaceId: string; id: string; kind: SdkType2233 };
+type SdkType2233 = { spaceId: string; id: string; kind: SdkType2234 };
 
-type SdkType2234 = {};
+type SdkType2235 = {};
 
-type SdkType2231 = SdkType2232 & SdkType2234;
+type SdkType2232 = SdkType2233 & SdkType2235;
 
-type SdkType2235 = { url?: SdkType7; name: string; processing: boolean };
+type SdkType2236 = { url?: SdkType7; name: string; processing: boolean };
 
-type SdkType2237 = { spaceId: string; id: string };
+type SdkType2238 = { spaceId: string; id: string };
 
-type SdkType2238 = {};
+type SdkType2239 = {};
 
-type SdkType2236 = SdkType2237 & SdkType2238;
+type SdkType2237 = SdkType2238 & SdkType2239;
 
-type SdkType2239 = { rating: string; reasons: SdkType2224; comment: string };
+type SdkType2240 = { rating: string; reasons: SdkType2225; comment: string };
 
-type SdkType2241 = { spaceId: string };
+type SdkType2242 = { spaceId: string };
 
-type SdkType2242 = { offset?: SdkType18 };
+type SdkType2243 = { offset?: SdkType18 };
 
-type SdkType2240 = SdkType2241 & SdkType2242;
+type SdkType2241 = SdkType2242 & SdkType2243;
 
-type SdkType2245 = {
+type SdkType2246 = {
   id: string;
   name: string;
   status: string;
@@ -9598,7 +9602,7 @@ type SdkType2245 = {
   dirty: boolean;
   sample: boolean;
   error?: SdkType7;
-  model: SdkType2223;
+  model: SdkType2224;
   imageTranslate: boolean;
   useGlossary: boolean;
   tokens: number;
@@ -9607,142 +9611,142 @@ type SdkType2245 = {
   translatedImages: number;
 };
 
-type SdkType2244 = SdkType2245[];
+type SdkType2245 = SdkType2246[];
 
-type SdkType2243 = {
-  rows: SdkType2244;
+type SdkType2244 = {
+  rows: SdkType2245;
   count: number;
   uploadMB: number;
   pages: number;
 };
 
-type SdkType2250 = { index: number; text: string };
-
-type SdkType2251 = {};
-
-type SdkType2249 = SdkType2250 & SdkType2251;
-
-type SdkType2248 = SdkType2249[];
-
-type SdkType2247 = {
-  spaceId: string;
-  id: string;
-  changes: SdkType2248;
-  version: number;
-};
+type SdkType2251 = { index: number; text: string };
 
 type SdkType2252 = {};
 
-type SdkType2246 = SdkType2247 & SdkType2252;
+type SdkType2250 = SdkType2251 & SdkType2252;
 
-type SdkType2254 = { spaceId: string; id: string };
+type SdkType2249 = SdkType2250[];
 
-type SdkType2255 = {};
-
-type SdkType2253 = SdkType2254 & SdkType2255;
-
-type SdkType2257 = { spaceId: string; id: string };
-
-type SdkType2258 = {};
-
-type SdkType2256 = SdkType2257 & SdkType2258;
-
-type SdkType2260 = { spaceId: string };
-
-type SdkType2261 = {};
-
-type SdkType2259 = SdkType2260 & SdkType2261;
-
-type SdkType2264 = { id: string; name: string };
-
-type SdkType2263 = SdkType2264[];
-
-type SdkType2262 = { rows: SdkType2263 };
-
-type SdkType2266 = {
+type SdkType2248 = {
   spaceId: string;
   id: string;
-  kind: SdkType2233;
+  changes: SdkType2249;
+  version: number;
+};
+
+type SdkType2253 = {};
+
+type SdkType2247 = SdkType2248 & SdkType2253;
+
+type SdkType2255 = { spaceId: string; id: string };
+
+type SdkType2256 = {};
+
+type SdkType2254 = SdkType2255 & SdkType2256;
+
+type SdkType2258 = { spaceId: string; id: string };
+
+type SdkType2259 = {};
+
+type SdkType2257 = SdkType2258 & SdkType2259;
+
+type SdkType2261 = { spaceId: string };
+
+type SdkType2262 = {};
+
+type SdkType2260 = SdkType2261 & SdkType2262;
+
+type SdkType2265 = { id: string; name: string };
+
+type SdkType2264 = SdkType2265[];
+
+type SdkType2263 = { rows: SdkType2264 };
+
+type SdkType2267 = {
+  spaceId: string;
+  id: string;
+  kind: SdkType2234;
   name: string;
   version: number;
   idempotencyKey: string;
 };
 
-type SdkType2267 = { folderId?: SdkType7 };
+type SdkType2268 = { folderId?: SdkType7 };
 
-type SdkType2265 = SdkType2266 & SdkType2267;
+type SdkType2266 = SdkType2267 & SdkType2268;
 
-type SdkType2268 = {
+type SdkType2269 = {
   fileId?: SdkType7;
   uploadId?: SdkType7;
   processing: boolean;
 };
 
-type SdkType2270 = {
+type SdkType2271 = {
   spaceId: string;
   id: string;
-  from: SdkType792;
-  to: SdkType792;
-  model: SdkType2223;
+  from: SdkType793;
+  to: SdkType793;
+  model: SdkType2224;
   imageTranslate: boolean;
   useGlossary: boolean;
   idempotencyKey: string;
 };
 
-type SdkType2271 = {};
+type SdkType2272 = {};
 
-type SdkType2269 = SdkType2270 & SdkType2271;
+type SdkType2270 = SdkType2271 & SdkType2272;
 
-type SdkType2274 = "down" | "up";
+type SdkType2275 = "down" | "up";
 
-type SdkType2275 = string[];
+type SdkType2276 = string[];
 
-type SdkType2273 = {
-  rating: SdkType2274;
-  reasons: SdkType2275;
+type SdkType2274 = {
+  rating: SdkType2275;
+  reasons: SdkType2276;
   comment: string;
   spaceId: string;
   id: string;
 };
 
-type SdkType2276 = {};
+type SdkType2277 = {};
 
-type SdkType2272 = SdkType2273 & SdkType2276;
+type SdkType2273 = SdkType2274 & SdkType2277;
 
-type SdkType2278 = {
+type SdkType2279 = {
   spaceId: string;
   targetType: SdkType15;
   targetId: string;
   expectedRowVersion: number;
 };
 
-type SdkType2279 = { recursive?: SdkType8 };
+type SdkType2280 = { recursive?: SdkType8 };
 
-type SdkType2277 = SdkType2278 & SdkType2279;
+type SdkType2278 = SdkType2279 & SdkType2280;
 
-type SdkType2281 = { spaceId: string };
+type SdkType2282 = { spaceId: string };
 
-type SdkType2282 = { cursor?: SdkType7; limit?: SdkType18 };
+type SdkType2283 = { cursor?: SdkType7; limit?: SdkType18 };
 
-type SdkType2280 = SdkType2281 & SdkType2282;
+type SdkType2281 = SdkType2282 & SdkType2283;
 
-type SdkType2284 = SdkType729[];
+type SdkType2285 = SdkType730[];
 
-type SdkType2283 = { items: SdkType2284; nextCursor: SdkType12 };
+type SdkType2284 = { items: SdkType2285; nextCursor: SdkType12 };
 
-type SdkType2286 = {
+type SdkType2287 = {
   spaceId: string;
   entryId: string;
   expectedRowVersion: number;
 };
 
-type SdkType2287 = {};
+type SdkType2288 = {};
 
-type SdkType2285 = SdkType2286 & SdkType2287;
+type SdkType2286 = SdkType2287 & SdkType2288;
 
-type SdkType2288 = { targetType: SdkType15; targetId: string };
+type SdkType2289 = { targetType: SdkType15; targetId: string };
 
-type SdkType2290 = {
+type SdkType2291 = {
   spaceId: string;
   name: string;
   bytes: number;
@@ -9750,7 +9754,7 @@ type SdkType2290 = {
   expectedCurrentRevisionId: SdkType12;
 };
 
-type SdkType2291 = {
+type SdkType2292 = {
   fileId?: SdkType7;
   mediaType?: SdkType7;
   documentMetadata?: SdkType642;
@@ -9758,19 +9762,19 @@ type SdkType2291 = {
   idempotencyKey?: SdkType7;
 };
 
-type SdkType2289 = SdkType2290 & SdkType2291;
+type SdkType2290 = SdkType2291 & SdkType2292;
 
-type SdkType2294 = { url: string; method: string; headers: SdkType106 };
+type SdkType2295 = { url: string; method: string; headers: SdkType106 };
 
-type SdkType2293 = undefined | SdkType2294;
+type SdkType2294 = undefined | SdkType2295;
 
-type SdkType2297 = { number: number; etag: string };
+type SdkType2298 = { number: number; etag: string };
 
-type SdkType2296 = SdkType2297[];
+type SdkType2297 = SdkType2298[];
 
-type SdkType2295 = undefined | SdkType2296;
+type SdkType2296 = undefined | SdkType2297;
 
-type SdkType2292 = {
+type SdkType2293 = {
   id: string;
   spaceId: string;
   targetFileId: SdkType12;
@@ -9785,74 +9789,74 @@ type SdkType2292 = {
   createdAt: string;
   updatedAt: string;
   multipart?: SdkType8;
-  upload?: SdkType2293;
-  parts?: SdkType2295;
+  upload?: SdkType2294;
+  parts?: SdkType2296;
 };
 
-type SdkType2299 = { spaceId: string; id: string };
+type SdkType2300 = { spaceId: string; id: string };
 
-type SdkType2304 = { number: number; etag: string };
+type SdkType2305 = { number: number; etag: string };
 
-type SdkType2305 = {};
+type SdkType2306 = {};
 
-type SdkType2303 = SdkType2304 & SdkType2305;
+type SdkType2304 = SdkType2305 & SdkType2306;
 
-type SdkType2302 = SdkType2303[];
+type SdkType2303 = SdkType2304[];
 
-type SdkType2301 = undefined | SdkType2302;
+type SdkType2302 = undefined | SdkType2303;
 
-type SdkType2300 = { parts?: SdkType2301 };
+type SdkType2301 = { parts?: SdkType2302 };
 
-type SdkType2298 = SdkType2299 & SdkType2300;
+type SdkType2299 = SdkType2300 & SdkType2301;
 
-type SdkType2307 = { spaceId: string; id: string };
+type SdkType2308 = { spaceId: string; id: string };
 
-type SdkType2308 = {};
+type SdkType2309 = {};
 
-type SdkType2306 = SdkType2307 & SdkType2308;
+type SdkType2307 = SdkType2308 & SdkType2309;
 
-type SdkType2311 = number[];
+type SdkType2312 = number[];
 
-type SdkType2310 = { spaceId: string; id: string; partNumbers: SdkType2311 };
+type SdkType2311 = { spaceId: string; id: string; partNumbers: SdkType2312 };
 
-type SdkType2312 = {};
+type SdkType2313 = {};
 
-type SdkType2309 = SdkType2310 & SdkType2312;
+type SdkType2310 = SdkType2311 & SdkType2313;
 
-type SdkType2315 = {
+type SdkType2316 = {
   number: number;
   url: string;
   method: string;
   headers?: SdkType647;
 };
 
-type SdkType2314 = SdkType2315[];
+type SdkType2315 = SdkType2316[];
 
-type SdkType2313 = { id: string; parts: SdkType2314 };
+type SdkType2314 = { id: string; parts: SdkType2315 };
 
-type SdkType2317 = { spaceId: string; id: string };
+type SdkType2318 = { spaceId: string; id: string };
 
-type SdkType2318 = {};
+type SdkType2319 = {};
 
-type SdkType2316 = SdkType2317 & SdkType2318;
+type SdkType2317 = SdkType2318 & SdkType2319;
 
-type SdkType2319 = {
+type SdkType2320 = {
   id: string;
   mobile: string;
   oldCode?: SdkType7;
   newCode: string;
 };
 
-type SdkType2320 = { id: string; value: SdkType82 };
+type SdkType2321 = { id: string; value: SdkType82 };
 
-type SdkType2321 = { id: string; value: SdkType102 };
+type SdkType2322 = { id: string; value: SdkType102 };
 
-type SdkType2322 = { id: string };
+type SdkType2323 = { id: string };
 
-type SdkType2324 = { amount: number; initAmount: number };
+type SdkType2325 = { amount: number; initAmount: number };
 
-type SdkType2323 = {
-  credits: SdkType2324;
+type SdkType2324 = {
+  credits: SdkType2325;
   id: string;
   clerkUserId?: SdkType9;
   isGuest: boolean;
@@ -9888,18 +9892,18 @@ type SdkType2323 = {
   updatedAt: string;
 };
 
-type SdkType2325 = { _startIndex: number; _maxResults: number };
+type SdkType2326 = { _startIndex: number; _maxResults: number };
 
-type SdkType2326 = { rows: SdkType113; count: number };
+type SdkType2327 = { rows: SdkType113; count: number };
 
-type SdkType2327 = {
+type SdkType2328 = {
   _full: string;
   deviceId?: SdkType7;
   deviceType?: SdkType360;
   referrerUserId?: SdkType7;
 };
 
-type SdkType2328 = {
+type SdkType2329 = {
   id: string;
   clerkUserId?: SdkType9;
   isGuest: boolean;
@@ -9909,13 +9913,13 @@ type SdkType2328 = {
   preferredSpaceId: SdkType12;
 };
 
-type SdkType2329 = { id: string; lang: SdkType116 };
+type SdkType2330 = { id: string; lang: SdkType116 };
 
-type SdkType2330 = { userId: string };
+type SdkType2331 = { userId: string };
 
-type SdkType2331 = { success: boolean };
+type SdkType2332 = { success: boolean };
 
-type SdkType2332 = {
+type SdkType2333 = {
   timestamp: string;
   nonce: string;
   signature: string;
@@ -9923,47 +9927,47 @@ type SdkType2332 = {
   __raw?: SdkType7;
 };
 
-type SdkType2334 = { uid: string; verifier: string };
+type SdkType2335 = { uid: string; verifier: string };
 
-type SdkType2335 = {};
+type SdkType2336 = {};
 
-type SdkType2333 = SdkType2334 & SdkType2335;
+type SdkType2334 = SdkType2335 & SdkType2336;
 
-type SdkType2336 = { cancelled: true };
+type SdkType2337 = { cancelled: true };
 
-type SdkType2337 = { url: string; deviceType?: SdkType360 };
+type SdkType2338 = { url: string; deviceType?: SdkType360 };
 
-type SdkType2338 = {
+type SdkType2339 = {
   nonceStr: string;
   timestamp: number;
   signature: string;
   appId: string;
 };
 
-type SdkType2339 = { [key: string]: never };
+type SdkType2340 = { [key: string]: never };
 
-type SdkType2340 = { official: boolean; website: boolean };
+type SdkType2341 = { official: boolean; website: boolean };
 
-type SdkType2342 = {};
+type SdkType2343 = {};
 
-type SdkType2343 = { _?: SdkType18; deviceType?: SdkType360 };
+type SdkType2344 = { _?: SdkType18; deviceType?: SdkType360 };
 
-type SdkType2341 = SdkType2342 & SdkType2343;
+type SdkType2342 = SdkType2343 & SdkType2344;
 
-type SdkType2344 = {
+type SdkType2345 = {
   uid: string;
   url: string;
   verifier: string;
   expiresAt: number;
 };
 
-type SdkType2346 = {};
+type SdkType2347 = {};
 
-type SdkType2347 = { returnTo?: SdkType7 };
+type SdkType2348 = { returnTo?: SdkType7 };
 
-type SdkType2345 = SdkType2346 & SdkType2347;
+type SdkType2346 = SdkType2347 & SdkType2348;
 
-type SdkType2348 = {
+type SdkType2349 = {
   state: string;
   verifier: string;
   expiresAt: number;
@@ -9971,13 +9975,13 @@ type SdkType2348 = {
   redirectUri: string;
 };
 
-type SdkType2350 = { state: string; verifier: string; code: string };
+type SdkType2351 = { state: string; verifier: string; code: string };
 
-type SdkType2351 = {};
+type SdkType2352 = {};
 
-type SdkType2349 = SdkType2350 & SdkType2351;
+type SdkType2350 = SdkType2351 & SdkType2352;
 
-type SdkType2352 = { token: string; returnTo: string };
+type SdkType2353 = { token: string; returnTo: string };
 export type DeckflowApi = {
   "accessGrant.add": { params: SdkType1; result: SdkType10 };
   "accessGrant.apply": { params: SdkType13; result: SdkType20 };
@@ -10097,265 +10101,265 @@ export type DeckflowApi = {
   "file.content": { params: SdkType660; result: SdkType663 };
   "file.creationDetail": { params: SdkType664; result: SdkType667 };
   "file.detail": { params: SdkType669; result: SdkType672 };
-  "file.discover": { params: SdkType677; result: SdkType684 };
-  "file.download": { params: SdkType688; result: SdkType691 };
-  "file.duplicate": { params: SdkType692; result: SdkType695 };
-  "file.list": { params: SdkType696; result: SdkType702 };
-  "file.modify": { params: SdkType705; result: SdkType713 };
-  "file.move": { params: SdkType714; result: SdkType717 };
-  "file.previews": { params: SdkType718; result: SdkType722 };
-  "file.remove": { params: SdkType726; result: SdkType729 };
-  "fileLink.addQuote": { params: SdkType730; result: SdkType733 };
-  "fileLink.list": { params: SdkType735; result: SdkType739 };
-  "fileLink.removeQuote": { params: SdkType742; result: null };
-  "fileRef.add": { params: SdkType745; result: SdkType748 };
-  "fileRef.list": { params: SdkType750; result: SdkType753 };
-  "fileRef.remove": { params: SdkType755; result: SdkType758 };
-  "folder.add": { params: SdkType759; result: SdkType762 };
-  "folder.detail": { params: SdkType763; result: SdkType766 };
-  "folder.list": { params: SdkType767; result: SdkType770 };
-  "folder.modify": { params: SdkType773; result: SdkType776 };
-  "folder.move": { params: SdkType777; result: SdkType780 };
-  "folder.package": { params: SdkType781; result: any };
-  "folder.packageSummary": { params: SdkType782; result: SdkType783 };
-  "folder.remove": { params: SdkType787; result: SdkType729 };
-  "glossary.add": { params: SdkType790; result: SdkType794 };
-  "glossary.detail": { params: SdkType795; result: SdkType794 };
-  "glossary.list": { params: SdkType798; result: SdkType801 };
-  "glossary.modify": { params: SdkType803; result: SdkType794 };
-  "glossary.remove": { params: SdkType806; result: SdkType809 };
-  "glossary.removeByTargetLang": { params: SdkType810; result: SdkType809 };
-  "home.index": { params: SdkType813; result: SdkType814 };
-  "invite.remove": { params: SdkType846; result: void };
-  "invite.resendInfo": { params: SdkType847; result: void };
-  "library.archive": { params: SdkType848; result: SdkType857 };
-  "library.archiveJob": { params: SdkType858; result: SdkType861 };
-  "library.archiveLookup": { params: SdkType864; result: SdkType867 };
-  "library.archivePreview": { params: SdkType872; result: SdkType875 };
-  "library.compress": { params: SdkType876; result: SdkType879 };
-  "library.listMarked": { params: SdkType880; result: SdkType883 };
-  "library.setStar": { params: SdkType884; result: SdkType887 };
-  "library.updateTags": { params: SdkType888; result: SdkType899 };
-  "lifecycle.apply": { params: SdkType900; result: SdkType904 };
-  "lifecycle.review": { params: SdkType917; result: SdkType904 };
-  "my.addSpace": { params: SdkType920; result: SdkType921 };
-  "my.respondSpaceInvite": { params: SdkType922; result: SdkType924 };
-  "my.setPreferredSpace": { params: SdkType927; result: SdkType930 };
-  "my.spaceInvites": { params: SdkType931; result: SdkType932 };
-  "my.spaces": { params: SdkType936; result: SdkType937 };
-  "order.addByAdmin": { params: SdkType940; result: SdkType941 };
-  "order.addByAlipay": { params: SdkType942; result: SdkType946 };
-  "order.addByWechat": { params: SdkType947; result: SdkType951 };
-  "order.deliver": { params: SdkType954; result: SdkType955 };
-  "order.detail": { params: SdkType956; result: SdkType957 };
-  "order.setInvoice": { params: SdkType958; result: SdkType959 };
-  "order.status": { params: SdkType960; result: SdkType961 };
-  "payment.notifyFromAlipay": { params: SdkType963; result: SdkType965 };
-  "payment.notifyFromWechat": { params: SdkType966; result: void };
-  "permission.detail": { params: SdkType968; result: SdkType971 };
-  "platform.addExtract": { params: SdkType973; result: SdkType979 };
-  "platform.addRender": { params: SdkType980; result: SdkType979 };
-  "platform.addTranslation": { params: SdkType985; result: SdkType979 };
-  "platform.extractDetail": { params: SdkType990; result: SdkType993 };
-  "platform.renderDetail": { params: SdkType1005; result: SdkType1009 };
-  "platform.translationDetail": { params: SdkType990; result: SdkType1016 };
-  "platform.translationDiff": { params: SdkType990; result: SdkType1019 };
-  "platform.translationDownload": { params: SdkType990; result: SdkType1023 };
-  "platform.translationModifyAfter": { params: SdkType1024; result: void };
-  "region.list": { params: SdkType1032; result: SdkType1035 };
-  "revision.add": { params: SdkType1038; result: SdkType1041 };
-  "revision.content": { params: SdkType1043; result: SdkType1046 };
-  "revision.detail": { params: SdkType1047; result: SdkType1041 };
-  "revision.enableDeckPreview": { params: SdkType1050; result: any };
-  "revision.list": { params: SdkType1051; result: SdkType1054 };
-  "revision.members": { params: SdkType1057; result: SdkType1061 };
-  "revision.parsed": { params: SdkType1067; result: SdkType1071 };
-  "revision.presentation": { params: SdkType1081; result: SdkType1084 };
-  "revision.remove": { params: SdkType1090; result: SdkType1093 };
-  "revision.restore": { params: SdkType1094; result: SdkType1097 };
-  "revisionFeedback.list": { params: SdkType1098; result: SdkType1101 };
-  "revisionFeedback.remove": { params: SdkType1104; result: SdkType106 };
-  "revisionFeedback.resolve": { params: SdkType1107; result: SdkType106 };
-  "search.answer": { params: SdkType1110; result: SdkType1125 };
-  "search.answerCoverage": { params: SdkType1244; result: SdkType1247 };
-  "search.capabilities": { params: SdkType1249; result: SdkType1252 };
-  "search.coverage": { params: SdkType1380; result: SdkType1135 };
-  "search.deployment": { params: SdkType1383; result: SdkType1386 };
-  "search.evidence": { params: SdkType1391; result: SdkType1398 };
-  "search.find": { params: SdkType1408; result: SdkType1414 };
-  "search.largest": { params: SdkType1443; result: SdkType1447 };
-  "search.query": { params: SdkType1450; result: SdkType1414 };
-  "search.sections": { params: SdkType1454; result: SdkType1457 };
-  "search.segment": { params: SdkType1461; result: SdkType1464 };
-  "search.transcript": { params: SdkType1465; result: SdkType1468 };
-  "search.usage": { params: SdkType1471; result: SdkType1474 };
-  "searchIndex.detail": { params: SdkType1477; result: SdkType1480 };
-  "searchIndex.list": { params: SdkType1513; result: SdkType1516 };
-  "searchIndex.rebuild": { params: SdkType1518; result: SdkType1521 };
-  "searchSetting.detail": { params: SdkType1522; result: SdkType1525 };
-  "searchSetting.modify": { params: SdkType1534; result: SdkType1537 };
-  "shareDomain.custom": { params: SdkType1538; result: SdkType1541 };
-  "shareDomain.detail": { params: SdkType1548; result: SdkType1541 };
-  "shareDomain.remove": { params: SdkType1551; result: SdkType1541 };
-  "shareDomain.resolve": { params: SdkType1554; result: SdkType1558 };
-  "shareDomain.subdomain": { params: SdkType1559; result: SdkType1541 };
-  "shareDomain.verify": { params: SdkType1562; result: SdkType1541 };
-  "sharePage.activity": { params: SdkType1565; result: SdkType1569 };
-  "sharePage.add": { params: SdkType1572; result: SdkType1585 };
-  "sharePage.addItem": { params: SdkType1591; result: SdkType1599 };
-  "sharePage.attachments": { params: SdkType1602; result: SdkType1605 };
-  "sharePage.audit": { params: SdkType1609; result: SdkType1612 };
-  "sharePage.channelCost": { params: SdkType1615; result: SdkType1619 };
-  "sharePage.configureGate": { params: SdkType1620; result: SdkType1643 };
-  "sharePage.detail": { params: SdkType1644; result: SdkType1647 };
-  "sharePage.earnings": { params: SdkType1660; result: SdkType1663 };
-  "sharePage.editAttachments": { params: SdkType1668; result: SdkType1674 };
-  "sharePage.grants": { params: SdkType1675; result: SdkType1678 };
-  "sharePage.impact": { params: SdkType1681; result: SdkType1684 };
-  "sharePage.importWhitelist": { params: SdkType1685; result: SdkType1688 };
-  "sharePage.list": { params: SdkType1690; result: SdkType1693 };
-  "sharePage.manageWhitelist": { params: SdkType1695; result: SdkType1701 };
-  "sharePage.modify": { params: SdkType1702; result: SdkType1585 };
-  "sharePage.modifyItem": { params: SdkType1707; result: SdkType1711 };
-  "sharePage.modifyWhitelist": { params: SdkType1712; result: SdkType1718 };
-  "sharePage.orders": { params: SdkType1719; result: SdkType1722 };
-  "sharePage.prepare": { params: SdkType1725; result: SdkType1728 };
-  "sharePage.preview": { params: SdkType1731; result: SdkType1735 };
-  "sharePage.refund": { params: SdkType1740; result: SdkType1743 };
-  "sharePage.remove": { params: SdkType1744; result: SdkType1585 };
-  "sharePage.removeItem": { params: SdkType1747; result: SdkType1750 };
-  "sharePage.reorder": { params: SdkType1751; result: SdkType1754 };
-  "sharePage.restore": { params: SdkType1755; result: SdkType1585 };
-  "sharePage.revoke": { params: SdkType1758; result: SdkType1761 };
-  "sharePage.settlement": { params: SdkType1762; result: SdkType1766 };
-  "sharePage.submissions": { params: SdkType1767; result: SdkType1770 };
-  "sharePage.summary": { params: SdkType1773; result: SdkType1776 };
-  "sharePage.whitelistRows": { params: SdkType1777; result: SdkType1780 };
-  "sharePage.whitelists": { params: SdkType1784; result: SdkType1787 };
-  "sharePublic.attachments": { params: SdkType1794; result: SdkType1605 };
+  "file.discover": { params: SdkType677; result: SdkType685 };
+  "file.download": { params: SdkType689; result: SdkType692 };
+  "file.duplicate": { params: SdkType693; result: SdkType696 };
+  "file.list": { params: SdkType697; result: SdkType703 };
+  "file.modify": { params: SdkType706; result: SdkType714 };
+  "file.move": { params: SdkType715; result: SdkType718 };
+  "file.previews": { params: SdkType719; result: SdkType723 };
+  "file.remove": { params: SdkType727; result: SdkType730 };
+  "fileLink.addQuote": { params: SdkType731; result: SdkType734 };
+  "fileLink.list": { params: SdkType736; result: SdkType740 };
+  "fileLink.removeQuote": { params: SdkType743; result: null };
+  "fileRef.add": { params: SdkType746; result: SdkType749 };
+  "fileRef.list": { params: SdkType751; result: SdkType754 };
+  "fileRef.remove": { params: SdkType756; result: SdkType759 };
+  "folder.add": { params: SdkType760; result: SdkType763 };
+  "folder.detail": { params: SdkType764; result: SdkType767 };
+  "folder.list": { params: SdkType768; result: SdkType771 };
+  "folder.modify": { params: SdkType774; result: SdkType777 };
+  "folder.move": { params: SdkType778; result: SdkType781 };
+  "folder.package": { params: SdkType782; result: any };
+  "folder.packageSummary": { params: SdkType783; result: SdkType784 };
+  "folder.remove": { params: SdkType788; result: SdkType730 };
+  "glossary.add": { params: SdkType791; result: SdkType795 };
+  "glossary.detail": { params: SdkType796; result: SdkType795 };
+  "glossary.list": { params: SdkType799; result: SdkType802 };
+  "glossary.modify": { params: SdkType804; result: SdkType795 };
+  "glossary.remove": { params: SdkType807; result: SdkType810 };
+  "glossary.removeByTargetLang": { params: SdkType811; result: SdkType810 };
+  "home.index": { params: SdkType814; result: SdkType815 };
+  "invite.remove": { params: SdkType847; result: void };
+  "invite.resendInfo": { params: SdkType848; result: void };
+  "library.archive": { params: SdkType849; result: SdkType858 };
+  "library.archiveJob": { params: SdkType859; result: SdkType862 };
+  "library.archiveLookup": { params: SdkType865; result: SdkType868 };
+  "library.archivePreview": { params: SdkType873; result: SdkType876 };
+  "library.compress": { params: SdkType877; result: SdkType880 };
+  "library.listMarked": { params: SdkType881; result: SdkType884 };
+  "library.setStar": { params: SdkType885; result: SdkType888 };
+  "library.updateTags": { params: SdkType889; result: SdkType900 };
+  "lifecycle.apply": { params: SdkType901; result: SdkType905 };
+  "lifecycle.review": { params: SdkType918; result: SdkType905 };
+  "my.addSpace": { params: SdkType921; result: SdkType922 };
+  "my.respondSpaceInvite": { params: SdkType923; result: SdkType925 };
+  "my.setPreferredSpace": { params: SdkType928; result: SdkType931 };
+  "my.spaceInvites": { params: SdkType932; result: SdkType933 };
+  "my.spaces": { params: SdkType937; result: SdkType938 };
+  "order.addByAdmin": { params: SdkType941; result: SdkType942 };
+  "order.addByAlipay": { params: SdkType943; result: SdkType947 };
+  "order.addByWechat": { params: SdkType948; result: SdkType952 };
+  "order.deliver": { params: SdkType955; result: SdkType956 };
+  "order.detail": { params: SdkType957; result: SdkType958 };
+  "order.setInvoice": { params: SdkType959; result: SdkType960 };
+  "order.status": { params: SdkType961; result: SdkType962 };
+  "payment.notifyFromAlipay": { params: SdkType964; result: SdkType966 };
+  "payment.notifyFromWechat": { params: SdkType967; result: void };
+  "permission.detail": { params: SdkType969; result: SdkType972 };
+  "platform.addExtract": { params: SdkType974; result: SdkType980 };
+  "platform.addRender": { params: SdkType981; result: SdkType980 };
+  "platform.addTranslation": { params: SdkType986; result: SdkType980 };
+  "platform.extractDetail": { params: SdkType991; result: SdkType994 };
+  "platform.renderDetail": { params: SdkType1006; result: SdkType1010 };
+  "platform.translationDetail": { params: SdkType991; result: SdkType1017 };
+  "platform.translationDiff": { params: SdkType991; result: SdkType1020 };
+  "platform.translationDownload": { params: SdkType991; result: SdkType1024 };
+  "platform.translationModifyAfter": { params: SdkType1025; result: void };
+  "region.list": { params: SdkType1033; result: SdkType1036 };
+  "revision.add": { params: SdkType1039; result: SdkType1042 };
+  "revision.content": { params: SdkType1044; result: SdkType1047 };
+  "revision.detail": { params: SdkType1048; result: SdkType1042 };
+  "revision.enableDeckPreview": { params: SdkType1051; result: any };
+  "revision.list": { params: SdkType1052; result: SdkType1055 };
+  "revision.members": { params: SdkType1058; result: SdkType1062 };
+  "revision.parsed": { params: SdkType1068; result: SdkType1072 };
+  "revision.presentation": { params: SdkType1082; result: SdkType1085 };
+  "revision.remove": { params: SdkType1091; result: SdkType1094 };
+  "revision.restore": { params: SdkType1095; result: SdkType1098 };
+  "revisionFeedback.list": { params: SdkType1099; result: SdkType1102 };
+  "revisionFeedback.remove": { params: SdkType1105; result: SdkType106 };
+  "revisionFeedback.resolve": { params: SdkType1108; result: SdkType106 };
+  "search.answer": { params: SdkType1111; result: SdkType1126 };
+  "search.answerCoverage": { params: SdkType1245; result: SdkType1248 };
+  "search.capabilities": { params: SdkType1250; result: SdkType1253 };
+  "search.coverage": { params: SdkType1381; result: SdkType1136 };
+  "search.deployment": { params: SdkType1384; result: SdkType1387 };
+  "search.evidence": { params: SdkType1392; result: SdkType1399 };
+  "search.find": { params: SdkType1409; result: SdkType1415 };
+  "search.largest": { params: SdkType1444; result: SdkType1448 };
+  "search.query": { params: SdkType1451; result: SdkType1415 };
+  "search.sections": { params: SdkType1455; result: SdkType1458 };
+  "search.segment": { params: SdkType1462; result: SdkType1465 };
+  "search.transcript": { params: SdkType1466; result: SdkType1469 };
+  "search.usage": { params: SdkType1472; result: SdkType1475 };
+  "searchIndex.detail": { params: SdkType1478; result: SdkType1481 };
+  "searchIndex.list": { params: SdkType1514; result: SdkType1517 };
+  "searchIndex.rebuild": { params: SdkType1519; result: SdkType1522 };
+  "searchSetting.detail": { params: SdkType1523; result: SdkType1526 };
+  "searchSetting.modify": { params: SdkType1535; result: SdkType1538 };
+  "shareDomain.custom": { params: SdkType1539; result: SdkType1542 };
+  "shareDomain.detail": { params: SdkType1549; result: SdkType1542 };
+  "shareDomain.remove": { params: SdkType1552; result: SdkType1542 };
+  "shareDomain.resolve": { params: SdkType1555; result: SdkType1559 };
+  "shareDomain.subdomain": { params: SdkType1560; result: SdkType1542 };
+  "shareDomain.verify": { params: SdkType1563; result: SdkType1542 };
+  "sharePage.activity": { params: SdkType1566; result: SdkType1570 };
+  "sharePage.add": { params: SdkType1573; result: SdkType1586 };
+  "sharePage.addItem": { params: SdkType1592; result: SdkType1600 };
+  "sharePage.attachments": { params: SdkType1603; result: SdkType1606 };
+  "sharePage.audit": { params: SdkType1610; result: SdkType1613 };
+  "sharePage.channelCost": { params: SdkType1616; result: SdkType1620 };
+  "sharePage.configureGate": { params: SdkType1621; result: SdkType1644 };
+  "sharePage.detail": { params: SdkType1645; result: SdkType1648 };
+  "sharePage.earnings": { params: SdkType1661; result: SdkType1664 };
+  "sharePage.editAttachments": { params: SdkType1669; result: SdkType1675 };
+  "sharePage.grants": { params: SdkType1676; result: SdkType1679 };
+  "sharePage.impact": { params: SdkType1682; result: SdkType1685 };
+  "sharePage.importWhitelist": { params: SdkType1686; result: SdkType1689 };
+  "sharePage.list": { params: SdkType1691; result: SdkType1694 };
+  "sharePage.manageWhitelist": { params: SdkType1696; result: SdkType1702 };
+  "sharePage.modify": { params: SdkType1703; result: SdkType1586 };
+  "sharePage.modifyItem": { params: SdkType1708; result: SdkType1712 };
+  "sharePage.modifyWhitelist": { params: SdkType1713; result: SdkType1719 };
+  "sharePage.orders": { params: SdkType1720; result: SdkType1723 };
+  "sharePage.prepare": { params: SdkType1726; result: SdkType1729 };
+  "sharePage.preview": { params: SdkType1732; result: SdkType1736 };
+  "sharePage.refund": { params: SdkType1741; result: SdkType1744 };
+  "sharePage.remove": { params: SdkType1745; result: SdkType1586 };
+  "sharePage.removeItem": { params: SdkType1748; result: SdkType1751 };
+  "sharePage.reorder": { params: SdkType1752; result: SdkType1755 };
+  "sharePage.restore": { params: SdkType1756; result: SdkType1586 };
+  "sharePage.revoke": { params: SdkType1759; result: SdkType1762 };
+  "sharePage.settlement": { params: SdkType1763; result: SdkType1767 };
+  "sharePage.submissions": { params: SdkType1768; result: SdkType1771 };
+  "sharePage.summary": { params: SdkType1774; result: SdkType1777 };
+  "sharePage.whitelistRows": { params: SdkType1778; result: SdkType1781 };
+  "sharePage.whitelists": { params: SdkType1785; result: SdkType1788 };
+  "sharePublic.attachments": { params: SdkType1795; result: SdkType1606 };
   "sharePublic.createTransferTicket": {
-    params: SdkType1797;
-    result: SdkType1801;
+    params: SdkType1798;
+    result: SdkType1802;
   };
-  "sharePublic.delivery": { params: SdkType1802; result: SdkType1806 };
-  "sharePublic.document": { params: SdkType1815; result: SdkType1818 };
-  "sharePublic.gates": { params: SdkType1827; result: SdkType1830 };
-  "sharePublic.metadata": { params: SdkType1839; result: SdkType1842 };
-  "sharePublic.open": { params: SdkType1846; result: SdkType1849 };
-  "sharePublic.order": { params: SdkType1854; result: SdkType1857 };
-  "sharePublic.recover": { params: SdkType1858; result: SdkType1862 };
-  "sharePublic.report": { params: SdkType1864; result: SdkType1868 };
-  "sharePublic.session": { params: SdkType1869; result: SdkType1872 };
-  "sharePublic.unlock": { params: SdkType1873; result: SdkType1876 };
-  "sharePublic.verify": { params: SdkType1878; result: SdkType1881 };
-  "shareTransfer.claim": { params: SdkType1883; result: SdkType1886 };
-  "shareTransfer.confirm": { params: SdkType1887; result: SdkType1890 };
-  "slave.add": { params: SdkType1891; result: SdkType1895 };
-  "slave.changeScopes": { params: SdkType1898; result: SdkType1904 };
-  "slave.changeStatus": { params: SdkType1905; result: SdkType1904 };
-  "slave.deploy": { params: SdkType1906; result: void };
-  "slave.detail": { params: SdkType1907; result: SdkType1908 };
-  "slave.envBatch": { params: SdkType1909; result: SdkType1912 };
-  "slave.envControl": { params: SdkType1919; result: SdkType1912 };
-  "slave.envDetail": { params: SdkType1909; result: SdkType1923 };
-  "slave.envPublish": { params: SdkType1932; result: SdkType1943 };
-  "slave.envReveal": { params: SdkType1946; result: SdkType1949 };
-  "slave.envSync": { params: SdkType1950; result: SdkType1954 };
-  "slave.list": { params: SdkType1956; result: SdkType1957 };
-  "slave.modify": { params: SdkType1960; result: SdkType1904 };
-  "slave.reload": { params: SdkType1964; result: void };
-  "slave.remove": { params: SdkType1965; result: void };
-  "slave.report": { params: SdkType1966; result: SdkType1972 };
-  "slave.resetSecret": { params: SdkType1977; result: SdkType1978 };
-  "slave.stop": { params: SdkType1979; result: void };
-  "space.addInvite": { params: SdkType1980; result: SdkType1983 };
-  "space.cancelDeletion": { params: SdkType1985; result: SdkType1988 };
-  "space.changeStatus": { params: SdkType1992; result: SdkType1993 };
-  "space.deletionPreflight": { params: SdkType1994; result: SdkType1988 };
-  "space.deletionStatus": { params: SdkType1997; result: SdkType1988 };
-  "space.detail": { params: SdkType2000; result: SdkType2001 };
-  "space.invites": { params: SdkType2008; result: SdkType2011 };
-  "space.joinByInviteCode": { params: SdkType2015; result: SdkType2016 };
-  "space.list": { params: SdkType2018; result: SdkType2019 };
-  "space.packageLogs": { params: SdkType2022; result: SdkType2023 };
-  "space.packages": { params: SdkType2033; result: SdkType2034 };
+  "sharePublic.delivery": { params: SdkType1803; result: SdkType1807 };
+  "sharePublic.document": { params: SdkType1816; result: SdkType1819 };
+  "sharePublic.gates": { params: SdkType1828; result: SdkType1831 };
+  "sharePublic.metadata": { params: SdkType1840; result: SdkType1843 };
+  "sharePublic.open": { params: SdkType1847; result: SdkType1850 };
+  "sharePublic.order": { params: SdkType1855; result: SdkType1858 };
+  "sharePublic.recover": { params: SdkType1859; result: SdkType1863 };
+  "sharePublic.report": { params: SdkType1865; result: SdkType1869 };
+  "sharePublic.session": { params: SdkType1870; result: SdkType1873 };
+  "sharePublic.unlock": { params: SdkType1874; result: SdkType1877 };
+  "sharePublic.verify": { params: SdkType1879; result: SdkType1882 };
+  "shareTransfer.claim": { params: SdkType1884; result: SdkType1887 };
+  "shareTransfer.confirm": { params: SdkType1888; result: SdkType1891 };
+  "slave.add": { params: SdkType1892; result: SdkType1896 };
+  "slave.changeScopes": { params: SdkType1899; result: SdkType1905 };
+  "slave.changeStatus": { params: SdkType1906; result: SdkType1905 };
+  "slave.deploy": { params: SdkType1907; result: void };
+  "slave.detail": { params: SdkType1908; result: SdkType1909 };
+  "slave.envBatch": { params: SdkType1910; result: SdkType1913 };
+  "slave.envControl": { params: SdkType1920; result: SdkType1913 };
+  "slave.envDetail": { params: SdkType1910; result: SdkType1924 };
+  "slave.envPublish": { params: SdkType1933; result: SdkType1944 };
+  "slave.envReveal": { params: SdkType1947; result: SdkType1950 };
+  "slave.envSync": { params: SdkType1951; result: SdkType1955 };
+  "slave.list": { params: SdkType1957; result: SdkType1958 };
+  "slave.modify": { params: SdkType1961; result: SdkType1905 };
+  "slave.reload": { params: SdkType1965; result: void };
+  "slave.remove": { params: SdkType1966; result: void };
+  "slave.report": { params: SdkType1967; result: SdkType1973 };
+  "slave.resetSecret": { params: SdkType1978; result: SdkType1979 };
+  "slave.stop": { params: SdkType1980; result: void };
+  "space.addInvite": { params: SdkType1981; result: SdkType1984 };
+  "space.cancelDeletion": { params: SdkType1986; result: SdkType1989 };
+  "space.changeStatus": { params: SdkType1993; result: SdkType1994 };
+  "space.deletionPreflight": { params: SdkType1995; result: SdkType1989 };
+  "space.deletionStatus": { params: SdkType1998; result: SdkType1989 };
+  "space.detail": { params: SdkType2001; result: SdkType2002 };
+  "space.invites": { params: SdkType2009; result: SdkType2012 };
+  "space.joinByInviteCode": { params: SdkType2016; result: SdkType2017 };
+  "space.list": { params: SdkType2019; result: SdkType2020 };
+  "space.packageLogs": { params: SdkType2023; result: SdkType2024 };
+  "space.packages": { params: SdkType2034; result: SdkType2035 };
   "space.receiveWeeklyPackage": { params: SdkType491; result: SdkType456 };
-  "space.rename": { params: SdkType2038; result: SdkType1993 };
-  "space.requestDeletion": { params: SdkType2039; result: SdkType1988 };
-  "space.setAvatar": { params: SdkType2042; result: SdkType1993 };
-  "space.users": { params: SdkType2044; result: SdkType2048 };
-  "spaceUser.changeRole": { params: SdkType2050; result: boolean };
-  "spaceUser.changeStatus": { params: SdkType2051; result: boolean };
-  "spaceUser.detail": { params: SdkType2053; result: SdkType2017 };
-  "spaceUser.remove": { params: SdkType2054; result: boolean };
-  "spaceUser.rename": { params: SdkType2055; result: boolean };
-  "spaceUser.setAvatar": { params: SdkType2056; result: SdkType2017 };
-  "stripe.addOrder": { params: SdkType2057; result: SdkType2058 };
-  "stripe.callback": { params: SdkType2059; result: void };
-  "tag.add": { params: SdkType2060; result: SdkType2063 };
-  "tag.getFavorites": { params: SdkType2065; result: SdkType2068 };
-  "tag.list": { params: SdkType2069; result: SdkType2072 };
-  "tag.modify": { params: SdkType2074; result: SdkType2063 };
-  "tag.remove": { params: SdkType2077; result: SdkType2080 };
-  "tag.setFavorites": { params: SdkType2081; result: SdkType2068 };
-  "temporaryLink.apply": { params: SdkType2084; result: SdkType2090 };
-  "temporaryLink.create": { params: SdkType2093; result: SdkType2096 };
-  "temporaryLink.detail": { params: SdkType2097; result: SdkType2100 };
-  "temporaryLink.disable": { params: SdkType2101; result: SdkType2104 };
-  "temporaryLink.list": { params: SdkType2105; result: SdkType2108 };
-  "temporaryLink.modify": { params: SdkType2111; result: SdkType2114 };
-  "temporaryLink.remove": { params: SdkType2115; result: SdkType2118 };
-  "temporaryLink.review": { params: SdkType2119; result: SdkType2090 };
-  "temporaryPublic.download": { params: SdkType2122; result: SdkType2125 };
-  "temporaryPublic.open": { params: SdkType2126; result: SdkType2129 };
-  "temporaryPublic.submit": { params: SdkType2132; result: SdkType2139 };
-  "temporaryPublic.view": { params: SdkType2140; result: SdkType2143 };
-  "tool.batch": { params: SdkType2145; result: SdkType2159 };
-  "tool.capabilities": { params: SdkType2163; result: SdkType2166 };
-  "tool.create": { params: SdkType2170; result: SdkType2180 };
-  "tool.delete": { params: SdkType2182; result: null };
-  "tool.delivery": { params: SdkType2185; result: SdkType2188 };
-  "tool.detail": { params: SdkType2182; result: SdkType2196 };
-  "tool.formatInterest": { params: SdkType2201; result: null };
-  "tool.list": { params: SdkType2204; result: SdkType2207 };
-  "translation.add": { params: SdkType2210; result: SdkType2213 };
-  "translation.complete": { params: SdkType2216; result: SdkType809 };
-  "translation.detail": { params: SdkType2219; result: SdkType2222 };
-  "translation.diff": { params: SdkType2225; result: SdkType2228 };
-  "translation.down": { params: SdkType2231; result: SdkType2235 };
-  "translation.feedback": { params: SdkType2236; result: SdkType2239 };
-  "translation.list": { params: SdkType2240; result: SdkType2243 };
-  "translation.modifyAfter": { params: SdkType2246; result: SdkType809 };
-  "translation.remove": { params: SdkType2253; result: SdkType809 };
-  "translation.resnapImage": { params: SdkType2256; result: SdkType809 };
-  "translation.samples": { params: SdkType2259; result: SdkType2262 };
-  "translation.save": { params: SdkType2265; result: SdkType2268 };
-  "translation.start": { params: SdkType2269; result: SdkType809 };
-  "translation.submitFeedback": { params: SdkType2272; result: SdkType809 };
-  "trash.add": { params: SdkType2277; result: SdkType729 };
-  "trash.list": { params: SdkType2280; result: SdkType2283 };
-  "trash.purge": { params: SdkType2285; result: SdkType338 };
-  "trash.restore": { params: SdkType2285; result: SdkType2288 };
-  "uploadSession.add": { params: SdkType2289; result: SdkType2292 };
-  "uploadSession.complete": { params: SdkType2298; result: SdkType2292 };
-  "uploadSession.detail": { params: SdkType2306; result: SdkType2292 };
-  "uploadSession.parts": { params: SdkType2309; result: SdkType2313 };
-  "uploadSession.remove": { params: SdkType2316; result: null };
-  "user.changeMobile": { params: SdkType2319; result: SdkType114 };
-  "user.changeRole": { params: SdkType2320; result: SdkType114 };
-  "user.changeStatus": { params: SdkType2321; result: SdkType114 };
-  "user.detail": { params: SdkType2322; result: SdkType2323 };
-  "user.list": { params: SdkType2325; result: SdkType2326 };
-  "user.self": { params: SdkType2327; result: SdkType2328 };
-  "user.setLang": { params: SdkType2329; result: SdkType114 };
-  "user.unlinkWechat": { params: SdkType2330; result: SdkType2331 };
-  "wechat.callback": { params: SdkType2332; result: string };
-  "wechat.cancelLogin": { params: SdkType2333; result: SdkType2336 };
-  "wechat.jsapiSignature": { params: SdkType2337; result: SdkType2338 };
-  "wechat.loginOptions": { params: SdkType2339; result: SdkType2340 };
-  "wechat.sceneQrcode": { params: SdkType2341; result: SdkType2344 };
-  "wechat.websiteLogin": { params: SdkType2345; result: SdkType2348 };
-  "wechat.websiteSession": { params: SdkType2349; result: SdkType2352 };
+  "space.rename": { params: SdkType2039; result: SdkType1994 };
+  "space.requestDeletion": { params: SdkType2040; result: SdkType1989 };
+  "space.setAvatar": { params: SdkType2043; result: SdkType1994 };
+  "space.users": { params: SdkType2045; result: SdkType2049 };
+  "spaceUser.changeRole": { params: SdkType2051; result: boolean };
+  "spaceUser.changeStatus": { params: SdkType2052; result: boolean };
+  "spaceUser.detail": { params: SdkType2054; result: SdkType2018 };
+  "spaceUser.remove": { params: SdkType2055; result: boolean };
+  "spaceUser.rename": { params: SdkType2056; result: boolean };
+  "spaceUser.setAvatar": { params: SdkType2057; result: SdkType2018 };
+  "stripe.addOrder": { params: SdkType2058; result: SdkType2059 };
+  "stripe.callback": { params: SdkType2060; result: void };
+  "tag.add": { params: SdkType2061; result: SdkType2064 };
+  "tag.getFavorites": { params: SdkType2066; result: SdkType2069 };
+  "tag.list": { params: SdkType2070; result: SdkType2073 };
+  "tag.modify": { params: SdkType2075; result: SdkType2064 };
+  "tag.remove": { params: SdkType2078; result: SdkType2081 };
+  "tag.setFavorites": { params: SdkType2082; result: SdkType2069 };
+  "temporaryLink.apply": { params: SdkType2085; result: SdkType2091 };
+  "temporaryLink.create": { params: SdkType2094; result: SdkType2097 };
+  "temporaryLink.detail": { params: SdkType2098; result: SdkType2101 };
+  "temporaryLink.disable": { params: SdkType2102; result: SdkType2105 };
+  "temporaryLink.list": { params: SdkType2106; result: SdkType2109 };
+  "temporaryLink.modify": { params: SdkType2112; result: SdkType2115 };
+  "temporaryLink.remove": { params: SdkType2116; result: SdkType2119 };
+  "temporaryLink.review": { params: SdkType2120; result: SdkType2091 };
+  "temporaryPublic.download": { params: SdkType2123; result: SdkType2126 };
+  "temporaryPublic.open": { params: SdkType2127; result: SdkType2130 };
+  "temporaryPublic.submit": { params: SdkType2133; result: SdkType2140 };
+  "temporaryPublic.view": { params: SdkType2141; result: SdkType2144 };
+  "tool.batch": { params: SdkType2146; result: SdkType2160 };
+  "tool.capabilities": { params: SdkType2164; result: SdkType2167 };
+  "tool.create": { params: SdkType2171; result: SdkType2181 };
+  "tool.delete": { params: SdkType2183; result: null };
+  "tool.delivery": { params: SdkType2186; result: SdkType2189 };
+  "tool.detail": { params: SdkType2183; result: SdkType2197 };
+  "tool.formatInterest": { params: SdkType2202; result: null };
+  "tool.list": { params: SdkType2205; result: SdkType2208 };
+  "translation.add": { params: SdkType2211; result: SdkType2214 };
+  "translation.complete": { params: SdkType2217; result: SdkType810 };
+  "translation.detail": { params: SdkType2220; result: SdkType2223 };
+  "translation.diff": { params: SdkType2226; result: SdkType2229 };
+  "translation.down": { params: SdkType2232; result: SdkType2236 };
+  "translation.feedback": { params: SdkType2237; result: SdkType2240 };
+  "translation.list": { params: SdkType2241; result: SdkType2244 };
+  "translation.modifyAfter": { params: SdkType2247; result: SdkType810 };
+  "translation.remove": { params: SdkType2254; result: SdkType810 };
+  "translation.resnapImage": { params: SdkType2257; result: SdkType810 };
+  "translation.samples": { params: SdkType2260; result: SdkType2263 };
+  "translation.save": { params: SdkType2266; result: SdkType2269 };
+  "translation.start": { params: SdkType2270; result: SdkType810 };
+  "translation.submitFeedback": { params: SdkType2273; result: SdkType810 };
+  "trash.add": { params: SdkType2278; result: SdkType730 };
+  "trash.list": { params: SdkType2281; result: SdkType2284 };
+  "trash.purge": { params: SdkType2286; result: SdkType338 };
+  "trash.restore": { params: SdkType2286; result: SdkType2289 };
+  "uploadSession.add": { params: SdkType2290; result: SdkType2293 };
+  "uploadSession.complete": { params: SdkType2299; result: SdkType2293 };
+  "uploadSession.detail": { params: SdkType2307; result: SdkType2293 };
+  "uploadSession.parts": { params: SdkType2310; result: SdkType2314 };
+  "uploadSession.remove": { params: SdkType2317; result: null };
+  "user.changeMobile": { params: SdkType2320; result: SdkType114 };
+  "user.changeRole": { params: SdkType2321; result: SdkType114 };
+  "user.changeStatus": { params: SdkType2322; result: SdkType114 };
+  "user.detail": { params: SdkType2323; result: SdkType2324 };
+  "user.list": { params: SdkType2326; result: SdkType2327 };
+  "user.self": { params: SdkType2328; result: SdkType2329 };
+  "user.setLang": { params: SdkType2330; result: SdkType114 };
+  "user.unlinkWechat": { params: SdkType2331; result: SdkType2332 };
+  "wechat.callback": { params: SdkType2333; result: string };
+  "wechat.cancelLogin": { params: SdkType2334; result: SdkType2337 };
+  "wechat.jsapiSignature": { params: SdkType2338; result: SdkType2339 };
+  "wechat.loginOptions": { params: SdkType2340; result: SdkType2341 };
+  "wechat.sceneQrcode": { params: SdkType2342; result: SdkType2345 };
+  "wechat.websiteLogin": { params: SdkType2346; result: SdkType2349 };
+  "wechat.websiteSession": { params: SdkType2350; result: SdkType2353 };
 };
 export type DeckbaseApi = DeckflowApi;
 export type Method = keyof DeckflowApi;

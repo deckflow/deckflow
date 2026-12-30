@@ -204,7 +204,9 @@ describe("issue 167 packaged documentation", () => {
         ok: false,
         error: { code: "UNSUPPORTED_OPERATION" },
       });
-      expect(client.calls.every((c) => c.method === "GET")).toBe(true);
+      expect(client.calls.filter((c) => c.method !== "GET")).toMatchObject([
+        { method: "POST", route: "/discovery", body: { sortBy: "name" } },
+      ]);
       await client.close();
       client = await objectCLI(() => undefined, "");
       const invalid = await client.run("--lang", lang, ...apikey.split(" "));
