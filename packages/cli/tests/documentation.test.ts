@@ -84,6 +84,27 @@ afterEach(async () => {
   await client?.close();
 });
 describe("issue 167 packaged documentation", () => {
+  it.each(["zh", "en"])(
+    "issue 213: discovers find page bounds offline in %s",
+    async (lang) => {
+      client = await objectCLI(() => undefined);
+      const help = await client.run("--lang", lang, "--help");
+      expect(help.code).toBe(0);
+      expect(help.stdout).toContain("deckflow find --help");
+      expect(help.stdout).toContain("deckflow schema find --json");
+      const find = await client.run("--lang", lang, "find", "--help");
+      expect(find.code).toBe(0);
+      const schema = await client.data("schema", "find");
+      const limit = schema.commands[0].options.find(
+        (option: Option) => option.name === "--limit",
+      );
+      expect(limit).toMatchObject({ minimum: 1, maximum: 100, default: 50 });
+      const line = find.stdout.split("\n").find((s) => s.includes("--limit"));
+      expect(line).toContain(`${limit.minimum}–${limit.maximum}`);
+      expect(line).toContain(`"${limit.default}"`);
+      expect(client.calls).toEqual([]);
+    },
+  );
   it("issue 214: checks independently installed skill examples against this CLI schema", async () => {
     client = await objectCLI(() => undefined);
     const schema = (await client.data("schema")) as Schema;

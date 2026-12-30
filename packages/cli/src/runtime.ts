@@ -417,7 +417,7 @@ export function guard(row: ObjectRow, o: Options) {
 }
 export function paginate(c: Command) {
   return c
-    .option("--limit <n>", t("每页条数"), "50")
+    .option("--limit <n>", t("每页条数，1–100"), "50")
     .option("--cursor <token>", t("继续游标"));
 }
 export function pagination(o: Options, key?: string) {

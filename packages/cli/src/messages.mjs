@@ -21,6 +21,8 @@ export default {
     "grep matches text, search returns existing evidence, and ask answers from selected sources. Successful answers incur a charge.",
   "ls 列出成员，find 按属性查找，grep 匹配原文，search 按相关性检索，ask 根据证据回答，成功回答会计费。":
     "ls lists members, find filters metadata, grep matches text, search ranks evidence, and ask answers from evidence. Successful answers incur a charge.",
+  "查看单条命令的参数，请用 deckflow find --help 或 deckflow schema find --json 等。":
+    "For one command, try deckflow find --help or deckflow schema find --json.",
   "ok=true 表示请求成功。只有 data.status=answered 才有答案。若为 no_answer，请检查 reason。":
     "ok=true means the request succeeded. Only data.status=answered indicates an answer. For no_answer, check reason.",
   "coverage.completeness=partial 表示只覆盖部分资料。重试同一问题和范围时复用原来的 --idempotency-key。":

@@ -2,6 +2,8 @@
 
 [English](manifest.en.md) · [工作区归档](archive.md) · [问答](ask.md)
 
+只想查找文件时每页能取多少条？运行 `deckflow find --help`，在 `--limit` 行查看范围 1–100、默认值 50。脚本可用 `deckflow capabilities find --json` 查询这条命令。
+
 ```sh
 deckflow capabilities --json
 deckflow capabilities app --json

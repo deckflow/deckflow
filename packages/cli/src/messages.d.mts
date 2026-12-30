@@ -11,6 +11,7 @@ declare const messages: {
   "不支持指定 MIME 类型，服务端会自动探测。请省略 --type": string;
   "grep 匹配原文，search 返回已有证据，ask 基于指定资料作答，成功回答会计费。": string;
   "ls 列出成员，find 按属性查找，grep 匹配原文，search 按相关性检索，ask 根据证据回答，成功回答会计费。": string;
+  "查看单条命令的参数，请用 deckflow find --help 或 deckflow schema find --json 等。": string;
   "ok=true 表示请求成功。只有 data.status=answered 才有答案。若为 no_answer，请检查 reason。": string;
   "coverage.completeness=partial 表示只覆盖部分资料。重试同一问题和范围时复用原来的 --idempotency-key。": string;
   "批量计划已变化，请重新预检": string;
