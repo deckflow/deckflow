@@ -17,7 +17,7 @@ deckflow ws ls
 deckflow ws use WORKSPACE_ID
 ```
 
-浏览器登录或导入凭据时，CLI 会读取该凭据的 `preferredSpaceId`。非空值会更新用户默认工作空间 `space`，未设置时保留原值。使用 `deckflow config get space` 查看保存的值。
+默认工作空间按 API 实例和账号分别保存。浏览器登录或导入凭据时，非空的 `preferredSpaceId` 只更新该账号的默认值。环境令牌与本地活动凭据不同时使用独立默认值。旧版全局默认值仅在已保存凭据能确定唯一归属时迁移。归属不明时请用 `deckflow ws use WORKSPACE_ID` 重新选择，用 `deckflow config get space` 查看当前账号的默认值。
 
 `--ws` 是可选参数。也可运行 `deckflow ws use WORKSPACE_ID` 保存默认值，后续可直接运行 `deckflow ls /`、`deckflow put ./file.txt /file.txt` 等命令。只有需要临时切换空间时才传 `--ws`；显式参数不会修改已保存的默认值。没有参数、环境值或默认配置时才返回 `WORKSPACE_REQUIRED`。
 

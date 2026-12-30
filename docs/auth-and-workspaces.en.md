@@ -15,7 +15,7 @@ deckflow ws ls
 deckflow ws use WORKSPACE_ID
 ```
 
-Browser login and credential imports read the credential’s `preferredSpaceId`. A nonempty value updates the user default workspace (`space`). Otherwise the existing setting stays in place. Run `deckflow config get space` to see the saved value.
+Defaults belong to one API instance and account. Login and imports update that account’s default when `preferredSpaceId` is present. An environment token has its own default unless it matches the active credential. The CLI migrates an old global default only when the saved credential identifies a single owner. If ownership is unclear, select the workspace again with `deckflow ws use WORKSPACE_ID`. Check the current default with `deckflow config get space`.
 
 `--ws` is optional once a default exists. You can change the default with `ws use`. A temporary override does not modify saved settings. Missing every source produces `WORKSPACE_REQUIRED`. Precedence: `--ws` → `DECKFLOW_WORKSPACE` → user default. Legacy `--space`, `DECKFLOW_SPACE`, `.deckflow.json` and `space use --local` are removed. Display names are not slugs; APIs use stable workspace IDs.
 

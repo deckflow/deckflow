@@ -309,6 +309,7 @@ commands(root, (cmd, run) => {
       );
       return;
     }
+    await ctx.bindReadContext();
     workspaceId = (await ctx.spaceInfo()).id;
     if (cmd.name() !== "capabilities" && cmd.parent?.name() !== "config")
       await ctx.initialize();

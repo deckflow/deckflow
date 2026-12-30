@@ -252,7 +252,57 @@ type StoredCredentials = Partial<
 > & {
   accounts?: Record<string, Record<string, LocalAccount>>;
   activeAccounts?: Record<string, string>;
+  workspaceDefaults?: Record<string, string>;
 };
+
+function storedAccount(
+  data: StoredCredentials,
+  url: string,
+): LocalAccount | undefined {
+  const active = data.activeAccounts?.[url];
+  if (active) return data.accounts?.[url]?.[active];
+  if ((data.tokenApiRoot ?? data.apiRoot) === url && data.token)
+    return {
+      id:
+        "credential-" +
+        createHash("sha256").update(data.token).digest("hex").slice(0, 16),
+      token: data.token,
+    };
+}
+
+// The environment may select a different principal even on the same instance.
+function workspaceKey(data: StoredCredentials, url: string, token?: string) {
+  const local = storedAccount(data, url);
+  if (!token && !local) return;
+  const owner =
+    token && token !== local?.token ? ["token", token] : ["account", local!.id];
+  return createHash("sha256")
+    .update(JSON.stringify([url, ...owner]))
+    .digest("hex");
+}
+
+function migrateWorkspace(data: StoredCredentials) {
+  if (!data.spaceId) return;
+  const url = data.tokenApiRoot ?? data.apiRoot;
+  // A global default without an identifiable owner cannot safely be assigned
+  // to the next login, environment override or currently selected instance.
+  if (
+    url &&
+    (!data.apiRoot || data.apiRoot === url) &&
+    Object.values(data.accounts ?? {}).reduce(
+      (n, accounts) => n + Object.keys(accounts).length,
+      0,
+    ) <= 1
+  ) {
+    const account = storedAccount(data, url);
+    if (account && (!data.token || data.token === account.token)) {
+      const key = workspaceKey(data, url)!;
+      data.workspaceDefaults ??= {};
+      data.workspaceDefaults[key] ??= data.spaceId;
+    }
+  }
+  delete data.spaceId;
+}
 
 export class Context {
   readonly cwd: string;
@@ -365,7 +415,7 @@ export class Context {
       Array.isArray(data) ||
       Object.entries(data).some(
         ([key, value]) =>
-          !["accounts", "activeAccounts"].includes(key) &&
+          !["accounts", "activeAccounts", "workspaceDefaults"].includes(key) &&
           typeof value !== "string",
       )
     )
@@ -402,6 +452,15 @@ export class Context {
     for (const [url, id] of Object.entries(stored.activeAccounts ?? {}))
       if (!stored.accounts?.[url] || !Object.hasOwn(stored.accounts[url], id))
         throw usage(t("账号配置中缺少活动账号"));
+    if (
+      stored.workspaceDefaults !== undefined &&
+      (!record(stored.workspaceDefaults) ||
+        Object.values(stored.workspaceDefaults).some(
+          (id) => typeof id !== "string" || !id.trim(),
+        ))
+    )
+      throw usage(t("账号配置无效"));
+    migrateWorkspace(stored);
     return stored;
   }
   private async updateCredentials(update: (data: StoredCredentials) => void) {
@@ -424,33 +483,47 @@ export class Context {
   }
   async config(): Promise<Config> {
     const data = await this.credentials();
+    const api = this.env.DECKFLOW_API_URL || data.apiRoot;
+    const key =
+      api &&
+      data.workspaceDefaults &&
+      workspaceKey(data, endpoint(api, t("API 地址")), this.env.DECKFLOW_TOKEN);
     return {
       lang: "auto",
       ...Object.fromEntries(
         Object.entries(configFields)
-          .map(([key, field]) => [key, data[field.storedAs]])
+          .map(([name, field]) => [
+            name,
+            name === "space"
+              ? key
+                ? data.workspaceDefaults?.[key]
+                : undefined
+              : data[field.storedAs],
+          ])
           .filter(([, value]) => value !== undefined),
       ),
     };
   }
   async setConfig(key: keyof Config, value: string) {
+    if (key === "space") {
+      const owner = workspaceKey(
+        await this.credentials(),
+        await this.apiUrl(),
+        this.env.DECKFLOW_TOKEN,
+      );
+      if (!owner) throw new CliError("AUTH_REQUIRED", t("请先登录"), 3);
+      return this.updateCredentials((data) => {
+        data.workspaceDefaults ??= {};
+        data.workspaceDefaults[owner] = value;
+      });
+    }
     await this.updateCredentials((data) => {
       data[configFields[key].storedAs] = value;
     });
   }
   async localAccount(url = ""): Promise<LocalAccount | undefined> {
     url ||= await this.apiUrl();
-    const data = await this.credentials();
-    const active = data.activeAccounts?.[url];
-    const account = active && data.accounts?.[url]?.[active];
-    if (account) return account;
-    if ((data.tokenApiRoot ?? data.apiRoot) === url && data.token)
-      return {
-        id:
-          "credential-" +
-          createHash("sha256").update(data.token).digest("hex").slice(0, 16),
-        token: data.token,
-      };
+    return storedAccount(await this.credentials(), url);
   }
   async saveToken(
     url: string,
@@ -468,6 +541,9 @@ export class Context {
     };
     await this.updateCredentials((data) => {
       const previousUrl = data.tokenApiRoot ?? data.apiRoot;
+      const previousKey = workspaceKey(data, url, token);
+      const previousDefault =
+        previousKey && data.workspaceDefaults?.[previousKey];
       data.apiRoot ??= url;
       data.accounts ??= {};
       data.activeAccounts ??= {};
@@ -496,8 +572,11 @@ export class Context {
       data.activeAccounts[url] = account.id;
       data.tokenApiRoot = url;
       data.token = token;
-      if (typeof preferredSpaceId === "string" && preferredSpaceId.trim())
-        data[configFields.space.storedAs] = preferredSpaceId.trim();
+      const workspace = preferredSpaceId?.trim() || previousDefault;
+      if (workspace) {
+        data.workspaceDefaults ??= {};
+        data.workspaceDefaults[workspaceKey(data, url)!] = workspace;
+      }
     });
   }
   async accountList() {
@@ -539,6 +618,8 @@ export class Context {
   async clearToken(url: string) {
     let removed = false;
     await this.updateCredentials((data) => {
+      const key = workspaceKey(data, url);
+      if (key && data.workspaceDefaults) delete data.workspaceDefaults[key];
       const id = data.activeAccounts?.[url];
       if (id && data.accounts?.[url]?.[id]) {
         delete data.accounts[url][id];

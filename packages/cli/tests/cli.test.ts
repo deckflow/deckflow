@@ -203,7 +203,8 @@ describe("v0.3 contract", () => {
     const saved = JSON.parse(
       await readFile(join(temp, ".deckflow", "credentials"), "utf8"),
     );
-    expect(saved.spaceId).toBe("saved");
+    expect(Object.values(saved.workspaceDefaults)).toEqual(["saved"]);
+    expect(JSON.stringify(saved)).not.toContain("test-token");
     requests = [];
     const first = await cli(["ls", "/", "--json"], env);
     expect(result(first).items).toEqual([]);
@@ -3765,11 +3766,14 @@ describe("browser callback authorization", () => {
       expect(JSON.parse(await readFile(credentials, "utf8"))).toMatchObject({
         token: "cli_new-secret",
         tokenApiRoot: base + "/api",
-        spaceId: mode ? "saved-space" : "selected_space",
       });
       expect(
-        result(await cli(["config", "get", "space", "--json"])).value,
-      ).toBe(mode ? "saved-space" : "selected_space");
+        result(
+          await cli(["config", "get", "space", "--json"], {
+            DECKFLOW_TOKEN: "",
+          }),
+        ).value,
+      ).toBe(mode ? null : "selected_space");
       expect((await stat(credentials)).mode & 0o777).toBe(0o600);
       await expect(fetch(callbackUrl)).rejects.toThrow();
     });
@@ -3906,7 +3910,7 @@ describe("browser callback authorization", () => {
     expect(exchanges).toBe(2);
   });
 
-  it("imports a key's default workspace and preserves it for older credentials", async () => {
+  it("issue 190 keeps the preferred workspace with its original account", async () => {
     handler = (req, res, path) => {
       expect(path).toBe("/api/user?_full=no");
       const selected = req.headers.authorization === "Bearer dbk_first";
@@ -3924,9 +3928,20 @@ describe("browser callback authorization", () => {
         token,
       );
       result(run);
-      expect(JSON.parse(run.stdout).meta.workspace_id).toBe("from_key");
+      expect(JSON.parse(run.stdout).meta.workspace_id).toBe(
+        token === "dbk_first" ? "from_key" : undefined,
+      );
       expect(run.stdout + run.stderr).not.toContain(token);
     }
+    expect(result(await cli(["ls", "--json"], env), 2).code).toBe(
+      "WORKSPACE_REQUIRED",
+    );
+    const restored = await cli(
+      ["auth", "switch", "--user", "a", "--json"],
+      env,
+    );
+    result(restored);
+    expect(JSON.parse(restored.stdout).meta.workspace_id).toBe("from_key");
     expect(requests).toHaveLength(2);
   });
 
@@ -3950,6 +3965,53 @@ describe("browser callback authorization", () => {
     ).toBe("INVALID_ARGUMENT");
     expect(requests).toHaveLength(0);
   });
+});
+
+it("issue 190 scopes legacy and environment defaults to one instance and identity", async () => {
+  const api = base + "/api";
+  const a = { DECKFLOW_TOKEN: "", DECKFLOW_WORKSPACE: "" };
+  const b = { ...a, DECKFLOW_API_URL: base + "/b", DECKFLOW_TOKEN: "dbk_b" };
+  const store = join(temp, ".deckflow", "credentials");
+  await mkdir(join(temp, ".deckflow"));
+  await writeFile(
+    store,
+    JSON.stringify({ apiRoot: api, spaceId: "ws_A", token: "dbk_a" }),
+  );
+  handler = (_, res, path) =>
+    path.endsWith("/spaces/ws_A")
+      ? json(res, { id: "ws_A" })
+      : json(res, { rows: [], count: 0 });
+  for (const env of [
+    b,
+    { ...a, DECKFLOW_TOKEN: "dbk_b" },
+    { ...b, DECKFLOW_TOKEN: "dbk_a" },
+  ]) {
+    for (const args of [["ls"], ["mkdir", "/never"]]) {
+      expect(result(await cli([...args, "--json"], env), 2).code).toBe(
+        "WORKSPACE_REQUIRED",
+      );
+    }
+  }
+  expect(requests).toEqual([]);
+  result(await cli(["ws", "use", "ws_A", "--json"], b));
+  result(await cli(["ls", "--json"], b));
+  expect(requests.every((r) => r.path.startsWith("/b/spaces/ws_A"))).toBe(true);
+  requests = [];
+  result(await cli(["ls", "--json"], a));
+  expect(requests.length).toBeGreaterThan(0);
+  expect(requests.every((r) => r.path.startsWith("/api/spaces/ws_A/"))).toBe(
+    true,
+  );
+  const saved = await readFile(store, "utf8");
+  expect(saved).not.toContain("dbk_b");
+  expect(Object.keys(JSON.parse(saved).workspaceDefaults)).toHaveLength(2);
+  await writeFile(store, JSON.stringify({ apiRoot: api, spaceId: "unowned" }));
+  requests = [];
+  expect(
+    result(await cli(["ls", "--json"], { ...a, DECKFLOW_TOKEN: "dbk_new" }), 2)
+      .code,
+  ).toBe("WORKSPACE_REQUIRED");
+  expect(requests).toEqual([]);
 });
 
 it("issue 217 keeps the switch selector distinct from the server user ID", async () => {
@@ -6416,6 +6478,7 @@ describe("issue 172: stable references across discovery and access", () => {
       config,
       JSON.stringify({
         spaceId: "ws",
+        token: "test-token",
         apiRoot: base + "/api",
         webRoot: base + "/web",
       }),
