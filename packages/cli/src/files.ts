@@ -564,14 +564,20 @@ export async function upload(
         spaceId,
       };
     }
+    const id = opts.resume;
     return tracked(
       ctx,
-      opts.resume,
-      () =>
-        transfer(ctx, api, opts.resume!, state, opts.resumePath === undefined),
+      id,
+      () => transfer(ctx, api, id, state, opts.resumePath === undefined),
       "deckflow put",
       () => ({ spaceId, uploadSessionId: state.sessionId }),
-    );
+    ).catch(async (error) => {
+      // A successful earlier new removed its temporary file. Resume must use
+      // the verified copy retained by this attempt, even for an existing session.
+      if (opts.resumePath !== undefined && error.operation?.resume)
+        await saveJson(operationPath(ctx, id), state);
+      throw error;
+    });
   }
   if (!local) throw usage(t("请指定本地文件或 --resume"));
   const root = ctx.path(local);

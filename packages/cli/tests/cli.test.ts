@@ -3702,8 +3702,11 @@ it.each([false, true])(
   "issue 142 new retries deduplicate bytes across temporary sources: stdin=%s",
   async (stdin) => {
     let created = false;
+    let unavailable = false;
     handler = (req, res, path) => {
       if (path === "/signed") return res.end();
+      if (unavailable && path.endsWith("/upload-sessions/up"))
+        return json(res, {}, 503);
       if (path.includes("/upload-sessions"))
         return json(
           res,
@@ -3761,6 +3764,20 @@ it.each([false, true])(
     const second = result(await cli(args, {}, temp, "fixture"));
     expect(second.fileId).toBe(first.fileId);
     expect(second.revisionId).toBe(first.revisionId);
+    unavailable = true;
+    const failed = result(
+      await cli(args, { TMPDIR: temp, TEMP: temp, TMP: temp }, temp, "fixture"),
+      5,
+    );
+    expect(failed.details).toMatchObject({
+      source_retained: true,
+      resume: `deckflow put --resume ${first.operationId}`,
+    });
+    unavailable = false;
+    const resumed = result(
+      await cli(["put", "--resume", first.operationId, "--json"]),
+    );
+    expect(resumed.revisionId).toBe(first.revisionId);
     const changed = stdin
       ? args
       : args.map((x) => (x === "fixture" ? "changed" : x));
