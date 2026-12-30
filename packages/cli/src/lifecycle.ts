@@ -2,6 +2,7 @@ import type { Params, Result } from "@deckflow/sdk";
 import { createHash, randomUUID } from "node:crypto";
 import { dirname, posix } from "node:path";
 import { CliError, usage, type Context } from "./core.js";
+import { destinationPolicy } from "./copy-policy.js";
 import { t } from "./i18n.mjs";
 import { checkPlan } from "./permissions.js";
 import type { ObjectRow, Options } from "./runtime.js";
@@ -281,15 +282,63 @@ export async function duplicate(ctx: Context, row: ObjectRow, o: Options) {
   };
 }
 
+export async function namedCopyPlan(
+  ctx: Context,
+  row: ObjectRow,
+  d: Destination,
+  o: Options,
+  entries: ObjectRow[],
+) {
+  if (
+    [row, ...entries].some(
+      (item) =>
+        !item.id ||
+        item.workspace_id !== row.workspace_id ||
+        (item.spaceId !== undefined && item.spaceId !== row.workspace_id) ||
+        !Number.isSafeInteger(item.rowVersion) ||
+        (item.kind === "file" && !item.currentRevisionId),
+    )
+  )
+    throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
+  const policy = await destinationPolicy(
+    await ctx.client(),
+    row.workspace_id,
+    d.parentId,
+    d.path,
+  ).catch((error) => {
+    // Older services and some callers cannot inspect the full policy.
+    // They may preview a copy but cannot confirm an unverified snapshot.
+    if (![403, 404, 405, 501].includes(error?.status)) throw error;
+    return undefined;
+  });
+  if (!policy && o.plan !== undefined)
+    throw new CliError(
+      "PLAN_CHANGED",
+      t("预检结果已变化，请重新执行 --dry-run"),
+      6,
+      { unverified: ["destination_inheritance"] },
+    );
+  return localPlan(row, d, o, {
+    entries,
+    instance: await ctx.apiUrl(),
+    caller: await ctx.credentialScope(),
+    policy,
+  });
+}
+
 export function localPlan(
   row: ObjectRow,
   d: Destination,
   o: Options,
-  entries?: ObjectRow[],
+  copy?: {
+    entries: ObjectRow[];
+    instance: string;
+    caller: string;
+    policy: Awaited<ReturnType<typeof destinationPolicy>>;
+  },
 ) {
-  const copy = entries !== undefined;
   const operation = copy ? "copy" : "rename";
-  const items = [row, ...(entries ?? [])];
+  const items = [row, ...(copy?.entries ?? [])];
   const action_id = createHash("sha256")
     .update(
       JSON.stringify([
@@ -297,7 +346,13 @@ export function localPlan(
         row.workspace_id,
         d.parentId,
         d.name,
-        items.map((r) => [r.id, r.rowVersion, r.currentRevisionId]),
+        items.map((r) => [
+          r.id,
+          r.rowVersion,
+          r.currentRevisionId,
+          ...(copy ? [r.kind, r.path, r.folderId ?? r.parentId] : []),
+        ]),
+        ...(copy ? [copy.instance, copy.caller, d.path, copy.policy] : []),
       ]),
     )
     .digest("hex");
@@ -309,6 +364,10 @@ export function localPlan(
     workspace_id: row.workspace_id,
     source: row.path,
     destination: d.path,
+    ...(copy && {
+      destination_parent_id: d.parentId,
+      plan_usable: !!copy.policy,
+    }),
     target: {
       id: row.id,
       kind: row.kind,
@@ -319,11 +378,20 @@ export function localPlan(
     impact: copy
       ? copyPolicy
       : { ...keepPolicy, temporary_links: "current_policy" },
-    verified: ["source_version", "destination_path"],
+    verified: [
+      "source_version",
+      "destination_path",
+      ...(copy ? ["instance", "caller"] : []),
+      ...(copy?.policy ? ["destination_inheritance"] : []),
+    ],
     unverified: [
       "write_permission",
       ...(copy
-        ? ["destination_inheritance", "storage_capacity"]
+        ? [
+            ...(copy.policy ? [] : ["destination_inheritance"]),
+            "destination_policy_at_write",
+            "storage_capacity",
+          ]
         : ["temporary_link_availability"]),
     ],
     cost: { status: copy ? "unknown" : "free" },

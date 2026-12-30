@@ -25,7 +25,9 @@ Older clients calling `file.move`, `folder.move` or `trash.restore` receive HTTP
 
 Omit the destination to create a uniquely named sibling. Files and recursive folders, including empty folders, are copied in one transaction. Supply `--idempotency-key` in advance. Retry the same arguments and key after a network interruption. Use a fresh key for a second copy. The preview includes a reusable `idempotency_key`.
 
-An explicit destination uses the existing item-by-item copy. A recursive failure can leave completed items in place. Inspect the receipts in the error details. For same-folder renames and explicitly named copies, the CLI checks the resolved identities, versions and paths locally. The server checks write permissions on execution. Check `unverified` for outstanding checks.
+With an explicit destination the CLI copies one item at a time. Check `destination` and `destination_parent_id` in the `--dry-run --json` preview. When `plan_usable` is `true`, pass `--plan "$ACTION_ID"` to recheck the API instance, credential, source revisions and tree, destination folder and ancestor grants, workspace policy and membership before the first write. Changes invalidate the plan. If the CLI cannot read the full policy or membership list, the preview reports `plan_usable: false` and lists outstanding checks in `unverified`. The CLI rejects attempts to use such a plan.
+
+The server checks write permissions on each write. Plan verification is separate from the write, so it cannot lock the policy against later changes. A recursive failure can leave completed items in place. Inspect the receipts in the error details. For same-folder renames the CLI checks the resolved identities, versions and paths locally.
 
 Both options create new IDs and pin each source revision. Creator rights and inherited permissions follow the destination. Direct grants, personal stars, tags and temporary links stay with the original.
 

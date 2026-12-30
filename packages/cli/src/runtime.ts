@@ -3,6 +3,7 @@ import { registerZip } from "./archive.js";
 import {
   duplicate,
   localPlan,
+  namedCopyPlan,
   move,
   restore,
   trashWithPlan,
@@ -1486,12 +1487,14 @@ export function commands(root: Command, register: Register) {
         throw usage(t("不能复制到自身或后代"));
       const entries =
         row.kind === "directory" ? await tree(ctx, row, true) : [];
-      const plan = localPlan(row, d, o, entries);
-      if (ctx.opts.dryRun)
-        return {
-          ...plan,
-          items: entries.map(objectOutput),
-        };
+      if (ctx.opts.dryRun || o.plan !== undefined) {
+        const plan = await namedCopyPlan(ctx, row, d, o, entries);
+        if (ctx.opts.dryRun)
+          return {
+            ...plan,
+            items: entries.map(objectOutput),
+          };
+      }
       const api = await ctx.client(),
         spaceId = await ctx.space();
       const copy = async (
