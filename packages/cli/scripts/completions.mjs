@@ -2,6 +2,7 @@
 // runs deckflow or reads a user's credentials.
 import { writeFile } from "node:fs/promises";
 import { apps } from "../src/apps.js";
+import { isImplemented } from "../src/manifest.js";
 import { commands, rootCommand } from "../src/runtime.js";
 const root = rootCommand("dev");
 commands(root, () => {});
@@ -17,6 +18,7 @@ function visit(cmd, path) {
     if (option.required) required.add(option.long);
   }
   for (const child of cmd.commands) {
+    if (!isImplemented(child)) continue;
     words.add(child.name());
     visit(child, [...path, child.name()]);
   }

@@ -84,6 +84,110 @@ afterEach(async () => {
   await client?.close();
 });
 describe("issue 167 packaged documentation", () => {
+  it.each(["zh", "en"])(
+    "issue 203: matches visible actions, completions and migrations in %s",
+    async (lang) => {
+      client = await objectCLI(({ route, method }) =>
+        method === "GET" && route === "/deletion/preflight"
+          ? { state: "active", blockers: [] }
+          : undefined,
+      );
+      const { commands } = (await client.data(
+        "--lang",
+        lang,
+        "capabilities",
+      )) as Schema;
+      const text = await readFile(
+        join(base, "docs", lang === "zh" ? "commands.md" : "commands.en.md"),
+        "utf8",
+      );
+      expect(text).not.toContain("ws new/rm/stats");
+      for (const term of [
+        "deckflow ws rm WORKSPACE_ID --json",
+        "--confirm WORKSPACE_ID --yes",
+        "share DOC LABEL",
+        "page ls",
+        "trash",
+        "app create extract",
+      ])
+        expect(text).toContain(term);
+      const dist = installed ? dirname(installed) : resolve("dist");
+      const shells = await Promise.all(
+        ["deckflow.bash", "_deckflow"].map((file) =>
+          readFile(join(dist, file), "utf8"),
+        ),
+      );
+      for (const parent of ["", "ws", "app", "jobs"]) {
+        const help = await client.run(
+          "--lang",
+          lang,
+          ...(parent ? [parent] : []),
+          "--help",
+        );
+        expect(help.code).toBe(0);
+        // The app catalog below the subcommands lists a valid app ID named "extract".
+        const section = help.stdout
+          .split(lang === "zh" ? "命令：\n" : "Commands:\n")[1]
+          .split("\n\n")[0];
+        const visible = [...section.matchAll(/^  ([a-z][a-z-]*)\s/gm)].map(
+          (m) => m[1],
+        );
+        const choices = shells.map((shell) =>
+          shell
+            .match(
+              new RegExp('^    "' + parent + '"\\) choices="([^"]*)"', "m"),
+            )?.[1]
+            .split(" "),
+        );
+        for (const { id, implemented } of commands) {
+          const path = id.split(".");
+          const child = path.pop()!;
+          if (path.join(".") !== parent) continue;
+          for (const list of [visible, ...choices])
+            expect(list?.includes(child), id).toBe(implemented);
+        }
+      }
+      for (const args of [
+        ["jobs", "ls"],
+        ["ws", "stats"],
+        ["app", "extract", "id:f"],
+        ["pptx", "info", "id:f"],
+      ]) {
+        const failure = await client.run("--lang", lang, ...args, "--json");
+        expect(failure.code).toBe(2);
+        expect(JSON.parse(failure.stdout).error.code).toBe("NOT_IMPLEMENTED");
+      }
+      for (const [args, replacement] of [
+        ["share list", "page ls"],
+        ["rm id:f", "trash"],
+        ["ops convert", "app"],
+        ["tool create", "app"],
+      ]) {
+        const failed = await client.run(
+          "--lang",
+          lang,
+          ...args.split(" "),
+          "--json",
+        );
+        expect(failed.code).toBe(2);
+        const channel = args.startsWith("share ")
+          ? failed.stderr
+          : failed.stdout;
+        expect(JSON.parse(channel).error.message).toContain(replacement);
+      }
+      expect(client.calls).toEqual([]);
+      const preview = await client.data("--lang", lang, "ws", "rm", "ws");
+      expect(preview).toMatchObject({
+        dry_run: true,
+        submitted: false,
+        can_delete: true,
+      });
+      expect(client.calls.map((c) => [c.method, c.route])).toEqual([
+        ["GET", "/deletion/preflight"],
+      ]);
+    },
+    30000,
+  );
   it("checks both READMEs and references and diagnoses a broken example", async () => {
     client = await objectCLI(() => undefined);
     const schema = (await client.data("schema")) as Schema;
@@ -131,14 +235,21 @@ describe("issue 167 packaged documentation", () => {
       for (const command of [[], ["ask"]]) {
         const help = await client.run("--lang", lang, ...command, "--help");
         expect(help.code).toBe(0);
+        if (!command.length)
+          expect(help.stdout).toMatch(/^ls .+find .+grep .+search .+ask .+$/m);
         for (const text of [
           "grep",
           "search",
-          "ok=true",
-          "answered",
-          "no_answer",
-          "coverage.completeness=partial",
-          "--idempotency-key",
+          "ask",
+          ...(command.length
+            ? [
+                "ok=true",
+                "answered",
+                "no_answer",
+                "coverage.completeness=partial",
+                "--idempotency-key",
+              ]
+            : []),
         ])
           expect(help.stdout).toContain(text);
         expect(help.stdout).not.toMatch(/^\s+seek\b/m);

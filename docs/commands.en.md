@@ -26,7 +26,7 @@ Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to sel
 | view                  | Existing selected-revision previews; artifact retrieval descriptors; --url prints only the viewer link           |
 | find                  | Match name, format, size, dates and marks. Use --inside to locate existing document elements                     |
 | grep / search / ask   | Exact text or RE2, ranked retrieval and answers with citations                                                   |
-| ws                    | ls/info/use, usage/quota/balance/members, invite/remove/role, edit --name                                        |
+| ws                    | ls/info/use, usage/quota/balance/members, invite/remove/role, edit --name, rm, deletion-status, cancel-deletion |
 | app                   | capabilities, convert --to pdf, render --to webp; --output creates managed files                                 |
 | jobs                  | status/result accept portable dfj1 handles; ls/cancel unsupported                                                |
 | version               | ls and restore --to REVISION_ID; restoring creates a new revision                                                |
@@ -40,9 +40,12 @@ Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to sel
 | page                  | Manage pages, documents, sections and their order                                                                |
 | album                 | Manage workspace albums and subscriptions. See SDK limits below.                                                 |
 | app create/list/get   | Run apps, inspect jobs and retrieve results                                                                      |
-| pptx / docx           | capabilities; structural info unimplemented                                                                      |
 
-`ws new/rm/stats`, workspace descriptions, answer sessions and the legacy `app extract` subcommand remain unavailable. Use `app create extract` for workspace ZIP files.
+**Workspace deletion.** Only the creator can request deletion. By default, `deckflow ws rm WORKSPACE_ID --json` runs a read-only preflight. Review `can_delete`, `blockers` and entitlements. Submitting requires both `--confirm WORKSPACE_ID --yes`. An explicit `--dry-run` always performs preflight only. For a remaining balance, prepaid term or automatic renewal, see [workspace deletion](auth-and-workspaces.en.md). Only `pending_deletion` confirms the waiting period has begun.
+
+**Compatibility.** Default help and completions hide unavailable commands. `capabilities` still lists entries with `implemented=false`, including `ws new`, `ws stats`, `jobs ls`, `jobs cancel`, `pptx` and `docx`. Calling a placeholder action returns `NOT_IMPLEMENTED`. Workspace description changes and answer sessions remain unavailable. Use `app create extract` for workspace ZIP files.
+
+**Migration.** `share DOC` lists temporary links and `share DOC LABEL` creates one. Replace the old `share list` with `page ls`. Use `trash` in place of the old top-level `rm` and move `ops` and `tool` commands to `app`. See the [migration guide](migration-v03.en.md).
 
 ```sh
 deckflow ls / --ws WORKSPACE_ID --json
