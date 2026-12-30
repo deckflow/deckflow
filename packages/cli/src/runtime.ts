@@ -1,3 +1,9 @@
+import {
+  type Tail,
+  checkTail,
+  verifiedText,
+  cacheLimit,
+} from "./grep-resume.js";
 import { budgetRead, budgetOptions } from "./content-budget.js";
 import { project, projectionOptions } from "./projection.js";
 import { registerManifest, unavailableCommand } from "./manifest.js";
@@ -890,9 +896,16 @@ export function commands(root: Command, register: Register) {
       )
       .digest("hex");
   }
-  async function readText(ctx: Context, input: ReadInput, stream: boolean) {
+  async function readText(
+    ctx: Context,
+    input: ReadInput,
+    stream: boolean,
+    resolved?: ObjectRow,
+    range?: Tail,
+    resume?: boolean,
+  ) {
     const page = catCursor(input.options);
-    const row = await file(ctx, input.path),
+    const row = resolved ?? (await file(ctx, input.path)),
       api = await ctx.client();
     const revision = await readRevision(
       ctx,
@@ -1013,7 +1026,17 @@ export function commands(root: Command, register: Register) {
 
     if (o.scan && c.bytes > 67108864)
       throw usage(t("已达到正文匹配预算，请缩小选区"));
+    if (range && (range.full !== c.sha256 || range.start >= c.bytes))
+      throw usage(t("无效或范围不符的 cursor"));
+    if (resume && c.sha256 && c.bytes <= cacheLimit && revisionId) {
+      const cached = await (
+        await verifiedText(ctx, row.id, revisionId, c.sha256)
+      ).read();
+      if (cached !== undefined && Buffer.byteLength(cached) === c.bytes)
+        return { ...metadata, text_chunks: [cached], cache_hit: true };
+    }
     const res = await ctx.fetch(c.url, {
+      ...(range ? { headers: { Range: "bytes=" + range.start + "-" } } : {}),
       signal: AbortSignal.timeout(ctx.requestMs),
     });
     if (!res.ok) {
@@ -1022,6 +1045,7 @@ export function commands(root: Command, register: Register) {
         status: res.status,
       });
     }
+    const tail = range && checkTail(range, c.bytes, res) ? range : undefined;
     const chunks: string[] = [];
     const digest = createHash("sha256");
     const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -1051,11 +1075,17 @@ export function commands(root: Command, register: Register) {
     }
     const snapshot = digest.digest("hex");
     if (
-      (typeof c.bytes === "number" && size !== c.bytes) ||
-      (c.sha256 && snapshot !== c.sha256)
+      (typeof c.bytes === "number" && size !== c.bytes - (tail?.start ?? 0)) ||
+      (tail ? snapshot !== tail.digest : c.sha256 && snapshot !== c.sha256)
     )
       fail("DOWNLOAD_INTEGRITY_FAILED", t("下载内容与服务端校验值不一致"), 9);
-    return { ...metadata, snapshot, text_chunks: chunks };
+    return {
+      ...metadata,
+      snapshot: tail?.full ?? snapshot,
+      tail,
+      text_chunks: chunks,
+      ...(o.scan && c.sha256 ? { verified_size: c.bytes } : {}),
+    };
   }
   add(
     root,
@@ -2259,18 +2289,22 @@ export function commands(root: Command, register: Register) {
     },
     (c) => listingOptions(c, true),
   );
-  const scopeOf = async (ctx: Context, path: string) => {
+  const scopeRow = async (ctx: Context, path: string) => {
     const row = await resolveObject(
       ctx,
       await containerPath(ctx, path),
       isContainerReference(path) ? "directory" : undefined,
     );
-    return row.id === "root"
+    return row;
+  };
+  const scopeOf = async (ctx: Context, path: string) =>
+    scopeFor(await scopeRow(ctx, path));
+  const scopeFor = (row: ObjectRow) =>
+    row.id === "root"
       ? { type: "space" as const }
       : row.kind === "file"
         ? { type: "file" as const, fileId: row.id }
         : { type: "folder" as const, folderId: row.id };
-  };
   registerAsk(root, add);
   registerZip(root, add);
   add(
@@ -2289,9 +2323,17 @@ export function commands(root: Command, register: Register) {
       validateGrepCursor(o.cursor);
       const api = await ctx.client(),
         spaceId = await ctx.space(),
-        scope = await scopeOf(ctx, path);
+        resolved = await scopeRow(ctx, path),
+        scope = scopeFor(resolved);
       if (scope.type === "file")
-        return selectedMatches(ctx, query, "id:" + scope.fileId, o, readText);
+        return selectedMatches(
+          ctx,
+          query,
+          "id:" + scope.fileId,
+          o,
+          readText,
+          resolved,
+        );
       const binding = await referenceBinding(ctx);
       const page = await continuation(
         ctx,

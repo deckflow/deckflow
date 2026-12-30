@@ -1,3 +1,11 @@
+import {
+  type Seek,
+  type Tail,
+  cacheLimit,
+  signature,
+  suffix,
+  verifiedText,
+} from "./grep-resume.js";
 import { RE2JS } from "re2js";
 import { createHash } from "node:crypto";
 import type { Result } from "@deckflow/sdk";
@@ -7,15 +15,21 @@ import { collectionFilters, requireCollectionSupport } from "./filters.js";
 import { t } from "./i18n.mjs";
 import { invalidReadCursor, readCursorPayload } from "./read-cursor.js";
 import { isContainerReference, readInput } from "./references.js";
-import { listing, pagination, file, type Options } from "./runtime.js";
+import { pagination, file, type Options, type ObjectRow } from "./runtime.js";
 
 type TextInput = Awaited<ReturnType<typeof readInput>>;
 type Scan = (
   ctx: Context,
   input: TextInput,
   stream: boolean,
+  row?: ObjectRow,
+  range?: Tail,
+  resume?: boolean,
 ) => Promise<{
   file_id: string;
+  tail?: Tail;
+  verified_size?: number;
+  cache_hit?: boolean;
   revision_id?: string | null;
   text_chunks?: string[];
   source: string;
@@ -31,10 +45,19 @@ export function validateGrepCursor(token?: string, fileOnly = false) {
   if (token === undefined) return;
   const data = readCursorPayload(token);
   const indexed = "cursor" in data;
+  const seek = "seek" in data;
+  if (
+    seek &&
+    (indexed ||
+      typeof data.mac !== "string" ||
+      !data.seek ||
+      typeof data.seek !== "object")
+  )
+    invalidReadCursor();
   if (
     typeof data.key !== "string" ||
     !/^[A-Za-z0-9_-]{43}$/.test(data.key) ||
-    Object.keys(data).length !== (indexed ? 3 : 2) ||
+    Object.keys(data).length !== (indexed ? 3 : seek ? 4 : 2) ||
     typeof data.offset !== "number" ||
     !Number.isSafeInteger(data.offset) ||
     data.offset < (indexed ? 0 : 1) ||
@@ -89,12 +112,27 @@ function sourceLines(text: string, bounds: ReturnType<typeof lineBounds>) {
   if (last > lines.length) throw usage(t("行号超出范围"));
   return { text: lines.slice(line - 1, last).join(""), line };
 }
+function advance(
+  text: string,
+  from: number,
+  to: number,
+  cp: number,
+  line: number,
+) {
+  for (let j = from; j < to; j++) {
+    const unit = text.charCodeAt(j);
+    if (unit === 10) line++;
+    if (unit < 0xdc00 || unit > 0xdfff) cp++;
+  }
+  return { cp, line };
+}
 export async function selectedMatches(
   ctx: Context,
   query: string,
   path: string,
   o: Options,
   read: Scan,
+  resolved?: ObjectRow,
 ) {
   validateGrepCursor(o.cursor, true);
   const expressionForQuery = expression(query, o);
@@ -110,7 +148,7 @@ export async function selectedMatches(
   const bounds = lineBounds(options);
   if (options.revision !== undefined && !options.revision.trim())
     throw usage(t("无效对象 ID"));
-  const row = await file(ctx, input.path);
+  const row = resolved ?? (await file(ctx, input.path));
   const revision = options.revision ?? row.currentRevisionId;
   if (!revision)
     throw new CliError("CONTENT_NOT_AVAILABLE", t("文件尚无可下载版本"), 6);
@@ -139,7 +177,24 @@ export async function selectedMatches(
       };
     }
   }
-  const data = await read(ctx, { ...input, path: "id:" + row.id }, false);
+  const cursor = o.cursor ? readCursorPayload(o.cursor) : undefined;
+  const seek = cursor?.seek as Seek | undefined;
+  const secret = await ctx.credentialScope();
+  if (
+    seek &&
+    cursor &&
+    signature(secret, String(cursor.key), Number(cursor.offset), seek) !==
+      cursor.mac
+  )
+    invalidReadCursor();
+  const data = await read(
+    ctx,
+    { ...input, path: "id:" + row.id },
+    false,
+    row,
+    seek?.tail,
+    !!seek,
+  );
   if (data.file_id !== row.id || data.revision_id !== revision)
     throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
   if (!data.text_chunks)
@@ -167,34 +222,68 @@ export async function selectedMatches(
     .digest("base64url");
   const { limit, offset } = pagination(o, key);
   const items = [];
+  let skip = seek ? 0 : offset;
+  let next_cursor: string | null = null;
+  const base = data.tail?.units ?? 0;
   const started = performance.now();
   let partial = data.status === "partial",
     budget = false;
-  outer: for (const [index, part] of parts.entries()) {
+  outer: for (let index = seek?.part ?? 0; index < parts.length; index++) {
+    const part = parts[index];
     if (performance.now() - started > 3000) {
       budget = partial = true;
       break;
     }
     const matcher = expressionForQuery.matcher(part.text);
-    let prev = 0,
-      cp = 0,
-      line = selected?.line ?? 1;
-    while (matcher.find()) {
+    const here = seek?.part === index ? seek : undefined;
+    let prev = here ? here.prev - base : 0,
+      cp = here?.cp ?? 0,
+      line = here?.line ?? selected?.line ?? 1;
+    if (prev < 0 || prev > part.text.length) invalidReadCursor();
+    let from: number | undefined = prev;
+    while (matcher.find(from)) {
+      from = undefined;
       if (performance.now() - started > 3000) {
         budget = partial = true;
         break outer;
       }
       const a = matcher.start(),
         b = matcher.end();
-      const gap = part.text.slice(prev, a);
+      const { cp: start, line: first } = advance(part.text, prev, a, cp, line);
       const match = part.text.slice(a, b);
-      line += gap.split("\n").length - 1;
-      const first = line;
-      const start = cp + Array.from(gap).length;
-      cp = start + Array.from(match).length;
-      line += match.split("\n").length - 1;
+      ({ cp, line } = advance(part.text, a, b, start, first));
       prev = b;
       if (!match) continue;
+      if (skip) {
+        skip--;
+        continue;
+      }
+      if (items.length === limit) {
+        const next: Seek = {
+          part: index,
+          prev: a + base,
+          cp: start,
+          line: first,
+        };
+        if (
+          original &&
+          data.snapshot &&
+          data.verified_size !== undefined &&
+          !bounds &&
+          data.verified_size > cacheLimit
+        )
+          next.tail = suffix(part.text, a, data.tail, data.snapshot);
+        const n = offset + items.length;
+        next_cursor = Buffer.from(
+          JSON.stringify({
+            key,
+            offset: n,
+            seek: next,
+            mac: signature(secret, key, n, next),
+          }),
+        ).toString("base64url");
+        break outer;
+      }
       const last = Math.max(first, line - (match.endsWith("\n") ? 1 : 0));
       const lines = first === last ? String(first) : first + "-" + last;
       const position = original
@@ -247,7 +336,12 @@ export async function selectedMatches(
           relative_to: "selection_item",
         },
       };
-      const snippet = part.text.slice(Math.max(0, a - 80), b + 80);
+      let left = Math.max(0, a - 80),
+        right = b + 80;
+      if (left && /[\uDC00-\uDFFF]/.test(part.text[left])) left--;
+      if (right < part.text.length && /[\uDC00-\uDFFF]/.test(part.text[right]))
+        right++;
+      const snippet = part.text.slice(left, right);
       const hit = {
         fileId: row.id,
         revisionId: revision,
@@ -266,15 +360,28 @@ export async function selectedMatches(
         location,
         retrieval_mode: mode,
       });
-      if (items.length > offset + limit) break outer;
-      if (items.length >= 10000) {
+      if (offset + items.length >= 10000) {
         budget = true;
         partial = true;
         break outer;
       }
     }
   }
-  const result = listing(items, o, key);
+  if (!next_cursor && performance.now() - started > 3000)
+    budget = partial = true;
+  if (
+    next_cursor &&
+    original &&
+    data.snapshot &&
+    !data.cache_hit &&
+    data.verified_size !== undefined &&
+    data.verified_size <= cacheLimit
+  ) {
+    await (
+      await verifiedText(ctx, row.id, revision, data.snapshot)
+    ).write(body);
+  }
+  const result = { items, next_cursor };
   return {
     ...result,
     partial,
@@ -289,7 +396,7 @@ export async function selectedMatches(
       snapshot: data.snapshot,
       source: data.source,
       coverage: data.coverage,
-      hits: items.slice(offset, offset + limit).map((i) => i.hit),
+      hits: items.map((i) => i.hit),
     },
   };
 }

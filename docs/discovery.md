@@ -98,3 +98,9 @@ deckflow ls / --recursive --limit 50 --json
 `deckflow cat id:f1 --max-chars 500 --json`、`deckflow grep 毛利 --max-bytes 1024 --json` 和 `deckflow search 计划 --max-tokens 800 --json` 均可使用三种上限之一。正整数预算在本次全部正文或证据间共享，独立于 `--limit`。字符按 Unicode 码点计，字节按 UTF-8 计。估算器 `utf8-byte-upper-v1` 按每字节一个 token 保守计算正文，不代表特定模型的实测分词或费用。标识、位置和 JSON 封装不计入预算。服务端读取量另计。
 
 保持查询和条数相同，用 `--cursor` 传回 `next_cursor` 直到为 null。预算模式下拼接单文件 `text` 或按命中顺序续接 `snippet`，不返回重复正文。支持 text、markdown 或 csv，不能同时变换行、取 JSON 节点或使用结构化格式。指定证据字段时须含 snippet。解析分页的换行随下一页返回。每个 fragment 的 from/to 是本页正文或本条证据内从零开始、右端不含的码点位置，complete 表示读到该片段所属正文末尾。coverage 保留来源的覆盖范围。budget 报告实用量，truncated 和 truncation 表示截断及原因，条数分页也可能产生游标。下一个完整字符装不下可加大预算重试。续读会重新鉴权、重新读取当前页并核对快照，条件或内容改变时需重新开始。
+
+### 固定版本的 grep 续页
+
+逐页复核权限、版本和内容摘要。新游标记录首个未返回的匹配位置、选区内码点及行号，不包含正文或下载地址。默认 JSON 保留原有字段，使用 `--compact` 去掉嵌套重复命中，使用正文预算可只取一部分证据。检查 `coverage.reason` 和 `partial`，扫描预算用尽不能解释为无命中。
+
+首次读取仍直连存储并校验全文。有服务端摘要且不超过 1 MiB 的原文需要翻页时，本机配置目录只保留一个加密的 `grep-cache.json`，最多复用 5 分钟，下一份覆盖，可手动删除。大文件在未限制行范围时按字节请求剩余部分，保留匹配前的短上下文，核对 Content-Range、长度和首次校验所得的剩余部分摘要。服务忽略 Range 返回 200 时按全文校验。无摘要、选行、缓存未命中或需要文件开头时可能重新下载全文。解析文档仍读取已授权的解析结果并核对快照，匹配从游标位置继续。

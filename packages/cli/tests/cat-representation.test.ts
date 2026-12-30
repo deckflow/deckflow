@@ -25,6 +25,11 @@ let raw: string;
 let includeDigest: boolean;
 let responseStatus: number;
 let requests: URL[];
+let ranges: (string | undefined)[];
+let transferred: number;
+let rangeResponse: "valid" | "wrong" | "ignore" | "corrupt";
+let revoked: boolean;
+let declaredBytes: number | undefined;
 let unexpected: string[];
 
 function parsedQueries() {
@@ -52,6 +57,11 @@ beforeEach(async () => {
   continuation = undefined;
   responseStatus = 200;
   requests = [];
+  ranges = [];
+  transferred = 0;
+  revoked = false;
+  declaredBytes = undefined;
+  rangeResponse = "valid";
   unexpected = [];
   server = createServer((req, res) => {
     const url = new URL(req.url!, base);
@@ -67,8 +77,27 @@ beforeEach(async () => {
       path === "/bytes" &&
       ["txt", "json"].includes(format) &&
       req.method === "GET"
-    )
-      return res.end(raw);
+    ) {
+      const range = req.headers.range;
+      ranges.push(range);
+      let bytes = Buffer.from(raw);
+      if (range && rangeResponse !== "ignore") {
+        const start = Number(range.slice(6, -1));
+        res.writeHead(206, {
+          "content-range":
+            "bytes " +
+            (rangeResponse === "wrong" ? 0 : start) +
+            "-" +
+            (bytes.length - 1) +
+            "/" +
+            bytes.length,
+        });
+        bytes = bytes.subarray(start);
+        if (rangeResponse === "corrupt") bytes[bytes.length - 1] = 65;
+      }
+      transferred += bytes.length;
+      return res.end(bytes);
+    }
     if (
       req.method === "GET" &&
       req.headers.authorization === "Bearer fixture"
@@ -82,7 +111,7 @@ beforeEach(async () => {
         rowVersion: 3,
         status: "active",
       };
-      if (path === file) return send(row);
+      if (path === file) return revoked ? send({}, 403) : send(row);
       if (path === space + "/folders") return send({ rows: [], count: 0 });
       if (path === space + "/files") return send({ rows: [row], count: 1 });
       if (path === file + "/revisions/r1")
@@ -119,7 +148,7 @@ beforeEach(async () => {
           fileId: "f1",
           revisionId: "r1",
           mediaType: format === "json" ? "application/json" : "text/plain",
-          bytes: Buffer.byteLength(raw),
+          bytes: declaredBytes ?? Buffer.byteLength(raw),
           sha256: includeDigest
             ? createHash("sha256").update(raw).digest("hex")
             : undefined,
@@ -613,5 +642,106 @@ describe("issue 153: existing revision representations", () => {
     response = { items: [{ page: 18, text: "柱状图" }] };
     expect((await data(ref("slide/18") + "#chart=1")).content).toBe("柱状图");
     expect(parsedQueries()[1].chart).toBe("1");
+  });
+});
+
+describe("issue 209: resume authorized text matches", () => {
+  const args = [
+    "grep",
+    "A",
+    "id:f1",
+    "--revision",
+    "r1",
+    "--limit",
+    "1",
+    "--json",
+  ];
+  async function next(cursor?: string, params = args) {
+    const r = await run(...params, ...(cursor ? ["--cursor", cursor] : []));
+    expect(r.code, r.stderr + r.stdout).toEqual(0);
+    return JSON.parse(r.stdout).data;
+  }
+  it("requests details once per page, reauthorizes before reuse and preserves legacy fields", async () => {
+    format = "txt";
+    raw = "A1\nA2\nA3\n";
+    const a = await next();
+    const b = await next(a.next_cursor);
+    const c = await next(b.next_cursor);
+    expect([a, b, c].map((p) => p.items[0].location.lines)).toEqual([
+      "1",
+      "2",
+      "3",
+    ]);
+    expect(c.next_cursor).toBeNull();
+    expect(b.items[0].hit.evidence.snippet).toBe(b.items[0].snippet);
+    expect(b.provenance.hits).toHaveLength(1);
+    for (const suffix of ["", "/revisions/r1", "/revisions/r1/content"])
+      expect(requests.filter((u) => u.pathname === file + suffix)).toHaveLength(
+        3,
+      );
+    expect(ranges).toEqual([undefined]);
+    expect(transferred).toBe(Buffer.byteLength(raw));
+    console.log("early hits", requests.length, transferred);
+    const compact = await next(a.next_cursor, [...args, "--compact"]);
+    expect(compact.items[0]).not.toHaveProperty("hit");
+    expect(compact).not.toHaveProperty("provenance");
+    raw = "A1\nA2\nA4\n";
+    const stale = await run(...args, "--cursor", a.next_cursor);
+    expect(stale.code).toBe(2);
+    raw = "A1\nA2\nA3\n";
+    revoked = true;
+    const denied = await run(...args, "--cursor", a.next_cursor);
+    expect(denied.code).not.toBe(0);
+    expect(denied.stdout + denied.stderr).not.toContain("A2");
+  });
+  it("verifies sparse UTF-8 range bytes and keeps multiline spans on repeated resumes", async () => {
+    format = "txt";
+    const pad = "中".repeat(355000);
+    raw =
+      "A\nZ\n" +
+      pad +
+      "📈" +
+      "x".repeat(79) +
+      "A\nZ\n" +
+      "y".repeat(300) +
+      "A\nZ";
+    const q = [...args];
+    q[1] = "A\\nZ";
+    const first = await next(undefined, q);
+    const second = await next(first.next_cursor, q);
+    const third = await next(second.next_cursor, q);
+    expect(
+      [first, second, third].map((v) => v.items[0].location.lines),
+    ).toEqual(["1-2", "3-4", "5-6"]);
+    expect(second.items[0].location.span.start).toBe(pad.length + 84);
+    expect(third.items[0].location.span.start).toBe(pad.length + 388);
+    expect(second.items[0].snippet.startsWith("📈")).toBe(true);
+    expect(ranges[1]).toBe("bytes=" + (Buffer.byteLength(pad) + 4) + "-");
+    expect(transferred).toBeLessThan(Buffer.byteLength(raw) + 700);
+    console.log("sparse hits", requests.length, transferred, ranges);
+    for (const mode of ["wrong", "corrupt"] as const) {
+      rangeResponse = mode;
+      const r = await run(...q, "--cursor", first.next_cursor);
+      expect(r.code).not.toBe(0);
+    }
+    rangeResponse = "ignore";
+    expect((await next(first.next_cursor, q)).items).toEqual(second.items);
+  });
+  it("finishes a zero-hit scan and signals excessive input without disclosing text", async () => {
+    format = "txt";
+    raw = "b".repeat(131072);
+    const zero = await next();
+    expect(zero).toMatchObject({
+      items: [],
+      partial: false,
+      next_cursor: null,
+    });
+    expect(transferred).toBe(Buffer.byteLength(raw));
+    console.log("zero hits", requests.length, transferred);
+    declaredBytes = 67108865;
+    const denied = await run(...args);
+    expect(denied.code).toBe(2);
+    expect(denied.stdout).toContain("预算");
+    expect(transferred).toBe(Buffer.byteLength(raw));
   });
 });
