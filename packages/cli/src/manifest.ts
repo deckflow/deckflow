@@ -2,6 +2,7 @@ import { projectionFields } from "./projection.js";
 import type { Command, Option } from "commander";
 import { apps } from "./apps.js";
 import { configFields, usage } from "./core.js";
+import { exitCodes } from "./exit-status.js";
 import { t } from "./i18n.mjs";
 import type { Add } from "./runtime.js";
 
@@ -641,9 +642,62 @@ const array = { type: "array" } as const;
 const number = { type: "number" } as const;
 const bool = { type: "boolean" } as const;
 const textOrNull = { type: ["string", "null"] };
+const coverage = {
+  ...obj,
+  properties: {
+    total: number,
+    returned: number,
+    offset: number,
+    completeness: string,
+    reason: textOrNull,
+    resumable: bool,
+    eligibleFiles: number,
+    searchedFiles: number,
+  },
+};
+const pageFields = {
+  next_cursor: textOrNull,
+  snapshot: textOrNull,
+  partial: bool,
+  coverage: { anyOf: [string, coverage] },
+};
 const listResult = {
   ...obj,
-  properties: { items: array, next_cursor: textOrNull },
+  properties: { items: array, ...pageFields },
+};
+// A normalized preflight is a success payload. Ordinary reads need not return it.
+const preflight = {
+  ...obj,
+  required: [
+    "dry_run",
+    "submitted",
+    "command",
+    "target",
+    "impact",
+    "cost",
+    "verified",
+    "unverified",
+  ],
+  properties: {
+    dry_run: { const: true },
+    submitted: { const: false },
+    command: string,
+    workspace_id: textOrNull,
+    instance: string,
+    target: { type: ["object", "string"] },
+    impact: obj,
+    cost: obj,
+    verified: array,
+    unverified: array,
+  },
+};
+const batchResults = {
+  ...array,
+  items: {
+    ...obj,
+    required: ["ok"],
+    properties: { ok: bool, steps: array, error: obj, exitCode: number },
+  },
 };
 const exportResult = {
   ...obj,
@@ -692,8 +746,17 @@ function resultSchema(id: string) {
           items: array,
           count: number,
           plan_id: string,
-          dry_run: bool,
+          dry_run: { const: true },
+          batch: { const: true },
+          results: batchResults,
         },
+        oneOf: [
+          {
+            required: ["dry_run", "count", "submitted"],
+            properties: { submitted: { const: false } },
+          },
+          { required: ["batch", "plan_id", "count", "results"] },
+        ],
       };
     case "get":
       return {
@@ -730,6 +793,7 @@ function resultSchema(id: string) {
     case "info":
       return objectResult({
         ...objectFields,
+        next_cursor: textOrNull,
         capabilities: obj,
         actions: obj,
         items: array,
@@ -770,6 +834,7 @@ function resultSchema(id: string) {
         pages: array,
         items: array,
         next_cursor: textOrNull,
+        coverage: array,
       });
     case "app.capabilities":
       return objectResult({
@@ -902,11 +967,56 @@ function resultSchema(id: string) {
         properties: {
           text: string,
           text_chunks: array,
-          next_cursor: textOrNull,
+          errors: array,
+          ...pageFields,
+          missing: array,
         },
       };
     case "doctor":
-      return { ...obj, properties: { exit_code: number } };
+      return {
+        ...obj,
+        required: ["schema_version", "healthy", "exit_code", "checks"],
+        properties: {
+          schema_version: { const: 1 },
+          healthy: bool,
+          exit_code: {
+            type: "integer",
+            enum: [exitCodes.success, exitCodes.unhealthy],
+          },
+          checks: {
+            ...array,
+            items: {
+              ...obj,
+              required: ["id", "status", "code"],
+              properties: {
+                id: string,
+                code: string,
+                status: {
+                  ...string,
+                  enum: ["pass", "fail", "warning", "skipped"],
+                },
+                suggestion: string,
+                source: string,
+                http_status: number,
+              },
+            },
+          },
+        },
+        oneOf: [
+          {
+            properties: {
+              healthy: { const: true },
+              exit_code: { const: exitCodes.success },
+            },
+          },
+          {
+            properties: {
+              healthy: { const: false },
+              exit_code: { const: exitCodes.unhealthy },
+            },
+          },
+        ],
+      };
     case "docx.capabilities":
     case "pptx.capabilities":
       return {
@@ -960,6 +1070,23 @@ const envelopes = {
     },
   },
 };
+const partialCommands = new Set([
+  "batch",
+  "cat",
+  "get",
+  "put",
+  "page.create",
+  "view",
+]);
+function exitSchema(id: string) {
+  return {
+    success: exitCodes.success,
+    ...(id === "doctor" && { unhealthy: exitCodes.unhealthy }),
+    ...(partialCommands.has(id) && {
+      partial_success: exitCodes.partial_success,
+    }),
+  };
+}
 function manifest(
   root: Command,
   view: "capabilities" | "schema",
@@ -1022,7 +1149,22 @@ function manifest(
           ? {
               rules: rules(id, flags),
               result: resultSchema(id),
-              error: envelopes.failure.properties.error,
+              error:
+                id === "batch"
+                  ? {
+                      ...envelopes.failure.properties.error,
+                      properties: {
+                        ...envelopes.failure.properties.error.properties,
+                        details: objectResult({
+                          batch: bool,
+                          plan_id: string,
+                          count: number,
+                          results: batchResults,
+                        }),
+                      },
+                    }
+                  : envelopes.failure.properties.error,
+              exit_codes: exitSchema(id),
               channels: {
                 json: {
                   success: "stdout",
@@ -1046,7 +1188,9 @@ function manifest(
     global_options: root.options
       .filter((o) => !o.hidden && o.long !== "--version")
       .map((o) => optionInfo("", o, global)),
-    ...(view === "schema" ? { envelopes } : {}),
+    ...(view === "schema"
+      ? { envelopes, exit_codes: exitCodes, preflight }
+      : {}),
   };
 }
 

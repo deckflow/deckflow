@@ -38,7 +38,7 @@ Use `data.operation` to distinguish `temporaryLink.list`, `temporaryLink.create`
 }
 ```
 
-Exit statuses: 0 success; 1 internal failure; 2 usage or unsupported operation; 3 authentication/permissions; 4 missing object or conflict; 5 backend, job, network or billing failure. Machines should primarily inspect `error.code`. CLI messages and explanatory hints follow the selected language; JSON keys, codes, protocol enum values and original server reasons remain stable. Exit status 10 means partial batch success. Inspect each result and retry only failed items.
+Read [process statuses](manifest.en.md) from `data.exit_codes` in `schema`. Status 0 means success, 1 internal failure or unhealthy diagnostics, 2 invalid usage or unsupported operation, 3 authentication or permission failure, 4 missing object or conflict, and 5 backend, job, network or billing failure. Status 10 signals partial batch success or a failed input in a multi-file read. Inspect each result and retry only failed items. For diagnostics, check `data.healthy` even when `ok=true`.
 
 For HTTP 429 (`RATE_LIMITED`), a valid `Retry-After` header sets `error.details.retry_after_seconds` to the minimum wait in whole seconds. If absent, use backoff. When `error.details.retry_action` is `retry_read`, retry the read after waiting. For `check_status`, submission is uncertain and `error.retryable` is false. Check the result first and reuse the original parameters and idempotency key if a retry is needed.
 

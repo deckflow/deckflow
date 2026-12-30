@@ -1,4 +1,5 @@
 import { preflight } from "./preflight.js";
+import { exitCodes, processStatus } from "./exit-status.js";
 import { checkMigration } from "./sharing.js";
 import helpOptions from "./help-options.mjs";
 import {
@@ -346,11 +347,13 @@ commands(root, (cmd, run) => {
       if (first && "exitCode" in first) {
         const exit =
           batch.baseSucceeded || results.some((item) => item.ok)
-            ? 10
+            ? exitCodes.partial_success
             : first.exitCode;
         throw new CliError(
           "BATCH_FAILED",
-          exit === 10 ? t("批量操作部分成功") : t("批量操作失败"),
+          exit === exitCodes.partial_success
+            ? t("批量操作部分成功")
+            : t("批量操作失败"),
           exit,
           { ...result, results },
         );
@@ -519,16 +522,6 @@ try {
   else {
     const { exit, body } = failure(e);
     const safe = redact(body) as typeof body;
-    const mapped =
-      exit === 11
-        ? 2
-        : exit === 4
-          ? 3
-          : [5, 6].includes(exit)
-            ? 4
-            : exit >= 7 && exit !== 10
-              ? 5
-              : exit;
     const status = (safe.details as { status?: number })?.status;
     const codeMap: Record<string, string> = {
       AUTH_REQUIRED: "UNAUTHENTICATED",
@@ -551,7 +544,7 @@ try {
         } as Record<number, string>
       )[status ?? 0] ??
       safe.code;
-    process.exitCode = mapped;
+    process.exitCode = processStatus(exit);
     const json =
       root.opts<Globals>().json ||
       process.argv

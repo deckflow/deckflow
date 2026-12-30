@@ -292,7 +292,7 @@ try {
       "tests/download-tree.test.ts",
       "tests/documentation.test.ts",
       "-t",
-      "uploads a directory like the WebUI|document sharing|issue 180|rejects star and tag plans|issue 186|issue 187|issue 168|issue 130|previews reuse and creation|denies missing names|sets and unsets a private star|issue 135|issue 167|offline command manifests|workspace archive jobs|requires explicit consent|binds trash|automatic sibling names|keeps named copy|issue 140|issue 153|issue 155|issue 169|issue 170|issue 171|issue 172|issue 173|issue 183|issue 184|grant and revoke|ask |trash|document access and migration|saves authorized|workspace deletion|reports blockers|textutil",
+      "issue 202|uploads a directory like the WebUI|document sharing|issue 180|rejects star and tag plans|issue 186|issue 187|issue 168|issue 130|previews reuse and creation|denies missing names|sets and unsets a private star|issue 135|issue 167|offline command manifests|workspace archive jobs|requires explicit consent|binds trash|automatic sibling names|keeps named copy|issue 140|issue 153|issue 155|issue 169|issue 170|issue 171|issue 172|issue 173|issue 183|issue 184|grant and revoke|ask |trash|document access and migration|saves authorized|workspace deletion|reports blockers|textutil",
     ],
     {
       stdio: "inherit",

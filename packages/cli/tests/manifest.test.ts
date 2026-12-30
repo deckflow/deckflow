@@ -200,4 +200,32 @@ describe("offline command manifests", () => {
       );
     }
   });
+  it("keeps the same process map on selected and full queries and describes coverage", () => {
+    const full = result("schema");
+    const selected = result("schema", "doctor");
+    expect(selected.exit_codes).toEqual(full.exit_codes);
+    expect(selected.exit_codes).toMatchObject({
+      success: 0,
+      unhealthy: 1,
+      internal_error: 1,
+      invalid_argument_or_unsupported: 2,
+      authentication_or_permission: 3,
+      missing_or_conflict: 4,
+      service_job_network_or_billing: 5,
+      partial_success: 10,
+    });
+    expect(selected.commands[0].result.properties).toMatchObject({
+      healthy: { type: "boolean" },
+      exit_code: { enum: [0, 1] },
+      checks: { type: "array", items: { required: ["id", "status", "code"] } },
+    });
+    for (const id of ["ls", "find", "grep", "search", "cat", "view"]) {
+      const cmd = full.commands.find((c: Entry) => c.id === id);
+      expect(cmd.result.properties).toHaveProperty("coverage");
+      expect(cmd.result.properties.next_cursor.type).toEqual([
+        "string",
+        "null",
+      ]);
+    }
+  });
 });

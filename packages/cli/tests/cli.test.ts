@@ -128,6 +128,123 @@ function result(run: Awaited<ReturnType<typeof cli>>, code = 0) {
   expect(envelope.meta.request_id).toBeTruthy();
   return code === 0 ? envelope.data : envelope.error;
 }
+describe("issue 202: installed process contract", () => {
+  for (const lang of ["en", "zh"])
+    it(`matches ${lang} schema to exit status, envelope and stream`, async () => {
+      const run = (args: string[], env?: NodeJS.ProcessEnv) =>
+        cli(["--lang", lang, "--json", "--no-input", ...args], env);
+      const schema = result(await run(["schema"]));
+      const entry = (name: string) =>
+        schema.commands.find((c: { id: string }) => c.id === name);
+      const assertOutput = async (
+        args: string[],
+        status: number,
+        ok: boolean,
+        env?: NodeJS.ProcessEnv,
+      ) => {
+        const output = await run(args, env);
+        const channel: "stdout" | "stderr" = entry(args[0]).channels.json[
+          ok ? "success" : "failure"
+        ];
+        expect(output.code).toBe(status);
+        expect(output[channel === "stdout" ? "stderr" : "stdout"]).toBe("");
+        const envelope = JSON.parse(output[channel]);
+        expect(envelope.ok).toBe(ok);
+        return ok ? envelope.data : envelope.error;
+      };
+      const doctor = entry("doctor");
+      const report = await assertOutput(
+        ["doctor"],
+        doctor.exit_codes.unhealthy,
+        true,
+        { DECKFLOW_TOKEN: "" },
+      );
+      expect(report).toMatchObject({ healthy: false, exit_code: 1 });
+      expect(Object.keys(report)).toEqual(
+        expect.arrayContaining(doctor.result.required),
+      );
+      const checks = doctor.result.properties.checks.items;
+      expect(report.checks.length).toBeGreaterThan(0);
+      for (const check of report.checks) {
+        expect(Object.keys(check)).toEqual(
+          expect.arrayContaining(checks.required),
+        );
+        expect(checks.properties.status.enum).toContain(check.status);
+      }
+      const status = schema.exit_codes;
+      expect(
+        await assertOutput(
+          ["find", "--limit", "0"],
+          status.invalid_argument_or_unsupported,
+          false,
+        ),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+      expect(
+        await assertOutput(
+          ["share", "id:f1", "--off", "--ttl", "3h"],
+          status.invalid_argument_or_unsupported,
+          false,
+        ),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+      handler = (_, res) => json(res, {}, 403);
+      expect(
+        await assertOutput(
+          ["info", "id:f1"],
+          status.authentication_or_permission,
+          false,
+        ),
+      ).toMatchObject({ code: "PERMISSION_DENIED" });
+      handler = (req, res, path) => {
+        const id = /\/files\/(f[12])$/.exec(path)?.[1];
+        if (id)
+          return json(res, { ...sampleFile, id, name: id, starred: false });
+        if (req.method === "PUT" && path.endsWith("/star"))
+          return json(
+            res,
+            { starred: true, changed: true },
+            path.includes("/f2/") ? 403 : 200,
+          );
+      };
+      const batch = entry("batch");
+      const prepare = async (both: boolean) => {
+        const plan = await assertOutput(
+          ["batch", "id:f1", "--star", ...(both ? ["--include", "id:f2"] : [])],
+          status.success,
+          true,
+        );
+        expect(plan).toMatchObject({ dry_run: true, submitted: false });
+        expect(Object.keys(plan)).toEqual(
+          expect.arrayContaining(schema.preflight.required),
+        );
+        expect(Object.keys(plan)).toEqual(
+          expect.arrayContaining(batch.result.oneOf[0].required),
+        );
+        return ["batch", "--plan", plan.plan_id, "--yes"];
+      };
+      const done = await assertOutput(
+        await prepare(false),
+        batch.exit_codes.success,
+        true,
+      );
+      expect(Object.keys(done)).toEqual(
+        expect.arrayContaining(batch.result.oneOf[1].required),
+      );
+      expect(done.results[0].ok).toBe(true);
+      expect(batch.exit_codes.partial_success).toBe(10);
+      const error = await assertOutput(
+        await prepare(true),
+        batch.exit_codes.partial_success,
+        false,
+      );
+      expect(error).toMatchObject({
+        code: "BATCH_FAILED",
+        details: { results: [{ ok: true }, { ok: false }] },
+      });
+      expect(
+        batch.error.properties.details.properties.results.items.required,
+      ).toContain("ok");
+    }, 30000);
+});
 describe("v0.3 contract", () => {
   it("exposes the new tree without authentication or legacy verbs", async () => {
     const run = await cli(["--help"], { DECKFLOW_TOKEN: "" });

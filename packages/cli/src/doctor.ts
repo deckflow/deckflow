@@ -1,4 +1,5 @@
 import { Context, type ApiCall } from "./core.js";
+import { exitCodes } from "./exit-status.js";
 import { t } from "./i18n.mjs";
 
 import { chooseWorkspace, isActiveWorkspace } from "./workspace-choice.js";
@@ -160,5 +161,10 @@ export async function doctor(ctx: Context) {
   const healthy = !checks.some(
     (c) => c.status === "fail" || c.status === "skipped",
   );
-  return { schema_version: 1, healthy, exit_code: healthy ? 0 : 1, checks };
+  return {
+    schema_version: 1,
+    healthy,
+    exit_code: healthy ? exitCodes.success : exitCodes.unhealthy,
+    checks,
+  };
 }
