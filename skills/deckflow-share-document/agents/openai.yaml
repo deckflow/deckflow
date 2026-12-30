@@ -1,0 +1,4 @@
+interface:
+  display_name: "DeckFlow Temporary Document Link"
+  short_description: "Review a temporary link for one workspace document"
+  default_prompt: "Use $deckflow-share-document to preview a read-only three-hour customer link for the report."

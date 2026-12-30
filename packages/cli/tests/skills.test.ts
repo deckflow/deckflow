@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { loopback, resource } from "./fixed-fixture.js";
+import { objectCLI } from "./object-cli.js";
 
 // These exercise the documented CLI paths. Session selection and what a model
 // actually sees in an image require a separate, blinded host evaluation.
@@ -19,6 +20,11 @@ const matrix = [
   ["F", "deckflow-find-file", "find"],
   ["R", "deckflow-read-location", "cat"],
   ["V", "deckflow-check-slides", "view"],
+  ["B", "deckflow-organize-files", "batch"],
+  ["P", "deckflow-process-files", "app"],
+  ["S", "deckflow-share-document", "share"],
+  ["M", "deckflow-manage-access", "grant"],
+  ["D", "deckflow-compare-versions", "version ls"],
 ];
 it.each(matrix)(
   "copies %s (%s) into an empty host with its runnable examples and complete evaluation set",
@@ -42,13 +48,14 @@ it.each(matrix)(
       expect(guide).toContain("(references/validation.md)");
       expect(ui).toContain("$" + name);
       expect(records).toContain("0.6.1");
-      expect(records.match(/\| [FRV]\d{2} /g)).toEqual(
+      expect(records.match(/\| [A-Z]\d{2} /g)).toEqual(
         Array.from(
           { length: 13 },
           (_, i) => "| " + prefix + String(i + 1).padStart(2, "0") + " ",
         ),
       );
       if (prefix === "V") expect(guide).toContain("#174");
+      if (prefix === "D") expect(guide).toContain("Draft");
     } finally {
       await rm(home, { recursive: true, force: true });
     }
@@ -337,6 +344,103 @@ describe("deckflow-read-location", () => {
     const { run } = await location({}, 403);
     expect((await run(["cat", slide], 3)).code).toBe("PERMISSION_DENIED");
   });
+});
+
+describe("deckflow-compare-versions (draft)", () => {
+  it.each([
+    ["D01", true],
+    ["D11", false],
+  ] as const)(
+    "%s compares only the two pinned slides and reports missing text",
+    async (_, ready) => {
+      const reads: string[] = [];
+      cli = await loopback(({ method, path, send, url }) => {
+        expect(method).toBe("GET");
+        if (path === "/files/f1")
+          return send({ ...file, currentRevisionId: "R3" });
+        const match = path.match(
+          /^\/files\/f1\/revisions\/(R1|R2)(\/parsed)?$/,
+        );
+        if (!match) throw Error(path);
+        const revisionId = match[1];
+        if (!match[2])
+          return send({
+            id: revisionId,
+            spaceId: "ws",
+            fileId: "f1",
+            format: file.format,
+          });
+        reads.push(revisionId);
+        expect(url.searchParams.get("page")).toBe("18");
+        const available = revisionId === "R1" || ready;
+        const value = revisionId === "R1" ? text : text.replace("45%", "47%");
+        return send({
+          fileId: "f1",
+          revisionId,
+          source: "parse",
+          status: available ? "ready" : "not_ready",
+          snapshot: revisionId,
+          items: available ? [{ page: 18, text: value }] : [],
+          coverage: {
+            total: available ? 1 : 0,
+            returned: available ? 1 : 0,
+            offset: 0,
+          },
+          missing: available ? [] : [{ reason: "not_ready" }],
+          nextCursor: null,
+        });
+      });
+      const cat = (revision: string) => [
+        "cat",
+        "id:f1",
+        "--revision",
+        revision,
+        "--page",
+        "18",
+      ];
+      expect(await cli.run(cat("R1"))).toMatchObject({
+        content: text,
+        ref: expect.stringContaining("/R1/slide/18"),
+      });
+      const second = await cli.run(cat("R2"), ready ? 0 : 2);
+      if (ready)
+        expect(second).toMatchObject({
+          content: text.replace("45%", "47%"),
+          ref: expect.stringContaining("/R2/slide/18"),
+        });
+      else expect(second.code).toBe("PARSE_NOT_READY");
+      expect(reads).toEqual(["R1", "R2"]);
+    },
+  );
+});
+
+it("deckflow-share-document S06 refuses a directory before reviewing or creating a link", async () => {
+  const client = await objectCLI(({ route }) => {
+    if (route === "/folders")
+      return { rows: [resource("f", "Reports", null, true)], count: 1 };
+    if (route === "/files") return { rows: [], count: 0 };
+  });
+  try {
+    const result = await client.run(
+      "share",
+      "/Reports",
+      "Client",
+      "--dry-run",
+      "--json",
+    );
+    expect(result.code).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(JSON.parse(result.stderr).error.code).toBe("TYPE_MISMATCH");
+    expect(client.calls.length).toBeGreaterThan(0);
+    expect(
+      client.calls.every(
+        ({ method, route }) =>
+          method === "GET" && ["/files", "/folders"].includes(route),
+      ),
+    ).toBe(true);
+  } finally {
+    await client.close();
+  }
 });
 
 async function preview(pages = [18], fault?: "corrupt" | "denied") {

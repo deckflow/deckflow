@@ -1,0 +1,4 @@
+interface:
+  display_name: "DeckFlow Member Access"
+  short_description: "Review direct grants and remaining inherited access"
+  default_prompt: "Use $deckflow-manage-access to check what access a member would retain after a direct grant is removed."

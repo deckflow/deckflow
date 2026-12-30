@@ -1,0 +1,4 @@
+interface:
+  display_name: "DeckFlow Batch Organizer"
+  short_description: "Review and apply a fixed workspace selection"
+  default_prompt: "Use $deckflow-organize-files to preview tagging the PPTX files under /Materials as Finance."
