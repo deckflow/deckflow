@@ -3093,7 +3093,9 @@ export function commands(root: Command, register: Register) {
     (c) => mutate(c).requiredOption("--to <version>"),
   );
   for (const format of ["pptx", "docx"]) {
-    const group = root.command(format).description(t("结构化文件能力"));
+    const group = unavailableCommand(
+      root.command(format).description(t("结构化文件能力")),
+    );
     add(group, "capabilities", t("结构化能力"), async () => ({
       items: [],
       next_cursor: null,

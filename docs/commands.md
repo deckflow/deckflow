@@ -25,7 +25,7 @@
 | view                  | 所选 revision 的已有预览；返回 artifact 获取描述；`--url` 只输出 viewer 链接         |
 | find                  | 按名称、格式、大小、日期或标记查找，--inside 定位文档内的已有元素                    |
 | grep / search / ask   | 字面量或 RE2、关键词和语义排序、带证据的回答                                         |
-| ws                    | ls/info/use、usage/quota/balance/members、invite/remove/role、edit --name            |
+| ws                    | ls/info/use、usage/quota/balance/members、invite/remove/role、edit --name、rm、deletion-status、cancel-deletion |
 | app                   | capabilities、convert --to pdf、render --to webp；指定 --output 才创建受管文件       |
 | jobs                  | status/result 接受返回的 dfj1 句柄，可跨机器查询；ls/cancel 不支持                   |
 | version               | ls、restore --to REVISION_ID；恢复创建新版本                                         |
@@ -39,9 +39,12 @@
 | page                  | 管理分享页、文档、分区与排序                                                         |
 | album                 | 管理工作区专辑和订阅，接口限制见下文                                                 |
 | app create/list/get   | 运行应用、查询任务与领取结果                                                         |
-| pptx / docx           | capabilities；结构 info 尚未实现                                                     |
 
-`ws new/rm/stats`、空间描述编辑、问答会话和旧版 `app extract` 子命令暂不可用。工作区 ZIP 解压使用 `app create extract`。
+**删除工作空间。** 仅创始人可以申请。`deckflow ws rm WORKSPACE_ID --json` 默认只读预检。核对 `can_delete`、`blockers` 和权益后，同时提供 `--confirm WORKSPACE_ID --yes` 才会提交申请。显式 `--dry-run` 始终只预检。存在余额、预付期限或自动续费时，先按[删除空间](auth-and-workspaces.md#删除空间)处理。只有 `pending_deletion` 表示已进入等待期。
+
+**兼容说明。** 默认帮助和补全隐藏尚未实现的入口。`capabilities` 仍列出 `implemented=false`，包括 `ws new`、`ws stats`、`jobs ls`、`jobs cancel`、`pptx` 和 `docx`。直接运行占位动作返回 `NOT_IMPLEMENTED`。空间描述编辑和问答会话暂不可用。工作区 ZIP 解压使用 `app create extract`。
+
+**旧命令迁移。** `share DOC` 只查询，`share DOC LABEL` 创建临时链接，旧 `share list` 改用 `page ls`。移除文件用 `trash` 代替根命令 `rm`。将 `ops` 和 `tool` 迁移到 `app`。详见[迁移指南](migration-v03.md)。
 
 ```sh
 deckflow ls / --ws WORKSPACE_ID --json

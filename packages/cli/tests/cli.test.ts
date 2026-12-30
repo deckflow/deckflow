@@ -269,8 +269,6 @@ describe("v0.3 contract", () => {
       "open",
       "jobs",
       "version",
-      "pptx",
-      "docx",
       "share",
       "app",
       "album",
@@ -287,6 +285,8 @@ describe("v0.3 contract", () => {
       "temp-link",
       "api",
       "ops",
+      "pptx",
+      "docx",
     ])
       expect(run.stdout).not.toMatch(new RegExp("\\n  " + name + "[ \\[]"));
     expect(requests).toEqual([]);

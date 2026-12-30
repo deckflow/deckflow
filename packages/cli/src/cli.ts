@@ -1,5 +1,6 @@
 import { preflight } from "./preflight.js";
 import { exitCodes, processStatus } from "./exit-status.js";
+import { isImplemented } from "./manifest.js";
 import { checkMigration } from "./sharing.js";
 import helpOptions from "./help-options.mjs";
 import {
@@ -454,6 +455,11 @@ try {
           ? t(helpOptions[option.long!])
           : "";
     command.configureHelp({
+      visibleCommands(parent) {
+        return Help.prototype.visibleCommands
+          .call(this, parent)
+          .filter(isImplemented);
+      },
       styleTitle: (title: string) =>
         getLanguage() === "zh"
           ? ({
@@ -498,7 +504,14 @@ try {
       ),
       '  deckflow ask "Q1 revenue" /Reports --idempotency-key report-q1-001 --json',
     ].join("\n");
-  root.addHelpText("after", answerHelp);
+  root.addHelpText(
+    "after",
+    () =>
+      "\n" +
+      t(
+        "ls 列出成员，find 按属性查找，grep 匹配原文，search 按相关性检索，ask 根据证据回答，成功回答会计费。",
+      ),
+  );
   root.commands
     .find((command) => command.name() === "ask")
     ?.addHelpText("after", answerHelp);

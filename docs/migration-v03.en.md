@@ -38,7 +38,7 @@ Use the same Node/npm environment and global prefix. Do not delete `~/.deckflow/
 
 Legacy api/action commands are removed. `--space` becomes `--ws`; `DECKFLOW_SPACE` becomes `DECKFLOW_WORKSPACE`; timeout accepts integer seconds. JSON failures except for `share` move from stderr to stdout with an ok/error/meta envelope. Old exit mappings no longer apply.
 
-Trash still requires cross-client deployment, restoration fidelity and 30-day cleanup verification. Other backend follow-ups: atomic overwrite and simultaneous move/rename; cross-file/folder unique names; workspace slugs, creation, deletion and statistics; lexical/hybrid controls; answer sessions; complete cached text APIs; job listing/cancellation; media processing and structured Office APIs.
+Trash still requires cross-client deployment, restoration fidelity and 30-day cleanup verification. Other backend follow-ups include atomic overwrite and simultaneous move/rename, cross-file/folder unique names, workspace slugs, creation and statistics, lexical/hybrid controls, answer sessions, complete cached text APIs, job listing and cancellation, media processing and structured Office APIs.
 
 The build generates the method manifest from the workspace `@deckflow/sdk` declarations and runtime routes. Run `pnpm ci:check` whenever you change SDK versions.
 

@@ -12,6 +12,9 @@ export function unavailableCommand(command: Command) {
   unavailable.add(command);
   return command;
 }
+export function isImplemented(command: Command) {
+  return !unavailable.has(command);
+}
 
 const local = new Set([
   "capabilities",
@@ -1100,7 +1103,7 @@ function manifest(
   );
   function visit(cmd: Command, id: string) {
     const group = cmd.commands.length > 0;
-    const implemented = !unavailable.has(cmd) && !["pptx", "docx"].includes(id);
+    const implemented = isImplemented(cmd);
     const nameOf = (name: string) => (id ? id + "." + name : name);
     if (!selector || id === selector || id.startsWith(selector + ".")) {
       const options = cmd.options.filter((o) => !o.hidden);
