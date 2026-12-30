@@ -510,6 +510,10 @@ try {
       "\n" +
       t(
         "ls 列出成员，find 按属性查找，grep 匹配原文，search 按相关性检索，ask 根据证据回答，成功回答会计费。",
+      ) +
+      "\n" +
+      t(
+        "查看单条命令的参数，请用 deckflow find --help 或 deckflow schema find --json 等。",
       ),
   );
   root.commands

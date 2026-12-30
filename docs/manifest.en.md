@@ -2,6 +2,8 @@
 
 [中文](manifest.md) · [Workspace archives](archive.en.md) · [Questions](ask.en.md)
 
+For the file search page size, run `deckflow find --help`. The `--limit` line shows the range of 1–100 and the default of 50. For scripts, use `deckflow capabilities find --json` to query this command alone.
+
 ```sh
 deckflow capabilities --json
 deckflow capabilities app --json
