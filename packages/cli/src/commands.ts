@@ -402,7 +402,10 @@ export function commands(root: Command, register: Register) {
     "logout",
     t("清除本地凭据"),
     async (ctx, _, o) => {
-      if (ctx.opts.dryRun) return { dryRun: true, apiUrl: await ctx.apiUrl() };
+      const preview = async () => ({
+        dryRun: true,
+        apiUrl: await ctx.apiUrl(),
+      });
       if (o.revoke) {
         if (ctx.env.DECKFLOW_TOKEN)
           throw new CliError(
@@ -414,10 +417,11 @@ export function commands(root: Command, register: Register) {
         if (!account) throw usage(t("没有活动的本地凭据"));
         if (account.kind === "apikey" || account.token.startsWith("dbk_"))
           throw usage(t("请在 WebUI 的 API Key 设置中撤销密钥"));
+        if (ctx.opts.dryRun) return preview();
         await (
           await ctx.client(account.token)
         )("auth.remove", undefined);
-      }
+      } else if (ctx.opts.dryRun) return preview();
       const removed = await ctx.clearToken(await ctx.apiUrl());
       if (ctx.env.DECKFLOW_TOKEN)
         process.stderr.write(t("DECKFLOW_TOKEN 仍然生效。\n"));

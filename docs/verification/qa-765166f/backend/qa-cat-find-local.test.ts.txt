@@ -1,0 +1,214 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { PDFDocument } from "pdf-lib";
+import { bootDomain } from "../../support/domain";
+import { searchArtifacts } from "../../adapter/artifacts";
+const say = (event: object) =>
+  process.stdout.write(JSON.stringify(event) + "\n");
+it("records loss of failed-page metadata and counts HTTP calls for equivalent discovery variants", async () => {
+  const d = await bootDomain();
+  try {
+    const api = await d.server.listen({ host: "127.0.0.1", port: 0 });
+    d.deps.Assets.storageConfigs.local!.publicRoot = api + "/objects";
+    const f = await d.fixture();
+    const docs = [];
+    for (let i = 1; i <= 20; i++) {
+      const pdf = await PDFDocument.create();
+      for (const j of [1, 2, 3])
+        pdf.addPage([600, 400]).drawText("Q" + i + "-P" + j);
+      const bytes = Buffer.from(await pdf.save());
+      const file = await d.createFile(f, "qa-" + i + ".pdf", bytes);
+      docs.push(file);
+      if (i > 2) continue;
+      const pages = [1, 2, 3].map((index) =>
+        index === 2 && i === 1 ? { index, status: "failed" } : { index },
+      );
+      const elements = [1, 2, 3]
+        .filter((page) => !(page === 2 && i === 1))
+        .map((page) => ({
+          page,
+          order: 1,
+          type: "text",
+          text: "Q" + i + "-P" + page,
+        }));
+      const data = Buffer.from(
+        JSON.stringify({
+          format: "pdf",
+          schemaVersion: "result.v3",
+          source: {
+            sha256: createHash("sha256").update(bytes).digest("hex"),
+            bytes: bytes.length,
+          },
+          pages: 3,
+          document: { pages, elements },
+          resources: [],
+        }),
+      );
+      await searchArtifacts(d.deps).record(
+        {
+          spaceId: f.space.id,
+          fileId: file.id,
+          revisionId: file.currentRevisionId,
+        },
+        "extractedContent",
+        "slave:result.v3",
+        { name: "extractedContent", data, mediaType: "application/json" },
+        "replace",
+      );
+    }
+    const profile = await mkdtemp(join(tmpdir(), "qa-cat-"));
+    const counts: Record<string, number> = {};
+    let peak = 0,
+      pending = 0;
+    d.server.server.on("request", (req, res) => {
+      pending++;
+      peak = Math.max(peak, pending);
+      res.on("finish", () => {
+        pending--;
+      });
+      const route = req.url?.split("?")[0] ?? "";
+      const key =
+        req.method +
+        " " +
+        (route.endsWith("/discovery")
+          ? "discovery"
+          : route.endsWith("/parsed")
+            ? "parsed"
+            : route.endsWith("/files")
+              ? "files"
+              : route.endsWith("/folders")
+                ? "folders"
+                : route.endsWith("/content")
+                  ? "content"
+                  : route.includes("/files/")
+                    ? "file-detail"
+                    : route.startsWith("/objects/")
+                      ? "object"
+                      : route.endsWith("/capabilities")
+                        ? "capabilities"
+                        : "other");
+      counts[key] = (counts[key] ?? 0) + 1;
+    });
+    const invoke = async (stage: string, ...args: string[]) => {
+      for (const key of Object.keys(counts)) delete counts[key];
+      peak = 0;
+      const start = performance.now();
+      const { stdout, exit } = await promisify(execFile)(
+        process.execPath,
+        [process.env.DECKFLOW_TEST_BINARY!, ...args, "--json", "--no-input"],
+        {
+          cwd: profile,
+          env: {
+            HOME: profile,
+            USERPROFILE: profile,
+            XDG_CONFIG_HOME: profile,
+            DECKFLOW_API_URL: api,
+            DECKFLOW_WORKSPACE: f.space.id,
+            DECKFLOW_TOKEN: f.token,
+            DECKFLOW_LANG: "en",
+          },
+          maxBuffer: 8 * 1024 * 1024,
+          timeout: 20000,
+        },
+      )
+        .then((r) => ({ stdout: r.stdout, exit: 0 }))
+        .catch((e) => ({ stdout: e.stdout || e.stderr || "", exit: e.code }));
+      const elapsed = Math.round(performance.now() - start);
+      const msg = JSON.parse(stdout || "{}"),
+        data = msg.data ?? msg.error?.details ?? {};
+      const cat = args[0] === "cat";
+      const summary = cat
+        ? {
+            keys: Object.keys(data),
+            status: data.status,
+            source: data.source,
+            missing: data.missing,
+            errors: data.errors?.length,
+            coverage: data.coverage,
+            tokens: JSON.stringify(data.text ?? data.content ?? "").match(
+              /Q\d+-P\d/g,
+            ),
+          }
+        : {
+            items: data.items?.length,
+            sameIds:
+              JSON.stringify(data.items?.map((r: any) => r.id).sort()) ===
+              JSON.stringify(docs.map((r) => r.id).sort()),
+          };
+      say({
+        stage,
+        exit,
+        ok: msg.ok,
+        elapsed,
+        counts,
+        peak,
+        bytes: Buffer.byteLength(stdout),
+        code: msg.error?.code,
+        ...summary,
+      });
+      return { data, exit };
+    };
+    const a = "id:" + docs[0].id,
+      b = "id:" + docs[1].id;
+    const one = await invoke("partial", "cat", a);
+    const two = await invoke("complete", "cat", b);
+    const multi = await invoke("multi", "cat", a, b);
+    await invoke("multi-reverse", "cat", b, a);
+    await invoke("multi-md", "cat", a, b, "--format", "markdown");
+    for (const round of [1, 2]) {
+      for (const mode of round === 1
+        ? ["plain", "type", "format"]
+        : ["format", "type", "plain"]) {
+        await invoke(
+          mode + "-" + round,
+          "find",
+          ...(mode === "plain" ? [] : ["--" + mode, "pdf"]),
+          "--name",
+          "qa-*",
+        );
+      }
+    }
+    for (let i = 0; i < 20; i++) {
+      const folder = await d.request(
+        f.token,
+        "POST",
+        f.base + "/folders",
+        { name: "nested-" + i, parentId: null },
+        201,
+      );
+      await d.request(
+        f.token,
+        "PUT",
+        f.base + "/files/" + docs[i].id + "/folder",
+        { folderId: folder.id, expectedRowVersion: docs[i].rowVersion },
+      );
+    }
+    for (const round of [1, 2]) {
+      for (const mode of round === 1
+        ? ["plain", "type", "format", "mime"]
+        : ["mime", "format", "type", "plain"]) {
+        await invoke(
+          "nested-" + mode + "-" + round,
+          "find",
+          ...(mode === "plain"
+            ? []
+            : mode === "mime"
+              ? ["--type", "application/pdf"]
+              : ["--" + mode, "pdf"]),
+          "--name",
+          "qa-*",
+        );
+      }
+    }
+    expect(one.data.status).toBe("partial");
+    expect(one.data.missing).toEqual([{ page: 2, reason: "page_missing" }]);
+    expect(two.data.status).toBe("ready");
+    expect(multi.exit).toBe(0);
+  } finally {
+    await d.close();
+  }
+}, 90000);

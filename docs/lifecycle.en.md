@@ -23,6 +23,8 @@ Check `access_details.coverage`. A `complete` review lists every affected member
 
 Moving or renaming an object in its workspace preserves the ID, revision history, direct grants, tags and personal stars. Inherited rights follow the actual destination. When moving and renaming together, a name conflict or permission failure cancels both changes. Keep the file extension. The CLI rejects overwrites and cross-workspace moves or copies.
 
+When a title has no suffix, supply a new title alone or append the verified original extension. The CLI removes that optional extension before submission. For a TXT file titled `notes`, a requested `/new-notes.txt` appears as `/new-notes` in the preview. Conflicts at either destination stop the operation. Source paths still require exact titles.
+
 Older clients calling `file.move`, `folder.move` or `trash.restore` receive HTTP 409 if another member would gain access or a higher role. The object stays in place. Integrations can check the impact with `lifecycle.review` and submit the same plan to `lifecycle.apply` after confirmation.
 
 ## Copy options

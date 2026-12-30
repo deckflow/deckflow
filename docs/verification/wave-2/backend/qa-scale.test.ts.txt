@@ -1,0 +1,124 @@
+import { bootDomain } from "../../support/domain";
+import { start, old, say } from "./qa-probe";
+async function seed(
+  d: any,
+  f: any,
+  start: number,
+  end: number,
+  folder?: string,
+): Promise<void> {
+  await d.deps.sequelize.db.query(
+    `INSERT INTO "file" ("id","spaceId","folderId","name","nameScope","normalizedName","activeName","creatorId","createdAt","updatedAt","extra")
+     SELECT 'sample_'||n,$1,$2::varchar,name,COALESCE($2::varchar,'root'),name,name,$3,now(),now(),json_build_object('note',repeat('x',256))
+     FROM generate_series($4::int,$5::int) n, LATERAL (SELECT 'sample-'||lpad(n::text,6,'0') AS name) v`,
+    { bind: [f.space.id, folder ?? null, f.user.id, start, end] },
+  );
+}
+it("compares bounded root listing and sparse queries at fixed depth", async () => {
+  const d = await bootDomain();
+  try {
+    const f = await d.fixture(),
+      probe = await start(d);
+    const db = d.deps.sequelize.db;
+    const original = db.query.bind(db);
+    const queries = new Map<string, { sql: string; options: any }>();
+    (db as any).query = (sql: any, opt: any = {}) => {
+      if (
+        typeof sql === "string" &&
+        sql.startsWith("SELECT ") &&
+        sql.includes(' FROM "file" ')
+      ) {
+        const kind = sql.includes("bit_xor")
+          ? "stamp"
+          : sql.includes(" ORDER BY ") && sql.includes(" LIMIT ")
+            ? "window"
+            : "other";
+        if (!queries.has(kind)) queries.set(kind, { sql, options: opt });
+      }
+      return (original as any)(sql, opt);
+    };
+    const explain = async (n: number) => {
+      const [index] = await original(
+        "SELECT indisvalid AS valid FROM pg_index WHERE indexrelid=to_regclass('file_scope_name_window') AND indrelid=to_regclass('file')",
+      );
+      const plans: any = {};
+      for (const [kind, { sql, options }] of queries) {
+        const [rows]: any = await original("EXPLAIN (FORMAT JSON) " + sql, {
+          bind: options.bind,
+        });
+        const detail: any[] = [];
+        const scan = (p: any) => {
+          if (p["Relation Name"] === "file" || p["Index Name"])
+            detail.push({ scan: p["Node Type"], index: p["Index Name"] });
+          p.Plans?.forEach(scan);
+        };
+        scan(rows[0]["QUERY PLAN"][0].Plan);
+        plans[kind] = detail;
+      }
+      say({ stage: "explain-" + n, index, plans });
+      if (!old) expect(index).toEqual([{ valid: true }]);
+    };
+    let last = 0;
+    const args = ["find", "/", "--name", "sample-*", "--limit", "20"];
+    for (const n of [20, 1000, 100000]) {
+      await seed(d, f, last + 1, n);
+      await d.deps.sequelize.db.query('ANALYZE "file"');
+      last = n;
+      queries.clear();
+      const largeOld = old && n === 100000;
+      for (let i = 0; i < (largeOld ? 1 : n === 20 ? 7 : 23); i++) {
+        const x = await probe(
+          f,
+          "first-" + n + "-" + i,
+          args,
+          20000,
+          largeOld ? [0, -1] : [0],
+        );
+        if (x.record.exit === -1) break;
+        expect(x.data.items.map((r: any) => r.id)).toEqual(
+          Array.from({ length: 20 }, (_, k) => "sample_" + (k + 1)),
+        );
+        if (!old) expect(x.record.requests).toBeLessThanOrEqual(2);
+      }
+      await explain(n);
+      if (largeOld) continue;
+      let cursor: string | undefined;
+      for (let i = 0; i < (n === 20 ? 0 : 3); i++) {
+        const { data, record } = await probe(f, "page-" + n + "-" + i, [
+          ...args,
+          ...(cursor ? ["--cursor", cursor] : []),
+        ]);
+        expect(data.items.map((r: any) => r.id)).toEqual(
+          Array.from({ length: 20 }, (_, k) => "sample_" + (20 * i + k + 1)),
+        );
+        expect(data.next_cursor).toBeTruthy();
+        cursor = data.next_cursor;
+        if (!old) expect(record.requests).toBeLessThanOrEqual(2);
+      }
+      for (const name of [
+        "sample-" +
+          String(n - 1)
+            .padStart(6, "0")
+            .slice(0, 5) +
+          "?",
+        "unknown-*",
+      ]) {
+        const { data } = await probe(f, "sparse-" + n + "-" + name, [
+          "find",
+          "/",
+          "--name",
+          name,
+          "--limit",
+          "20",
+        ]);
+        expect(data.items.map((r: any) => r.id)).toEqual(
+          name.startsWith("unknown")
+            ? []
+            : Array.from({ length: 10 }, (_, i) => "sample_" + (n - 10 + i)),
+        );
+      }
+    }
+  } finally {
+    await d.close();
+  }
+}, 330000);

@@ -22,6 +22,8 @@ Defaults belong to one API instance and account. Login and imports update that a
 
 `--ws` is optional once a default exists. You can change the default with `ws use`. A temporary override does not modify saved settings. Without a selection, sign in first. The CLI uses a single accessible workspace for that invocation only. Zero or multiple matches or an incomplete list return `WORKSPACE_REQUIRED`. A lost default returns `WORKSPACE_UNAVAILABLE` and stops before writing. Check IDs, names and roles in `error.details.candidates`, then select an ID with `--ws`. Precedence: `--ws` → `DECKFLOW_WORKSPACE` → user default. Legacy `--space`, `DECKFLOW_SPACE`, `.deckflow.json` and `space use --local` are removed. Display names are not slugs; APIs use stable workspace IDs.
 
+For `ws edit WORKSPACE_ID --name NAME`, the positional workspace must agree with every explicit `--ws`. The workspace ID may contain at most 25 characters. Names require 1–64 Unicode code points including a non-whitespace character. The CLI trims surrounding whitespace as the service does. Both preflight and execution validate locally. Check `unverified` for authorization, target state and charges still to be confirmed. `auth logout --revoke --dry-run` checks the environment identity, local account and credential type without revoking anything.
+
 ## Browser login, accounts and migration
 
 ```sh

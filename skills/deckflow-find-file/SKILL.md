@@ -19,7 +19,11 @@ deckflow find --name "$PATTERN" --limit 5 --no-input --json
 
 Use `--type pptx` when the format matters and names can lack extensions. For “last year”, distinguish the year in a title, creation date and modification date. Resolve the calendar year from the user's time zone. For creation use `--after` and `--before`, for modification use `--modified-after` and `--modified-before`. Start is inclusive and end exclusive. Date-only inputs start at UTC midnight. Use timestamps with offsets for local boundaries. Clarify a material ambiguity before filtering.
 
-For a known document, use its pinned file reference as the scope. If the clue is a quote, use `deckflow grep "$PHRASE" "$SCOPE" --literal --no-input --json` for exact text. Use `deckflow search "$QUERY" "$SCOPE" --no-input --json` for ranked content only when requested. Verify relevance, coverage and revision before using a hit.
+For an exact quote in a pinned revision, use `deckflow grep "$PHRASE" "$FILE_REF" --literal --no-input --json`. Keep its revision and selection. Ranked search cannot honor a pinned revision or selection. Explain that limitation and stop if the user needs ranking within that version.
+
+Only if the user requested ranked results for a file's current version, use `deckflow search "$QUERY" "id:$FILE_ID" --no-input --json`. Verify the hit's revision, relevance and coverage before using it. Search an entire folder or workspace only when that scope was requested. Never drop a failed file scope and retry across the workspace.
+
+查固定版本原文用 `deckflow grep "$PHRASE" "$FILE_REF" --literal --no-input --json`。固定版本或选区不支持排序检索，遇到限制时说明原因并停止。只有用户要求在当前版内排序检索时才用 `deckflow search "$QUERY" "id:$FILE_ID" --no-input --json`，核对命中版本与覆盖。不能因检索失败而自动改查整个空间。
 
 ## Report or stop
 

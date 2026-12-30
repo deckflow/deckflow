@@ -1,0 +1,184 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { bootDomain } from "../../support/domain";
+it("counts batch requests separately for review, confirmation and replay in isolated HTTP", async () => {
+  const d = await bootDomain();
+  try {
+    const origin = await d.server.listen({ host: "127.0.0.1", port: 0 });
+    d.deps.Assets.storageConfigs.local!.publicRoot = origin + "/objects";
+    const counts: Record<string, number> = {};
+    let pending = 0,
+      peak = 0;
+    d.server.server.on("request", (req, res) => {
+      const url = new URL(req.url!, origin);
+      const tag =
+        req.method +
+        " " +
+        (url.pathname.endsWith("/batch/review")
+          ? "review"
+          : url.pathname.endsWith("/batch/apply")
+            ? "apply"
+            : url.pathname.endsWith("/star")
+              ? "star"
+              : url.pathname.endsWith("/discovery")
+                ? "discovery"
+                : url.pathname.includes("/files/")
+                  ? "files"
+                  : "other");
+      counts[tag] = (counts[tag] ?? 0) + 1;
+      pending++;
+      peak = Math.max(peak, pending);
+      res.on("finish", () => {
+        pending--;
+      });
+    });
+    for (const n of [1000]) {
+      const f = await d.fixture();
+      const home = await mkdtemp(join(tmpdir(), "probe-"));
+      const file = await d.createFile(f, "qa-0.txt", "Shared synthetic text");
+      await d.deps.sequelize.db.query(
+        `
+        INSERT INTO "file" SELECT (jsonb_populate_record(a,jsonb_build_object(
+          'id', 'qaF'||lpad(i::text,9,'0'), 'name', 'qa-'||i, 'activeName','qa-'||i,
+          'normalizedName','qa-'||i,'status','pending','currentRevisionId',null
+        ))).* FROM "file" a,generate_series(1,$1::integer) i WHERE a.id=$2`,
+        { bind: [n - 1, file.id] },
+      );
+      await d.deps.sequelize.db.query(
+        `
+        INSERT INTO revision SELECT (jsonb_populate_record(a,jsonb_build_object(
+          'id', 'qaR'||lpad(i::text,9,'0'),'fileId','qaF'||lpad(i::text,9,'0'),'name','qa-'||i
+        ))).* FROM revision a,generate_series(1,$1::integer) i WHERE a.id=$2`,
+        { bind: [n - 1, file.currentRevisionId] },
+      );
+      await d.deps.sequelize.db.query(
+        `UPDATE "file" AS f SET "currentRevisionId"=r.id, status='active' FROM "revision" AS r WHERE f.id=r."fileId" AND f."spaceId"=$1 AND f.status='pending'`,
+        { bind: [f.space.id] },
+      );
+      await d.deps.sequelize.db.query('ANALYZE "file"');
+      async function run(stage: string, ...args: string[]) {
+        for (const name of Object.keys(counts)) delete counts[name];
+        peak = 0;
+        const start = performance.now();
+        const { stdout } = await promisify(execFile)(
+          process.execPath,
+          [process.env.DECKFLOW_TEST_BINARY!, ...args, "--json", "--no-input"],
+          {
+            cwd: home,
+            env: {
+              HOME: home,
+              USERPROFILE: home,
+              XDG_CONFIG_HOME: home,
+              DECKFLOW_API_URL: origin,
+              DECKFLOW_WORKSPACE: f.space.id,
+              DECKFLOW_TOKEN: f.token,
+              DECKFLOW_LANG: "en",
+            },
+            timeout: 300000,
+            maxBuffer: 8 * 1024 * 1024,
+          },
+        ).catch((e) => {
+          throw new Error(
+            "CLI " +
+              stage +
+              " failed " +
+              String(e.code) +
+              " " +
+              JSON.parse(e.stdout || "{}").error?.code,
+          );
+        });
+        const ms = Math.round(performance.now() - start);
+        const output = JSON.parse(stdout);
+        expect(output.ok).toBe(true);
+        process.stdout.write(
+          JSON.stringify({
+            n,
+            stage,
+            ms,
+            bytes: Buffer.byteLength(stdout),
+            counts,
+            total: Object.values(counts).reduce((a, b) => a + b, 0),
+            peak,
+          }) + "\n",
+        );
+        return output.data;
+      }
+      async function countStars(stage: string, expected: number) {
+        const [rows] = await d.deps.sequelize.db.query(
+          `SELECT count(*)::integer AS total,
+             count(DISTINCT "targetId")::integer AS targets,
+             count(DISTINCT "membershipId")::integer AS members
+           FROM library_star WHERE "spaceId"=$1 AND "targetType"='file'`,
+          { bind: [f.space.id] },
+        );
+        expect(rows).toEqual([
+          { total: expected, targets: expected, members: expected ? 1 : 0 },
+        ]);
+        process.stdout.write(JSON.stringify({ stage, ...rows[0] }) + "\n");
+      }
+      await countStars("beforePreview", 0);
+      const plan = await run(
+        "preview",
+        "batch",
+        "/",
+        "--name",
+        "qa-*",
+        "--star",
+        "--summary",
+      );
+      expect(plan.plan_id).toBeTruthy();
+      const args = [
+        "batch",
+        "--plan",
+        plan.plan_id,
+        "--yes",
+        "--receipt",
+        "summary",
+      ];
+      await countStars("beforeConfirmation", 0);
+      const result = await run("confirm", ...args);
+      await countStars("beforeReplay", n);
+      expect(result).toMatchObject({ count: n, completed: n, remaining: 0 });
+      expect(result.results).toBeUndefined();
+      expect(await run("replay", ...args)).toEqual(result);
+      await countStars("afterReplay", n);
+      expect(Object.values(counts)).toEqual([]);
+      const full = await run("full", "batch", "--plan", plan.plan_id, "--yes");
+      expect(full.results).toHaveLength(n);
+      expect(full.results.every((r: any) => r.ok)).toBe(true);
+      expect(Object.values(counts)).toEqual([]);
+      const listed = [];
+      let cursor: string | undefined;
+      do {
+        const d = await run(
+          "details",
+          "batch",
+          "--details",
+          plan.plan_id,
+          "--limit",
+          "100",
+          ...(cursor ? ["--cursor", cursor] : []),
+        );
+        listed.push(...d.items.map((r: any) => r.object.id));
+        cursor = d.next_cursor;
+        expect(Object.values(counts)).toEqual([]);
+        expect(listed.length).toBeLessThanOrEqual(n);
+      } while (cursor);
+      expect(listed).toEqual(full.results.map((r: any) => r.object.id));
+      expect(
+        (
+          await d.request(
+            f.token,
+            "GET",
+            f.base + "/library/marked?starred=true",
+          )
+        ).count,
+      ).toBe(n);
+    }
+  } finally {
+    await d.close();
+  }
+}, 700000);

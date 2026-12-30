@@ -130,6 +130,20 @@ describe("offline command manifests", () => {
     const schema = result("schema");
     const option = (id: string, flag: string) =>
       byId(schema, id).options.find((x) => x.name === flag);
+    expect(option("batch", "--receipt")).toMatchObject({
+      enum: ["full", "summary"],
+      default: "full",
+    });
+    expect(option("batch", "--limit")).not.toHaveProperty("default");
+    expect(byId(schema, "batch")).toMatchObject({
+      result: {
+        properties: {
+          completed: { type: "number" },
+          remaining: { type: "number" },
+          failures: { type: "array" },
+        },
+      },
+    });
     expect(option("find", "--limit")).toMatchObject({
       type: "integer",
       minimum: 1,
@@ -179,6 +193,31 @@ describe("offline command manifests", () => {
       max_length: 128,
     });
     expect(option("cat", "--limit")).not.toHaveProperty("default");
+    expect(option("ws.edit", "--name")).toMatchObject({
+      min_length: 1,
+      max_length: 64,
+      pattern: "\\S",
+    });
+    expect(byId(schema, "cat")).toMatchObject({
+      rules: expect.arrayContaining([
+        expect.objectContaining({
+          if_multiple: "file",
+          pinned_references: false,
+        }),
+      ]),
+      result: {
+        properties: {
+          items: {
+            items: {
+              properties: {
+                span: { properties: { unit: { const: "utf16" } } },
+                missing: { type: "array" },
+              },
+            },
+          },
+        },
+      },
+    });
     expect(option("view", "--interval")).toMatchObject({
       unit: "seconds",
       exclusive_minimum: 0,

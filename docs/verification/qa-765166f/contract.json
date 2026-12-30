@@ -1,0 +1,1718 @@
+[
+  {
+    "label": "single-partial",
+    "args": [
+      "cat",
+      "id:f1"
+    ],
+    "mode": "missing",
+    "size": 3,
+    "exit": 0,
+    "ms": 112,
+    "ok": true,
+    "calls": 2,
+    "bytes": 474,
+    "routes": [
+      "/files/f1",
+      "/files/f1/revisions/r1/parsed"
+    ],
+    "pages": [],
+    "stdoutBytes": 527,
+    "stderrBytes": 0,
+    "data": {
+      "file_id": "f1",
+      "revision": "r1",
+      "revision_id": "r1",
+      "path": "/report-000001.pdf",
+      "ref": "deckflow://ws/f1/r1?instance=https%3A%2F%2Ffixture.invalid%2Fv1",
+      "locator": null,
+      "source": "parse",
+      "status": "partial",
+      "snapshot": "s",
+      "locations": [
+        {
+          "page": 1
+        },
+        {
+          "page": 3
+        }
+      ],
+      "coverage": {
+        "total": 3,
+        "returned": 2,
+        "offset": 0
+      },
+      "missing": [
+        {
+          "page": 2,
+          "reason": "not_ready"
+        }
+      ],
+      "next_cursor": null,
+      "text": "Section A\nSection C",
+      "content": "Section A\nSection C"
+    }
+  },
+  {
+    "label": "multi-partial",
+    "args": [
+      "cat",
+      "id:f1",
+      "id:f2"
+    ],
+    "mode": "missing",
+    "size": 3,
+    "exit": 0,
+    "ms": 112,
+    "ok": true,
+    "calls": 4,
+    "bytes": 885,
+    "routes": [
+      "/files/f1",
+      "/files/f1/revisions/r1/parsed",
+      "/files/f2",
+      "/files/f2/revisions/r2/parsed"
+    ],
+    "pages": [],
+    "stdoutBytes": 195,
+    "stderrBytes": 0,
+    "data": {
+      "errors": [],
+      "text": "Section A\nSection CSection D",
+      "content": "Section A\nSection CSection D"
+    }
+  },
+  {
+    "label": "multi-complete",
+    "args": [
+      "cat",
+      "id:f1",
+      "id:f2"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 0,
+    "ms": 128,
+    "ok": true,
+    "calls": 4,
+    "bytes": 822,
+    "routes": [
+      "/files/f1",
+      "/files/f1/revisions/r1/parsed",
+      "/files/f2",
+      "/files/f2/revisions/r2/parsed"
+    ],
+    "pages": [],
+    "stdoutBytes": 173,
+    "stderrBytes": 0,
+    "data": {
+      "errors": [],
+      "text": "Section DSection D",
+      "content": "Section DSection D"
+    }
+  },
+  {
+    "label": "multi-all-missing",
+    "args": [
+      "cat",
+      "id:f1",
+      "id:f2"
+    ],
+    "mode": "denied",
+    "size": 3,
+    "exit": 10,
+    "ms": 108,
+    "ok": true,
+    "calls": 2,
+    "bytes": 40,
+    "routes": [
+      "/files/f1",
+      "/files/f2"
+    ],
+    "pages": [],
+    "stdoutBytes": 222,
+    "stderrBytes": 0,
+    "data": {
+      "errors": [
+        {
+          "path": "id:f1",
+          "code": "OBJECT_NOT_FOUND"
+        },
+        {
+          "path": "id:f2",
+          "code": "OBJECT_NOT_FOUND"
+        }
+      ],
+      "text": "",
+      "content": ""
+    }
+  },
+  {
+    "label": "multi-ref",
+    "args": [
+      "cat",
+      "deckflow://ws/f1/r1",
+      "deckflow://ws/f2/r2",
+      "--format",
+      "text"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 106,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "cat <file...> --format text|markdown",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 190,
+    "stderrBytes": 0
+  },
+  {
+    "label": "multi-ref-budget",
+    "args": [
+      "cat",
+      "deckflow://ws/f1/r1",
+      "deckflow://ws/f2/r2",
+      "--max-chars",
+      "400"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 106,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "请选择一种正文预算并使用 --json，cat 限单个未变换的文本输出，证据字段须含 snippet",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 266,
+    "stderrBytes": 0
+  },
+  {
+    "label": "multi-id-dry",
+    "args": [
+      "cat",
+      "id:f1",
+      "id:f2",
+      "--dry-run"
+    ],
+    "mode": "missing",
+    "size": 3,
+    "exit": 0,
+    "ms": 113,
+    "ok": true,
+    "calls": 4,
+    "bytes": 885,
+    "routes": [
+      "/files/f1",
+      "/files/f1/revisions/r1/parsed",
+      "/files/f2",
+      "/files/f2/revisions/r2/parsed"
+    ],
+    "pages": [],
+    "stdoutBytes": 1089,
+    "stderrBytes": 0,
+    "ids": [
+      null,
+      null
+    ],
+    "next": false
+  },
+  {
+    "label": "page-87",
+    "args": [
+      "cat",
+      "id:f1",
+      "--page",
+      "87"
+    ],
+    "mode": "page87",
+    "size": 3,
+    "exit": 0,
+    "ms": 113,
+    "ok": true,
+    "calls": 2,
+    "bytes": 448,
+    "routes": [
+      "/files/f1",
+      "/files/f1/revisions/r1/parsed"
+    ],
+    "pages": [
+      "87"
+    ],
+    "stdoutBytes": 549,
+    "stderrBytes": 0,
+    "data": {
+      "file_id": "f1",
+      "revision": "r1",
+      "revision_id": "r1",
+      "path": "/report-000001.pdf",
+      "ref": "deckflow://ws/f1/r1/page/87?instance=https%3A%2F%2Ffixture.invalid%2Fv1",
+      "locator": {
+        "page": 87
+      },
+      "source": "parse",
+      "status": "ready",
+      "snapshot": "s",
+      "locations": [
+        {
+          "page": 87
+        }
+      ],
+      "coverage": {
+        "total": 1,
+        "returned": 1,
+        "offset": 0
+      },
+      "missing": [],
+      "next_cursor": null,
+      "text": "Overseas revenue: USD -1,230.45 million (*1).",
+      "content": "Overseas revenue: USD -1,230.45 million (*1)."
+    }
+  },
+  {
+    "label": "inconsistent-coverage",
+    "args": [
+      "cat",
+      "id:f1"
+    ],
+    "mode": "next-gap",
+    "size": 3,
+    "exit": 0,
+    "ms": 110,
+    "ok": true,
+    "calls": 2,
+    "bytes": 411,
+    "routes": [
+      "/files/f1",
+      "/files/f1/revisions/r1/parsed"
+    ],
+    "pages": [],
+    "stdoutBytes": 461,
+    "stderrBytes": 0,
+    "data": {
+      "file_id": "f1",
+      "revision": "r1",
+      "revision_id": "r1",
+      "path": "/report-000001.pdf",
+      "ref": "deckflow://ws/f1/r1?instance=https%3A%2F%2Ffixture.invalid%2Fv1",
+      "locator": null,
+      "source": "parse",
+      "status": "ready",
+      "snapshot": "s",
+      "locations": [
+        {
+          "page": 1
+        }
+      ],
+      "coverage": {
+        "total": 3,
+        "returned": 1,
+        "offset": 0
+      },
+      "missing": [],
+      "next_cursor": null,
+      "text": "Section A",
+      "content": "Section A"
+    }
+  },
+  {
+    "label": "grep-negative",
+    "args": [
+      "grep",
+      "自动续约",
+      "--literal",
+      "--compact"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 0,
+    "ms": 108,
+    "ok": true,
+    "calls": 2,
+    "bytes": 567,
+    "routes": [
+      "/search/find",
+      "/files/f1"
+    ],
+    "pages": [],
+    "stdoutBytes": 513,
+    "stderrBytes": 0,
+    "ids": [
+      null
+    ],
+    "partial": true,
+    "coverage": {
+      "completeness": "partial",
+      "eligibleFiles": 3,
+      "searchedFiles": 1
+    },
+    "next": false
+  },
+  {
+    "label": "bad-date",
+    "args": [
+      "find",
+      "--after",
+      "2026-02-30"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 104,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "无效日期",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 166,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-limit",
+    "args": [
+      "ls",
+      "--limit",
+      "0"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 107,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "整数范围为 1–100",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 177,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-limit-folder",
+    "args": [
+      "find",
+      "/folder",
+      "--type",
+      "pdf",
+      "--limit",
+      "0"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 104,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "整数范围为 1–100",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 177,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-cursor",
+    "args": [
+      "find",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 103,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "无效或范围不符的 cursor",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 185,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-page",
+    "args": [
+      "cat",
+      "id:f1",
+      "--page",
+      "0"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 108,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "整数范围为 1–2147483647",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 184,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-view",
+    "args": [
+      "view",
+      "id:f1",
+      "--page",
+      "0"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 109,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "整数范围为 1–2147483647",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 184,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-flag",
+    "args": [
+      "find",
+      "--no-such-option"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 107,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "未知选项 --no-such-option",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 183,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-sort",
+    "args": [
+      "find",
+      "--sort",
+      "name"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 108,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "--sort updatedAt 仅适用于空间或目录中的文件",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 210,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-filter",
+    "args": [
+      "find",
+      "--type",
+      "not-a-format"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 108,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "无效的容器或子集",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 178,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-size",
+    "args": [
+      "find",
+      "--size",
+      "-10MB"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 107,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "无效的文件大小条件",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 181,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-ask",
+    "args": [
+      "ask",
+      "test",
+      "--index-policy",
+      "incomplete"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 109,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "--index-policy require_ready | allow_partial",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 198,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-range",
+    "args": [
+      "find",
+      "--after",
+      "2026-02-19",
+      "--before",
+      "2025-02-19"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 366,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "无效日期",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 166,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-workspace",
+    "args": [
+      "ls",
+      "--ws",
+      ""
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 112,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "--ws 不能为空，请用 ws ls 获取工作空间 ID",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 208,
+    "stderrBytes": 0
+  },
+  {
+    "label": "bad-offset",
+    "args": [
+      "cat",
+      "id:f1",
+      "--page",
+      "1",
+      "--pages",
+      "1-2"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 108,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "message": "所选位置或输出格式不适用",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 190,
+    "stderrBytes": 0
+  },
+  {
+    "label": "unsupported",
+    "args": [
+      "ws",
+      "new",
+      "test"
+    ],
+    "mode": "ready",
+    "size": 3,
+    "exit": 2,
+    "ms": 107,
+    "ok": false,
+    "code": "NOT_IMPLEMENTED",
+    "message": "当前后端未提供此能力",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 183,
+    "stderrBytes": 0
+  },
+  {
+    "label": "auto-choose",
+    "args": [
+      "find",
+      "--sort",
+      "updatedAt",
+      "--limit",
+      "1"
+    ],
+    "mode": "ready",
+    "size": 7,
+    "exit": 0,
+    "ms": 110,
+    "ok": true,
+    "calls": 3,
+    "bytes": 424,
+    "routes": [
+      "/v1/my/spaces",
+      "",
+      "/discovery"
+    ],
+    "pages": [],
+    "stdoutBytes": 887,
+    "stderrBytes": 0,
+    "ids": [
+      "f0"
+    ],
+    "coverage": "complete",
+    "next": true
+  },
+  {
+    "label": "empty-env",
+    "args": [
+      "ls",
+      "/",
+      "--limit",
+      "1"
+    ],
+    "mode": "ready",
+    "size": 7,
+    "exit": 2,
+    "ms": 106,
+    "ok": false,
+    "code": "INVALID_REFERENCE",
+    "message": "引用无效、不受支持或不属于当前实例和工作区",
+    "calls": 0,
+    "bytes": 0,
+    "routes": [],
+    "pages": [],
+    "stdoutBytes": 218,
+    "stderrBytes": 0
+  },
+  {
+    "label": "directory-name-0",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20"
+    ],
+    "mode": "ready",
+    "size": 10,
+    "exit": 0,
+    "ms": 111,
+    "ok": true,
+    "calls": 2,
+    "bytes": 2162,
+    "routes": [
+      "/folders",
+      "/files"
+    ],
+    "pages": [],
+    "stdoutBytes": 3451,
+    "stderrBytes": 0,
+    "ids": [
+      "f0",
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9"
+    ],
+    "next": false
+  },
+  {
+    "label": "directory-name-type-0",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--type",
+      "pdf"
+    ],
+    "mode": "ready",
+    "size": 10,
+    "exit": 0,
+    "ms": 109,
+    "ok": true,
+    "calls": 1,
+    "bytes": 2463,
+    "routes": [
+      "/discovery"
+    ],
+    "pages": [],
+    "stdoutBytes": 4560,
+    "stderrBytes": 0,
+    "ids": [
+      "f0",
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9"
+    ],
+    "coverage": "complete",
+    "next": false
+  },
+  {
+    "label": "directory-name-0",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20"
+    ],
+    "mode": "ready",
+    "size": 1000,
+    "exit": 0,
+    "ms": 117,
+    "ok": true,
+    "calls": 11,
+    "bytes": 216031,
+    "routes": [
+      "/folders",
+      "/files"
+    ],
+    "pages": [],
+    "stdoutBytes": 7145,
+    "stderrBytes": 0,
+    "ids": [
+      "f0",
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9",
+      "f10",
+      "f11",
+      "f12",
+      "f13",
+      "f14",
+      "f15",
+      "f16",
+      "f17",
+      "f18",
+      "f19"
+    ],
+    "next": true
+  },
+  {
+    "label": "directory-name-1",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 1000,
+    "exit": 0,
+    "ms": 115,
+    "ok": true,
+    "calls": 11,
+    "bytes": 216031,
+    "routes": [
+      "/folders",
+      "/files"
+    ],
+    "pages": [],
+    "stdoutBytes": 7185,
+    "stderrBytes": 0,
+    "ids": [
+      "f20",
+      "f21",
+      "f22",
+      "f23",
+      "f24",
+      "f25",
+      "f26",
+      "f27",
+      "f28",
+      "f29",
+      "f30",
+      "f31",
+      "f32",
+      "f33",
+      "f34",
+      "f35",
+      "f36",
+      "f37",
+      "f38",
+      "f39"
+    ],
+    "next": true
+  },
+  {
+    "label": "directory-name-2",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 1000,
+    "exit": 0,
+    "ms": 116,
+    "ok": true,
+    "calls": 11,
+    "bytes": 216031,
+    "routes": [
+      "/folders",
+      "/files"
+    ],
+    "pages": [],
+    "stdoutBytes": 7185,
+    "stderrBytes": 0,
+    "ids": [
+      "f40",
+      "f41",
+      "f42",
+      "f43",
+      "f44",
+      "f45",
+      "f46",
+      "f47",
+      "f48",
+      "f49",
+      "f50",
+      "f51",
+      "f52",
+      "f53",
+      "f54",
+      "f55",
+      "f56",
+      "f57",
+      "f58",
+      "f59"
+    ],
+    "next": true
+  },
+  {
+    "label": "directory-name-type-0",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--type",
+      "pdf"
+    ],
+    "mode": "ready",
+    "size": 1000,
+    "exit": 0,
+    "ms": 109,
+    "ok": true,
+    "calls": 1,
+    "bytes": 4883,
+    "routes": [
+      "/discovery"
+    ],
+    "pages": [],
+    "stdoutBytes": 8994,
+    "stderrBytes": 0,
+    "ids": [
+      "f0",
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9",
+      "f10",
+      "f11",
+      "f12",
+      "f13",
+      "f14",
+      "f15",
+      "f16",
+      "f17",
+      "f18",
+      "f19"
+    ],
+    "coverage": "complete",
+    "next": true
+  },
+  {
+    "label": "directory-name-type-1",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--type",
+      "pdf",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 1000,
+    "exit": 0,
+    "ms": 107,
+    "ok": true,
+    "calls": 1,
+    "bytes": 4903,
+    "routes": [
+      "/discovery"
+    ],
+    "pages": [],
+    "stdoutBytes": 9034,
+    "stderrBytes": 0,
+    "ids": [
+      "f20",
+      "f21",
+      "f22",
+      "f23",
+      "f24",
+      "f25",
+      "f26",
+      "f27",
+      "f28",
+      "f29",
+      "f30",
+      "f31",
+      "f32",
+      "f33",
+      "f34",
+      "f35",
+      "f36",
+      "f37",
+      "f38",
+      "f39"
+    ],
+    "coverage": "complete",
+    "next": true
+  },
+  {
+    "label": "directory-name-type-2",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--type",
+      "pdf",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 1000,
+    "exit": 0,
+    "ms": 109,
+    "ok": true,
+    "calls": 1,
+    "bytes": 4903,
+    "routes": [
+      "/discovery"
+    ],
+    "pages": [],
+    "stdoutBytes": 9034,
+    "stderrBytes": 0,
+    "ids": [
+      "f40",
+      "f41",
+      "f42",
+      "f43",
+      "f44",
+      "f45",
+      "f46",
+      "f47",
+      "f48",
+      "f49",
+      "f50",
+      "f51",
+      "f52",
+      "f53",
+      "f54",
+      "f55",
+      "f56",
+      "f57",
+      "f58",
+      "f59"
+    ],
+    "coverage": "complete",
+    "next": true
+  },
+  {
+    "label": "directory-name-0",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20"
+    ],
+    "mode": "ready",
+    "size": 20000,
+    "exit": 0,
+    "ms": 191,
+    "ok": true,
+    "calls": 201,
+    "bytes": 4382601,
+    "routes": [
+      "/folders",
+      "/files"
+    ],
+    "pages": [],
+    "stdoutBytes": 7145,
+    "stderrBytes": 0,
+    "ids": [
+      "f0",
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9",
+      "f10",
+      "f11",
+      "f12",
+      "f13",
+      "f14",
+      "f15",
+      "f16",
+      "f17",
+      "f18",
+      "f19"
+    ],
+    "next": true
+  },
+  {
+    "label": "directory-name-1",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 20000,
+    "exit": 0,
+    "ms": 185,
+    "ok": true,
+    "calls": 201,
+    "bytes": 4382601,
+    "routes": [
+      "/folders",
+      "/files"
+    ],
+    "pages": [],
+    "stdoutBytes": 7185,
+    "stderrBytes": 0,
+    "ids": [
+      "f20",
+      "f21",
+      "f22",
+      "f23",
+      "f24",
+      "f25",
+      "f26",
+      "f27",
+      "f28",
+      "f29",
+      "f30",
+      "f31",
+      "f32",
+      "f33",
+      "f34",
+      "f35",
+      "f36",
+      "f37",
+      "f38",
+      "f39"
+    ],
+    "next": true
+  },
+  {
+    "label": "directory-name-2",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 20000,
+    "exit": 0,
+    "ms": 190,
+    "ok": true,
+    "calls": 201,
+    "bytes": 4382601,
+    "routes": [
+      "/folders",
+      "/files"
+    ],
+    "pages": [],
+    "stdoutBytes": 7185,
+    "stderrBytes": 0,
+    "ids": [
+      "f40",
+      "f41",
+      "f42",
+      "f43",
+      "f44",
+      "f45",
+      "f46",
+      "f47",
+      "f48",
+      "f49",
+      "f50",
+      "f51",
+      "f52",
+      "f53",
+      "f54",
+      "f55",
+      "f56",
+      "f57",
+      "f58",
+      "f59"
+    ],
+    "next": true
+  },
+  {
+    "label": "directory-name-type-0",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--type",
+      "pdf"
+    ],
+    "mode": "ready",
+    "size": 20000,
+    "exit": 0,
+    "ms": 112,
+    "ok": true,
+    "calls": 1,
+    "bytes": 4883,
+    "routes": [
+      "/discovery"
+    ],
+    "pages": [],
+    "stdoutBytes": 8994,
+    "stderrBytes": 0,
+    "ids": [
+      "f0",
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9",
+      "f10",
+      "f11",
+      "f12",
+      "f13",
+      "f14",
+      "f15",
+      "f16",
+      "f17",
+      "f18",
+      "f19"
+    ],
+    "coverage": "complete",
+    "next": true
+  },
+  {
+    "label": "directory-name-type-1",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--type",
+      "pdf",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 20000,
+    "exit": 0,
+    "ms": 110,
+    "ok": true,
+    "calls": 1,
+    "bytes": 4903,
+    "routes": [
+      "/discovery"
+    ],
+    "pages": [],
+    "stdoutBytes": 9034,
+    "stderrBytes": 0,
+    "ids": [
+      "f20",
+      "f21",
+      "f22",
+      "f23",
+      "f24",
+      "f25",
+      "f26",
+      "f27",
+      "f28",
+      "f29",
+      "f30",
+      "f31",
+      "f32",
+      "f33",
+      "f34",
+      "f35",
+      "f36",
+      "f37",
+      "f38",
+      "f39"
+    ],
+    "coverage": "complete",
+    "next": true
+  },
+  {
+    "label": "directory-name-type-2",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--type",
+      "pdf",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 20000,
+    "exit": 0,
+    "ms": 111,
+    "ok": true,
+    "calls": 1,
+    "bytes": 4903,
+    "routes": [
+      "/discovery"
+    ],
+    "pages": [],
+    "stdoutBytes": 9034,
+    "stderrBytes": 0,
+    "ids": [
+      "f40",
+      "f41",
+      "f42",
+      "f43",
+      "f44",
+      "f45",
+      "f46",
+      "f47",
+      "f48",
+      "f49",
+      "f50",
+      "f51",
+      "f52",
+      "f53",
+      "f54",
+      "f55",
+      "f56",
+      "f57",
+      "f58",
+      "f59"
+    ],
+    "coverage": "complete",
+    "next": true
+  },
+  {
+    "label": "directory-name-0",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20"
+    ],
+    "mode": "ready",
+    "size": 100000,
+    "exit": 0,
+    "ms": 480,
+    "ok": true,
+    "calls": 1001,
+    "bytes": 22002801,
+    "routes": [
+      "/folders",
+      "/files"
+    ],
+    "pages": [],
+    "stdoutBytes": 7145,
+    "stderrBytes": 0,
+    "ids": [
+      "f0",
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9",
+      "f10",
+      "f11",
+      "f12",
+      "f13",
+      "f14",
+      "f15",
+      "f16",
+      "f17",
+      "f18",
+      "f19"
+    ],
+    "next": true
+  },
+  {
+    "label": "directory-name-1",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 100000,
+    "exit": 0,
+    "ms": 468,
+    "ok": true,
+    "calls": 1001,
+    "bytes": 22002801,
+    "routes": [
+      "/folders",
+      "/files"
+    ],
+    "pages": [],
+    "stdoutBytes": 7185,
+    "stderrBytes": 0,
+    "ids": [
+      "f20",
+      "f21",
+      "f22",
+      "f23",
+      "f24",
+      "f25",
+      "f26",
+      "f27",
+      "f28",
+      "f29",
+      "f30",
+      "f31",
+      "f32",
+      "f33",
+      "f34",
+      "f35",
+      "f36",
+      "f37",
+      "f38",
+      "f39"
+    ],
+    "next": true
+  },
+  {
+    "label": "directory-name-2",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 100000,
+    "exit": 0,
+    "ms": 466,
+    "ok": true,
+    "calls": 1001,
+    "bytes": 22002801,
+    "routes": [
+      "/folders",
+      "/files"
+    ],
+    "pages": [],
+    "stdoutBytes": 7185,
+    "stderrBytes": 0,
+    "ids": [
+      "f40",
+      "f41",
+      "f42",
+      "f43",
+      "f44",
+      "f45",
+      "f46",
+      "f47",
+      "f48",
+      "f49",
+      "f50",
+      "f51",
+      "f52",
+      "f53",
+      "f54",
+      "f55",
+      "f56",
+      "f57",
+      "f58",
+      "f59"
+    ],
+    "next": true
+  },
+  {
+    "label": "directory-name-type-0",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--type",
+      "pdf"
+    ],
+    "mode": "ready",
+    "size": 100000,
+    "exit": 0,
+    "ms": 109,
+    "ok": true,
+    "calls": 1,
+    "bytes": 4883,
+    "routes": [
+      "/discovery"
+    ],
+    "pages": [],
+    "stdoutBytes": 8994,
+    "stderrBytes": 0,
+    "ids": [
+      "f0",
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5",
+      "f6",
+      "f7",
+      "f8",
+      "f9",
+      "f10",
+      "f11",
+      "f12",
+      "f13",
+      "f14",
+      "f15",
+      "f16",
+      "f17",
+      "f18",
+      "f19"
+    ],
+    "coverage": "complete",
+    "next": true
+  },
+  {
+    "label": "directory-name-type-1",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--type",
+      "pdf",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 100000,
+    "exit": 0,
+    "ms": 110,
+    "ok": true,
+    "calls": 1,
+    "bytes": 4903,
+    "routes": [
+      "/discovery"
+    ],
+    "pages": [],
+    "stdoutBytes": 9034,
+    "stderrBytes": 0,
+    "ids": [
+      "f20",
+      "f21",
+      "f22",
+      "f23",
+      "f24",
+      "f25",
+      "f26",
+      "f27",
+      "f28",
+      "f29",
+      "f30",
+      "f31",
+      "f32",
+      "f33",
+      "f34",
+      "f35",
+      "f36",
+      "f37",
+      "f38",
+      "f39"
+    ],
+    "coverage": "complete",
+    "next": true
+  },
+  {
+    "label": "directory-name-type-2",
+    "args": [
+      "find",
+      "/",
+      "--name",
+      "*.pdf",
+      "--limit",
+      "20",
+      "--type",
+      "pdf",
+      "--cursor",
+      "[continuation]"
+    ],
+    "mode": "ready",
+    "size": 100000,
+    "exit": 0,
+    "ms": 110,
+    "ok": true,
+    "calls": 1,
+    "bytes": 4903,
+    "routes": [
+      "/discovery"
+    ],
+    "pages": [],
+    "stdoutBytes": 9034,
+    "stderrBytes": 0,
+    "ids": [
+      "f40",
+      "f41",
+      "f42",
+      "f43",
+      "f44",
+      "f45",
+      "f46",
+      "f47",
+      "f48",
+      "f49",
+      "f50",
+      "f51",
+      "f52",
+      "f53",
+      "f54",
+      "f55",
+      "f56",
+      "f57",
+      "f58",
+      "f59"
+    ],
+    "coverage": "complete",
+    "next": true
+  }
+]

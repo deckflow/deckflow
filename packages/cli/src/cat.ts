@@ -319,9 +319,19 @@ export async function readParsed(
   const sep = o.format === "csv" ? "\r\n" : "\n";
   let count = 0,
     scanBytes = 0;
+  let expected: string | undefined;
   const seen = new Set<string>();
+  const pdfBody = format === "pdf" && !o.outline && !o.table && !o.chart;
+  const missingPages = new Set<number>();
+  let lastPage = 0;
   do {
-    response = await api("revision.parsed", { ...query, cursor });
+    response = await api("revision.parsed", { ...query, cursor }).catch(
+      (error) => {
+        if (o.scan && cursor && [400, 422].includes(error?.status))
+          invalidReadCursor();
+        throw error;
+      },
+    );
     if (response.fileId !== row.id || response.revisionId !== revisionId)
       throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
     if (
@@ -334,7 +344,6 @@ export async function readParsed(
     if (
       (snapshot && response.snapshot !== snapshot) ||
       (cursor &&
-        !ctx.opts.dryRun &&
         (!Number.isSafeInteger(response.coverage.offset) ||
           response.coverage.offset < 1 ||
           response.nextCursor === cursor))
@@ -347,6 +356,63 @@ export async function readParsed(
         (!response.coverage.returned || (o.page && !o.table)))
     )
       failure(response);
+    // Coverage describes the whole selection, including missing items.
+    // A cursor only pages through the available items.
+    const { total, offset, returned } = response.coverage;
+    const available = total - response.missing.length;
+    const signature = JSON.stringify([
+      response.status,
+      response.source,
+      total,
+      response.missing,
+    ]);
+    const coverageError = () =>
+      new CliError(
+        "PARSE_COVERAGE_MISMATCH",
+        t("解析结果的覆盖范围与返回内容不一致"),
+        6,
+        {
+          file_id: row.id,
+          revision_id: revisionId,
+          coverage: response.coverage,
+          missing: response.missing,
+        },
+      );
+    // A preflight suppresses item bodies only. It keeps counts and the cursor.
+    if (
+      ![total, offset, returned].every(
+        (n) => Number.isSafeInteger(n) && n >= 0,
+      ) ||
+      offset + returned > available ||
+      (!cursor && offset !== 0) ||
+      (expected !== undefined && expected !== signature) ||
+      (response.status !== "partial" && response.missing.length > 0) ||
+      (available > 0 && returned === 0) ||
+      Boolean(response.nextCursor) !== offset + returned < available
+    )
+      throw coverageError();
+    // Only PDF body records represent individual pages. Table rows and
+    // outline entries, for example, can legitimately share the same page.
+    if (pdfBody) {
+      if (expected === undefined)
+        for (const { page } of response.missing) {
+          if (page === undefined) continue;
+          if (!Number.isSafeInteger(page) || page < 1 || missingPages.has(page))
+            throw coverageError();
+          missingPages.add(page);
+        }
+      for (const { page } of response.items) {
+        if (page === undefined) continue;
+        if (
+          !Number.isSafeInteger(page) ||
+          page <= lastPage ||
+          missingPages.has(page)
+        )
+          throw coverageError();
+        lastPage = page;
+      }
+    }
+    expected = signature;
     if (
       !ctx.opts.dryRun &&
       (response.items.length !== response.coverage.returned ||
@@ -375,9 +441,15 @@ export async function readParsed(
         t("所选位置或输出格式不适用"),
         6,
       );
-    if (!count && response.missing.length && !ctx.opts.json)
+    if (!count && response.status === "partial" && !ctx.opts.json)
       process.stderr.write(
-        JSON.stringify({ missing: response.missing }) + "\n",
+        JSON.stringify({
+          file_id: row.id,
+          revision_id: revisionId,
+          path: row.path,
+          status: response.status,
+          missing: response.missing,
+        }) + "\n",
       );
     if (ctx.opts.dryRun) break;
     for (const item of response.items) {
@@ -407,7 +479,7 @@ export async function readParsed(
           JSON.stringify({ key, snapshot, cursor: response.nextCursor }),
         ).toString("base64url")
       : null;
-  if (o.format === "json" && !ctx.opts.dryRun)
+  if (o.format === "json" && !ctx.opts.dryRun && !o.scan)
     chunks.push(JSON.stringify(items));
   return {
     file_id: row.id,
@@ -418,6 +490,9 @@ export async function readParsed(
     locator: Object.keys(locator).length ? locator : null,
     source: response.source,
     ...(o.scan ? { source_format: format } : {}),
+    ...(o.scan && !ctx.opts.dryRun
+      ? { scan_items: items, scan_bytes: scanBytes }
+      : {}),
     status: response.status,
     snapshot,
     ...(locations.length ? { locations } : {}),

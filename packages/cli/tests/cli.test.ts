@@ -6600,6 +6600,8 @@ it("issue 195 rejects invalid pages and compression arguments before any request
 it("issue 160 stops at lookahead and skips consumed subtrees during sparse find", async () => {
   let sparse = false;
   handler = (_, res, path) => {
+    if (path.endsWith("/search/capabilities"))
+      return json(res, { enabled: false });
     const url = new URL(path, base);
     const parent =
       url.searchParams.get("parentId") || url.searchParams.get("folderId");
@@ -6620,13 +6622,18 @@ it("issue 160 stops at lookahead and skips consumed subtrees during sparse find"
   const args = ["find", "--name", "*.pptx", "--json"];
   const first = result(await cli([...args, "--limit", "1"]));
   expect(first.items[0].name).toBe("a1.pptx");
-  expect(requests).toHaveLength(2);
+  expect(first.discovery).toBe("legacy");
+  expect(requests[0].path).toContain("/search/capabilities");
+  expect(requests.slice(1)).toHaveLength(2);
   const second = result(
     await cli([...args, "--limit", "1", "--cursor", first.next_cursor]),
   );
   expect(second.items[0].name).toBe("a2.pptx");
   expect(second.next_cursor).toBeNull();
-  expect(requests.length).toBeLessThanOrEqual(10);
+  expect(requests.slice(1).every((r) => !r.path.includes("capabilities"))).toBe(
+    true,
+  );
+  expect(requests.slice(1).length).toBeLessThanOrEqual(10);
   sparse = true;
   const all = result(await cli(args)).items;
   const seen = [];

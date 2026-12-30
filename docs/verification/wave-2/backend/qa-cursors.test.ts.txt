@@ -1,0 +1,183 @@
+import { bootDomain } from "../../support/domain";
+import { start, old, say } from "./qa-probe";
+import { createHash } from "node:crypto";
+it("checks ordered results, MIME, revocation and replacing a version through the API", async () => {
+  const d = await bootDomain();
+  try {
+    const f = await d.fixture(),
+      probe = await start(d);
+    const folder = (name: string, parentId?: string) =>
+      d.request(f.token, "POST", f.base + "/folders", { name, parentId }, 201);
+    const top = await folder("samples"),
+      left = await folder("aa", top.id),
+      right = await folder("bb", top.id);
+    await folder("blank", top.id);
+    const actor = await d.user();
+    await d.join(f, actor.user, "restricted");
+    const reader = { ...f, token: actor.token, user: actor.user };
+
+    const docs = [];
+    for (const parent of [left, right]) {
+      for (let i = 0; i < 4; i++) {
+        const file = await d.createFile(
+          f,
+          "f0" + i + ".txt",
+          "Unique chapter " + i + " " + parent.name,
+        );
+        await d.request(
+          f.token,
+          "PUT",
+          f.base + "/files/" + file.id + "/folder",
+          { folderId: parent.id, expectedRowVersion: file.rowVersion },
+        );
+        docs.push(file);
+      }
+    }
+    const grant = await d.request(
+      f.token,
+      "POST",
+      f.base + "/access-grants",
+      {
+        resourceType: "folder",
+        resourceId: top.id,
+        userId: actor.user.id,
+        role: "reader",
+      },
+      201,
+    );
+    const sortIds = docs.map((r) => r.id);
+    const check = async (
+      stage: string,
+      args: string[],
+      ids: string[],
+      who = f,
+    ) => {
+      const seen: string[] = [];
+      let cursor: string | undefined;
+      for (let i = 0; i < 6; i++) {
+        const { data, record } = await probe(who, stage + "-" + i, [
+          ...args,
+          "--limit",
+          "3",
+          ...(cursor ? ["--cursor", cursor] : []),
+        ]);
+        expect(data.partial).not.toBe(true);
+        seen.push(...data.items.map((r: any) => r.id));
+        if (!old) expect(record.requests).toBeLessThanOrEqual(2);
+        cursor = data.next_cursor;
+        if (!cursor) break;
+      }
+      expect(cursor).toBeFalsy();
+      expect(seen).toEqual(ids);
+    };
+    for (const [k, scope] of [
+      ["root", "/"],
+      ["path", "/samples"],
+      ["folder", "id:" + top.id],
+    ]) {
+      await check(k, ["find", scope, "--name", "f0?"], sortIds);
+    }
+    await check("empty", ["find", "/samples/blank", "--name", "f0?"], []);
+    await check(
+      "one",
+      ["find", "id:" + docs[3]!.id, "--name", "*.txt"],
+      [docs[3]!.id],
+    );
+    await check(
+      "mime",
+      ["find", "/samples", "--name", "f0?", "--type", "text/plain"],
+      sortIds,
+    );
+    await check(
+      "wrong-mime",
+      ["find", "/samples", "--name", "f0?", "--type", "application/pdf"],
+      [],
+    );
+    await check(
+      "reader",
+      ["find", "/samples", "--name", "*.txt"],
+      sortIds,
+      reader,
+    );
+    if (old) return;
+    const a = ["find", "/samples", "--name", "f0?", "--limit", "3"];
+    const startPage = await probe(reader, "reader-start", a);
+    const second = [...a, "--cursor", startPage.data.next_cursor];
+    const asOwner = await probe(f, "different-auth", second, 20000, [2]);
+    expect(asOwner.record.requests).toBe(0);
+    await d.request(
+      f.token,
+      "DELETE",
+      f.base + "/access-grants/" + grant.id,
+      { expectedRowVersion: grant.rowVersion },
+      204,
+    );
+    const afterRevoke = await probe(
+      reader,
+      "reader-revoked",
+      second,
+      20000,
+      [2, 3, 4],
+    );
+    expect(afterRevoke.record.requests).toBeLessThanOrEqual(2);
+    expect(afterRevoke.response.ok).toBe(false);
+    expect(JSON.stringify(afterRevoke.response)).not.toContain(docs[5]!.id);
+    const next = await probe(f, "before-version", a);
+    const file = docs[6]!,
+      bytes = Buffer.from("changed " + file.id);
+    const expectedCurrentRevisionId = file.currentRevisionId;
+    const upload = await d.request(
+      f.token,
+      "POST",
+      f.base + "/upload-sessions",
+      {
+        name: "f02.txt",
+        bytes: bytes.length,
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+        expectedCurrentRevisionId,
+        fileId: file.id,
+      },
+      201,
+    );
+    const put = await d.server.inject({
+      method: "PUT",
+      url: new URL(upload.upload.url).pathname,
+      payload: bytes,
+      headers: upload.upload.headers,
+    });
+    expect(put.statusCode).toBe(200);
+    await d.request(
+      f.token,
+      "POST",
+      f.base + "/upload-sessions/" + upload.id + "/complete",
+      {},
+      202,
+    );
+    await d.deps.Assets.verifyUpload(upload.id);
+    const revised = await d.request(
+      f.token,
+      "POST",
+      f.base + "/files/" + file.id + "/revisions",
+      {
+        uploadId: upload.id,
+        expectedCurrentRevisionId,
+        idempotencyKey: "test-" + upload.id,
+      },
+      201,
+    );
+    expect(revised.id).not.toBe(expectedCurrentRevisionId);
+    const expired = await probe(
+      f,
+      "version-changed",
+      [...a, "--cursor", next.data.next_cursor],
+      20000,
+      [2],
+    );
+    expect(expired.response.error.message).toMatch(
+      /cursor|restart|changed|search again/i,
+    );
+    await check("restarted", ["find", "/samples", "--name", "f0?"], sortIds);
+  } finally {
+    await d.close();
+  }
+}, 100000);

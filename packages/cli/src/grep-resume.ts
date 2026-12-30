@@ -15,7 +15,17 @@ export type Tail = {
   digest: string;
   full: string;
 };
+export type ParsedSeek = {
+  cursor?: string;
+  snapshot: string;
+  shape: string;
+  offset: number;
+  prefixBytes: number;
+  lastPage: number;
+  itemDigest: string;
+};
 export type Seek = {
+  parsed?: ParsedSeek;
   part: number;
   prev: number;
   cp: number;

@@ -1,5 +1,6 @@
 import {
   type Seek,
+  type ParsedSeek,
   type Tail,
   cacheLimit,
   signature,
@@ -9,7 +10,7 @@ import {
 import { RE2JS } from "re2js";
 import { createHash } from "node:crypto";
 import type { Result } from "@deckflow/sdk";
-import { parsedRef, validateCat } from "./cat.js";
+import { catCursor, parsedRef, readParsed, validateCat } from "./cat.js";
 import { CliError, type Context, integer, unsupported, usage } from "./core.js";
 import { collectionFilters, requireCollectionSupport } from "./filters.js";
 import { t } from "./i18n.mjs";
@@ -38,7 +39,10 @@ type Scan = (
   status?: string;
   missing?: unknown[];
   ref?: string | null;
-  coverage?: unknown;
+  coverage?: Result<"revision.parsed">["coverage"];
+  scan_items?: Item[];
+  scan_bytes?: number;
+  next_cursor?: string | null;
 }>;
 type Item = Result<"revision.parsed">["items"][number];
 export function validateGrepCursor(token?: string, fileOnly = false) {
@@ -126,6 +130,135 @@ function advance(
   }
   return { cp, line };
 }
+type Page = Awaited<ReturnType<Scan>>;
+const digest = (value: unknown) =>
+  createHash("sha256").update(JSON.stringify(value)).digest("base64url");
+function firstChunk(o: Options, seek?: Seek) {
+  const minimum = seek?.parsed ? seek.part - seek.parsed.offset + 1 : 0;
+  return String(
+    Math.max(minimum, 20, Math.min(100, 2 * integer(o.limit ?? "50", 1, 100))),
+  );
+}
+
+async function* partsForScan(
+  ctx: Context,
+  first: Page,
+  row: ObjectRow,
+  input: TextInput,
+  seek: Seek | undefined,
+  selected: ReturnType<typeof sourceLines> | undefined,
+  scan: { offset: number; fetched: number; inspected: number; bytes: number },
+  full: () => boolean,
+) {
+  if (selected) {
+    if (seek?.parsed || (seek && seek.part !== 0)) invalidReadCursor();
+    yield {
+      part: { text: selected.text } as Item,
+      index: 0,
+      checkpoint: undefined,
+    };
+    return;
+  }
+  const anchor = seek?.parsed;
+  const options = input.options;
+  const revision = options.revision;
+  const format = first.source_format;
+  if (!revision || format === undefined) invalidReadCursor();
+  const pdfBody = format === "pdf" && !options.table && !options.chart;
+  let current = first;
+  let cursor = anchor?.cursor;
+  let offset = anchor?.offset ?? 0;
+  let prefixBytes = anchor?.prefixBytes ?? 0;
+  let lastPage = anchor?.lastPage ?? 0;
+  const shapeOf = (p: Page) =>
+    digest([p.source, p.source_format, p.status, p.coverage?.total, p.missing]);
+  const shape = shapeOf(first);
+  const seen = new Set<string>();
+  if (cursor) seen.add(cursor);
+  if (
+    anchor &&
+    (!seek ||
+      !first.scan_items ||
+      anchor.shape !== shape ||
+      anchor.snapshot !== first.snapshot ||
+      seek.part < offset ||
+      seek.part >= offset + first.scan_items.length)
+  )
+    invalidReadCursor();
+  let lookahead = false;
+  for (;;) {
+    const {
+      coverage,
+      scan_items: parts,
+      scan_bytes: bytes,
+      snapshot,
+    } = current;
+    if (
+      !snapshot ||
+      !coverage ||
+      coverage.offset !== offset ||
+      !parts ||
+      bytes === undefined ||
+      shapeOf(current) !== shape
+    )
+      invalidReadCursor();
+    if (prefixBytes + bytes > 67108864)
+      throw usage(t("已达到正文匹配预算，请缩小选区"));
+    scan.fetched += parts.length;
+    scan.bytes += bytes;
+    const startPage = lastPage;
+    for (const [local, part] of parts.entries()) {
+      if (pdfBody && part.page !== undefined) {
+        if (part.page <= lastPage)
+          throw new CliError(
+            "PARSE_COVERAGE_MISMATCH",
+            t("解析结果的覆盖范围与返回内容不一致"),
+            6,
+          );
+        lastPage = part.page;
+      }
+      const index = offset + local;
+      if (seek && index < seek.part) continue;
+      if (anchor && index === seek?.part && digest(part) !== anchor.itemDigest)
+        invalidReadCursor();
+      scan.inspected++;
+      yield {
+        part,
+        index,
+        checkpoint: (): ParsedSeek => ({
+          cursor,
+          offset,
+          prefixBytes,
+          lastPage: startPage,
+          snapshot,
+          shape,
+          itemDigest: digest(part),
+        }),
+      };
+    }
+    if (!current.next_cursor) return;
+    prefixBytes += bytes;
+    offset += parts.length;
+    cursor = current.next_cursor;
+    if (seen.has(cursor)) invalidReadCursor();
+    seen.add(cursor);
+    // A full result only needs one more match. If that record misses,
+    // resume full chunks instead of fetching a sparse tail item by item.
+    const limit = full() && !lookahead ? "1" : "100";
+    lookahead ||= full();
+    const next = { ...options, limit, cursor };
+    current = await readParsed(
+      ctx,
+      row,
+      revision,
+      format,
+      next,
+      catCursor(next),
+      input.ref,
+    );
+  }
+}
+
 export async function selectedMatches(
   ctx: Context,
   query: string,
@@ -187,9 +320,36 @@ export async function selectedMatches(
       cursor.mac
   )
     invalidReadCursor();
+  const binding = [
+    await ctx.apiUrl(),
+    await ctx.space(),
+    secret,
+    row.id,
+    revision,
+  ];
+  const queryKey = (snapshot?: string) =>
+    digest([
+      ...binding,
+      snapshot,
+      query,
+      mode,
+      conditions,
+      o.ignoreCase,
+      options,
+    ]);
+  if (seek?.parsed && cursor?.key !== queryKey(seek.parsed.snapshot))
+    invalidReadCursor();
   const data = await read(
     ctx,
-    { ...input, path: "id:" + row.id },
+    {
+      ...input,
+      path: "id:" + row.id,
+      options: {
+        ...options,
+        limit: ctx.opts.dryRun ? undefined : firstChunk(o, seek),
+        cursor: seek?.parsed?.cursor,
+      },
+    },
     false,
     row,
     seek?.tail,
@@ -199,38 +359,37 @@ export async function selectedMatches(
     throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
   if (!data.text_chunks)
     return { ...data, dry_run: true, retrieval_mode: mode };
-  const body = data.text_chunks.join("");
   const original = data.source === "original_text";
+  const body = original ? data.text_chunks.join("") : "";
   const selected = original ? sourceLines(body, bounds) : undefined;
-  const parts: Item[] = selected ? [{ text: selected.text }] : JSON.parse(body);
-  const key = createHash("sha256")
-    .update(
-      JSON.stringify([
-        await ctx.apiUrl(),
-        await ctx.space(),
-        await ctx.credentialScope(),
-        row.id,
-        revision,
-        data.snapshot,
-        query,
-        mode,
-        conditions,
-        o.ignoreCase,
-        options,
-      ]),
-    )
-    .digest("base64url");
+  const key = queryKey(data.snapshot);
   const { limit, offset } = pagination(o, key);
   const items = [];
   let skip = seek ? 0 : offset;
   let next_cursor: string | null = null;
   const base = data.tail?.units ?? 0;
-  const started = performance.now();
+  const scan = {
+    offset: data.coverage?.offset ?? 0,
+    fetched: 0,
+    inspected: 0,
+    bytes: 0,
+  };
+  const parts = partsForScan(
+    ctx,
+    data,
+    row,
+    input,
+    seek,
+    selected,
+    scan,
+    () => items.length === limit,
+  );
+  let elapsed = 0;
   let partial = data.status === "partial",
     budget = false;
-  outer: for (let index = seek?.part ?? 0; index < parts.length; index++) {
-    const part = parts[index];
-    if (performance.now() - started > 3000) {
+  outer: for await (const { part, index, checkpoint } of parts) {
+    const started = performance.now();
+    if (elapsed > 3000) {
       budget = partial = true;
       break;
     }
@@ -243,7 +402,7 @@ export async function selectedMatches(
     let from: number | undefined = prev;
     while (matcher.find(from)) {
       from = undefined;
-      if (performance.now() - started > 3000) {
+      if (elapsed + performance.now() - started > 3000) {
         budget = partial = true;
         break outer;
       }
@@ -261,6 +420,7 @@ export async function selectedMatches(
       if (items.length === limit) {
         const next: Seek = {
           part: index,
+          ...(checkpoint ? { parsed: checkpoint() } : {}),
           prev: a + base,
           cp: start,
           line: first,
@@ -366,9 +526,9 @@ export async function selectedMatches(
         break outer;
       }
     }
+    elapsed += performance.now() - started;
   }
-  if (!next_cursor && performance.now() - started > 3000)
-    budget = partial = true;
+  if (!next_cursor && elapsed > 3000) budget = partial = true;
   if (
     next_cursor &&
     original &&
@@ -390,12 +550,23 @@ export async function selectedMatches(
       missing: data.missing,
       reason: budget ? "QUERY_BUDGET_EXCEEDED" : undefined,
       resumable: !!result.next_cursor,
+      ...(!original
+        ? {
+            scan: {
+              ...scan,
+              unit: "selection_item",
+              match_scope: "within_item",
+            },
+          }
+        : {}),
     },
     retrieval_mode: mode,
     provenance: {
       snapshot: data.snapshot,
       source: data.source,
-      coverage: data.coverage,
+      coverage: data.coverage
+        ? { ...data.coverage, returned: scan.fetched }
+        : undefined,
       hits: items.map((i) => i.hit),
     },
   };

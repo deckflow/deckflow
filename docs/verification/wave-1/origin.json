@@ -1,0 +1,293 @@
+{
+  "date": "2026-12-30",
+  "scope": "R2 only. Fresh loopback services, temporary homes and synthetic files. No cloud traffic.",
+  "baseCommit": "765166ffc37132608feb455f45d8b98370d37657",
+  "baselineCliSha256": "181b73181482abfa06910b4f0a3d3c9cec0ec1f5d7cad54972f56c233496d9da",
+  "r2OnlyCliSha256": "569175436de84d14c16c494a4bb49d3558115ce3c6461f127580c5a5d12b11de",
+  "projectionSourceSha256": "733cfdc5640680afa285f843afc3d9cf7d11acf0ce3a989b604062d79361d20e",
+  "node": "24.14.1",
+  "tokenizer": "js-tiktoken 1.0.21 o200k_base",
+  "tokenColumns": ["info", "ls", "search"],
+  "longId": "first 24 hexadecimal characters of SHA-256 over the original ID",
+  "rounds": [
+    {
+      "long": false,
+      "j": 0,
+      "mode": "full",
+      "tokens": [459, 2325, 2580],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 0,
+      "mode": "compact",
+      "tokens": [142, 988, 1249],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 0,
+      "mode": "fields",
+      "tokens": [109, 903, 1038],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 1,
+      "mode": "full",
+      "tokens": [455, 2327, 2582],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 1,
+      "mode": "compact",
+      "tokens": [142, 986, 1248],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 1,
+      "mode": "fields",
+      "tokens": [112, 910, 1039],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 2,
+      "mode": "full",
+      "tokens": [457, 2328, 2583],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 2,
+      "mode": "compact",
+      "tokens": [140, 988, 1247],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 2,
+      "mode": "fields",
+      "tokens": [109, 905, 1041],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 3,
+      "mode": "full",
+      "tokens": [460, 2335, 2583],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 3,
+      "mode": "compact",
+      "tokens": [143, 993, 1245],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 3,
+      "mode": "fields",
+      "tokens": [109, 911, 1038],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 4,
+      "mode": "full",
+      "tokens": [458, 2322, 2579],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 4,
+      "mode": "compact",
+      "tokens": [141, 988, 1244],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": false,
+      "j": 4,
+      "mode": "fields",
+      "tokens": [110, 903, 1036],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 0,
+      "mode": "full",
+      "tokens": [527, 3107, 3972],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 0,
+      "mode": "compact",
+      "tokens": [196, 1770, 1886],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 0,
+      "mode": "fields",
+      "tokens": [165, 1687, 1675],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 1,
+      "mode": "full",
+      "tokens": [529, 3104, 3971],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 1,
+      "mode": "compact",
+      "tokens": [197, 1765, 1884],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 1,
+      "mode": "fields",
+      "tokens": [167, 1678, 1678],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 2,
+      "mode": "full",
+      "tokens": [526, 3101, 3971],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 2,
+      "mode": "compact",
+      "tokens": [194, 1760, 1885],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 2,
+      "mode": "fields",
+      "tokens": [164, 1684, 1674],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 3,
+      "mode": "full",
+      "tokens": [525, 3106, 3971],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 3,
+      "mode": "compact",
+      "tokens": [200, 1760, 1885],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 3,
+      "mode": "fields",
+      "tokens": [165, 1683, 1674],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 4,
+      "mode": "full",
+      "tokens": [528, 3099, 3968],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 4,
+      "mode": "compact",
+      "tokens": [199, 1761, 1887],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    },
+    {
+      "long": true,
+      "j": 4,
+      "mode": "fields",
+      "tokens": [174, 1682, 1675],
+      "same": "Doc000.txt",
+      "other": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0
+    }
+  ],
+  "listBudget": {
+    "uniqueInstances": 50,
+    "sizes": [
+      989, 987, 989, 980, 983, 987, 986, 981, 992, 984, 987, 982, 992, 983, 984,
+      989, 987, 986, 990, 990, 988, 986, 995, 985, 983, 987, 985, 984, 983, 990,
+      985, 989, 988, 989, 985, 984, 985, 991, 989, 985, 985, 981, 985, 987, 989,
+      988, 982, 989, 984, 981
+    ]
+  }
+}

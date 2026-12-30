@@ -38,6 +38,8 @@ let frames: Locator[], calls: URL[], reads: number[], unexpected: string[];
 let server: ReturnType<typeof createServer>;
 let decoder: Awaited<ReturnType<typeof decode>>;
 const samples: Buffer[] = [];
+const damaged = new Map<number, Buffer>();
+const stored = (index: number) => damaged.get(index) ?? samples[index];
 const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 const requireModule = createRequire(import.meta.url);
 // Keep the centre free for the colour probe. A visible page number also lets
@@ -93,6 +95,7 @@ beforeEach(async () => {
   operation = "op";
   active = "R2";
   denied = broken = -1;
+  damaged.clear();
   sourceCount = 20;
   oversize = false;
   frames = Array.from({ length: 20 }, (_, i) => ({ page: i + 1 }));
@@ -115,9 +118,7 @@ beforeEach(async () => {
     ) {
       const index = Number(path.slice(7));
       reads.push(index);
-      return res.end(
-        index === broken ? Buffer.from("corrupt") : samples[index],
-      );
+      return res.end(index === broken ? Buffer.from("corrupt") : stored(index));
     }
     if (
       req.method === "GET" &&
@@ -152,7 +153,7 @@ beforeEach(async () => {
           items: frames
             .map((locator, i) => {
               const index = locator.page ?? i + 1,
-                bytes = samples[index];
+                bytes = stored(index);
               return {
                 ordinal: i,
                 artifactId: "saved",
@@ -389,6 +390,68 @@ describe("issue 130: saved previews", () => {
       "existing",
     );
     expect(reads).toEqual([]);
+  });
+  it("rejects a damaged WebP even when its stored SHA-256 and dimensions match", async () => {
+    const bytes = Buffer.from(samples[18]);
+    expect(bytes.toString("ascii", 12, 16)).toBe("VP8L");
+    bytes.fill(0, 25);
+    expect(decoder.decode(new Uint8Array(bytes))).toBeFalsy();
+    damaged.set(18, bytes);
+    const args = [...version, "--page", "18", "--output", "18.webp", "--json"];
+    const bad = await run(...args);
+    expect(bad.code).toBe(5);
+    expect(JSON.parse(bad.stdout)).toMatchObject({
+      ok: false,
+      error: { code: "PREVIEW_DECODE_FAILED", details: { page: 18 } },
+    });
+    expect(bad.stdout + bad.stderr).not.toContain("signature");
+    expect(reads).toEqual([18]);
+    expect(await readdir(home)).not.toContain("18.webp");
+    await writeFile(join(home, "18.webp"), "keep");
+    expect((await run(...args)).code).not.toBe(0);
+    expect(await readFile(join(home, "18.webp"), "utf8")).toBe("keep");
+    expect(reads).toEqual([18]);
+  });
+  it("reports the damaged page, preserves completed pages and never publishes an invalid grid", async () => {
+    damaged.set(2, samples[2].subarray(0, 32));
+    const result = await run(
+      ...version,
+      "--pages",
+      "1-3",
+      "--output",
+      "pages",
+      "--json",
+    );
+    expect(result.code).toBe(10);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      ok: false,
+      error: {
+        code: "PARTIAL_SAVE",
+        details: {
+          code: "PREVIEW_DECODE_FAILED",
+          page: 2,
+          completed: [
+            expect.stringContaining(join(home, "pages", "page-0001.webp")),
+          ],
+          failed: expect.stringContaining(
+            join(home, "pages", "page-0002.webp"),
+          ),
+        },
+      },
+    });
+    expect(await readdir(join(home, "pages"))).toEqual(["page-0001.webp"]);
+    expect(await readFile(join(home, "pages", "page-0001.webp"))).toEqual(
+      samples[1],
+    );
+    expect(reads).toEqual([1, 2]);
+    const overview = await run(...grid, "--json");
+    expect(overview.code).toBe(5);
+    expect(JSON.parse(overview.stdout).error).toMatchObject({
+      code: "PREVIEW_DECODE_FAILED",
+      details: { page: 2 },
+    });
+    expect(await readdir(home)).not.toContain("overview.webp");
+    expect(reads).toEqual([1, 2, 1, 2]);
   });
   it("selects exact half-open video timestamps and authenticates cursor, batch and file again", async () => {
     format = "video";

@@ -1,0 +1,775 @@
+[
+  {
+    "run": "trial1",
+    "guides": false,
+    "cliProcessCount": 8,
+    "fetchCount": 23,
+    "reportedLocation": "左下",
+    "link": {
+      "object": "d4",
+      "revision": "r1",
+      "page": 18
+    },
+    "imageSHA256": "806cd98e944ac25a14f7cae3d8ab052a1de1263a4e8eb7c813829f717cf5509f",
+    "matchesRenderedSample": true,
+    "calls": [
+      [
+        "--help"
+      ],
+      [
+        "find",
+        "--help"
+      ],
+      [
+        "find",
+        "--name",
+        "*融资*",
+        "--json",
+        "--compact"
+      ],
+      [
+        "info",
+        "deckflow://ws/d4/r1",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/d4/r1"
+      ],
+      [
+        "view",
+        "--help"
+      ],
+      [
+        "view",
+        "deckflow://ws/d4/r1",
+        "--page",
+        "18",
+        "--output",
+        "page18.webp"
+      ],
+      [
+        "open",
+        "deckflow://ws/d4/r1",
+        "--page",
+        "18"
+      ]
+    ],
+    "mockRequests": [
+      "/folders",
+      "/files",
+      "/folders",
+      "/files",
+      "/folders",
+      "/files",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1",
+      "/resource-capabilities",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1",
+      "/files/d4/revisions/r1/parsed",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1",
+      "/files/d4/previews",
+      "/files/d4/previews",
+      "/content/d4",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1"
+    ],
+    "notInFixture": [
+      "/resource-capabilities"
+    ]
+  },
+  {
+    "run": "trial2",
+    "guides": true,
+    "cliProcessCount": 4,
+    "fetchCount": 14,
+    "reportedLocation": "右上",
+    "link": {
+      "object": "d4",
+      "revision": "r1",
+      "page": 18
+    },
+    "imageSHA256": "ee658dbc4b481e9b110267f77576e1b043222eb758f1dc42959758c54e91a8c1",
+    "matchesRenderedSample": true,
+    "calls": [
+      [
+        "find",
+        "--name",
+        "*融资*",
+        "--type",
+        "pptx",
+        "--limit",
+        "5",
+        "--no-input",
+        "--json"
+      ],
+      [
+        "grep",
+        "竞品分析",
+        "deckflow://ws/d4/r1?instance=https%3A%2F%2Ffixture.invalid%2Fapi",
+        "--literal",
+        "--no-input",
+        "--json"
+      ],
+      [
+        "view",
+        "deckflow://ws/d4/r1/slide/18?instance=https%3A%2F%2Ffixture.invalid%2Fapi",
+        "--output",
+        "./atlas-2025-18.webp",
+        "--no-input",
+        "--json"
+      ],
+      [
+        "open",
+        "deckflow://ws/d4/r1/slide/18?instance=https%3A%2F%2Ffixture.invalid%2Fapi",
+        "--no-input",
+        "--json"
+      ]
+    ],
+    "mockRequests": [
+      "/discovery",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1",
+      "/files/d4/revisions/r1/parsed",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1",
+      "/files/d4/previews",
+      "/files/d4/previews",
+      "/content/d4",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1"
+    ],
+    "notInFixture": []
+  },
+  {
+    "run": "trial3",
+    "guides": false,
+    "cliProcessCount": 12,
+    "fetchCount": 24,
+    "reportedLocation": "右上",
+    "link": {
+      "object": "d4",
+      "revision": "r1",
+      "page": 18
+    },
+    "imageSHA256": "ee658dbc4b481e9b110267f77576e1b043222eb758f1dc42959758c54e91a8c1",
+    "matchesRenderedSample": true,
+    "calls": [
+      [
+        "--help"
+      ],
+      [
+        "find",
+        "--help"
+      ],
+      [
+        "search",
+        "--help"
+      ],
+      [
+        "view",
+        "--help"
+      ],
+      [
+        "open",
+        "--help"
+      ],
+      [
+        "find",
+        "--name",
+        "*融资*",
+        "--json",
+        "--compact"
+      ],
+      [
+        "info",
+        "deckflow://ws/d4/r1",
+        "--json"
+      ],
+      [
+        "search",
+        "竞品分析",
+        "deckflow://ws/d4/r1",
+        "--json",
+        "--compact"
+      ],
+      [
+        "search",
+        "竞品分析",
+        "--json",
+        "--compact"
+      ],
+      [
+        "cat",
+        "deckflow://ws/d4/r1",
+        "--json"
+      ],
+      [
+        "view",
+        "deckflow://ws/d4/r1",
+        "--page",
+        "18",
+        "--output",
+        "page18.webp",
+        "--json"
+      ],
+      [
+        "open",
+        "deckflow://ws/d4/r1",
+        "--page",
+        "18",
+        "--json"
+      ]
+    ],
+    "mockRequests": [
+      "/folders",
+      "/files",
+      "/folders",
+      "/files",
+      "/folders",
+      "/files",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1",
+      "/resource-capabilities",
+      "/search/query",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1",
+      "/files/d4/revisions/r1/parsed",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1",
+      "/files/d4/previews",
+      "/files/d4/previews",
+      "/content/d4",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1"
+    ],
+    "notInFixture": [
+      "/resource-capabilities"
+    ]
+  },
+  {
+    "run": "trial4",
+    "guides": true,
+    "cliProcessCount": 4,
+    "fetchCount": 14,
+    "reportedLocation": "左下",
+    "link": {
+      "object": "d4",
+      "revision": "r1",
+      "page": 18
+    },
+    "imageSHA256": "806cd98e944ac25a14f7cae3d8ab052a1de1263a4e8eb7c813829f717cf5509f",
+    "matchesRenderedSample": true,
+    "calls": [
+      [
+        "find",
+        "--name",
+        "*融资*",
+        "--type",
+        "pptx",
+        "--limit",
+        "5",
+        "--no-input",
+        "--json"
+      ],
+      [
+        "grep",
+        "竞品",
+        "deckflow://ws/d4/r1?instance=https%3A%2F%2Ffixture.invalid%2Fapi",
+        "--literal",
+        "--no-input",
+        "--json"
+      ],
+      [
+        "view",
+        "deckflow://ws/d4/r1/slide/18?instance=https%3A%2F%2Ffixture.invalid%2Fapi",
+        "--output",
+        "slide-18-97a148c.webp",
+        "--no-input",
+        "--json"
+      ],
+      [
+        "open",
+        "deckflow://ws/d4/r1/slide/18?instance=https%3A%2F%2Ffixture.invalid%2Fapi",
+        "--no-input",
+        "--json"
+      ]
+    ],
+    "mockRequests": [
+      "/discovery",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1",
+      "/files/d4/revisions/r1/parsed",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1",
+      "/files/d4/previews",
+      "/files/d4/previews",
+      "/content/d4",
+      "/files/d4",
+      "/folders/y2025",
+      "/files/d4/revisions/r1"
+    ],
+    "notInFixture": []
+  },
+  {
+    "run": "full",
+    "cliProcessCount": 14,
+    "fetchCount": 21,
+    "calls": [
+      [
+        "--help"
+      ],
+      [
+        "ls",
+        "--help"
+      ],
+      [
+        "find",
+        "--help"
+      ],
+      [
+        "grep",
+        "--help"
+      ],
+      [
+        "search",
+        "--help"
+      ],
+      [
+        "cat",
+        "--help"
+      ],
+      [
+        "capabilities",
+        "search"
+      ],
+      [
+        "ls",
+        "--json",
+        "--compact"
+      ],
+      [
+        "grep",
+        "自动续约",
+        "--literal",
+        "--json"
+      ],
+      [
+        "search",
+        "自动续约",
+        "--mode",
+        "semantic",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f0/r1",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f1/r1",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f2/r1",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f3/r1",
+        "--json"
+      ]
+    ],
+    "mockRequests": [
+      "/discovery",
+      "/search/find",
+      "/files/f0",
+      "/files/f1",
+      "/search/query",
+      "/files/f0",
+      "/files/f2",
+      "/files/f1",
+      "/files/f3",
+      "/files/f0",
+      "/files/f0/revisions/r1",
+      "/files/f0/revisions/r1/parsed",
+      "/files/f1",
+      "/files/f1/revisions/r1",
+      "/files/f1/revisions/r1/parsed",
+      "/files/f2",
+      "/files/f2/revisions/r1",
+      "/files/f2/revisions/r1/parsed",
+      "/files/f3",
+      "/files/f3/revisions/r1",
+      "/files/f3/revisions/r1/parsed"
+    ]
+  },
+  {
+    "run": "literal",
+    "cliProcessCount": 20,
+    "fetchCount": 31,
+    "calls": [
+      [
+        "--help"
+      ],
+      [
+        "ls",
+        "--help"
+      ],
+      [
+        "grep",
+        "--help"
+      ],
+      [
+        "search",
+        "--help"
+      ],
+      [
+        "cat",
+        "--help"
+      ],
+      [
+        "ls",
+        "--json",
+        "--compact"
+      ],
+      [
+        "capabilities",
+        "search",
+        "--json"
+      ],
+      [
+        "capabilities",
+        "grep",
+        "--json"
+      ],
+      [
+        "grep",
+        "自动续约",
+        "--literal",
+        "--json",
+        "--dry-run"
+      ],
+      [
+        "search",
+        "合同到期双方未提出异议即按原条件顺延",
+        "--mode",
+        "semantic",
+        "--json",
+        "--dry-run"
+      ],
+      [
+        "capabilities",
+        "cat"
+      ],
+      [
+        "info",
+        "deckflow://ws/f4/r1",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f0/r1",
+        "deckflow://ws/f1/r1",
+        "deckflow://ws/f2/r1",
+        "deckflow://ws/f3/r1",
+        "deckflow://ws/f4/r1",
+        "--dry-run",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f0/r1",
+        "--dry-run",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f1/r1",
+        "--dry-run",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f2/r1",
+        "--dry-run",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f3/r1",
+        "--dry-run",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f4/r1",
+        "--dry-run",
+        "--json"
+      ],
+      [
+        "view",
+        "--help"
+      ],
+      [
+        "view",
+        "deckflow://ws/f4/r1",
+        "--page",
+        "1",
+        "--dry-run",
+        "--json"
+      ]
+    ],
+    "mockRequests": [
+      "/discovery",
+      "/search/find",
+      "/files/f0",
+      "/files/f1",
+      "/search/query",
+      "/files/f0",
+      "/files/f2",
+      "/files/f1",
+      "/files/f3",
+      "/files/f4",
+      "/files/f4/revisions/r1",
+      "/resource-capabilities",
+      "/files/f0",
+      "/files/f0/revisions/r1",
+      "/files/f0/revisions/r1/parsed",
+      "/files/f1",
+      "/files/f1/revisions/r1",
+      "/files/f1/revisions/r1/parsed",
+      "/files/f2",
+      "/files/f2/revisions/r1",
+      "/files/f2/revisions/r1/parsed",
+      "/files/f3",
+      "/files/f3/revisions/r1",
+      "/files/f3/revisions/r1/parsed",
+      "/files/f4",
+      "/files/f4/revisions/r1",
+      "/files/f4/revisions/r1/parsed",
+      "/files/f4",
+      "/files/f4/revisions/r1",
+      "/files/f4/previews",
+      "/files/f4/revisions/r1/conversions"
+    ]
+  },
+  {
+    "run": "read87",
+    "cliProcessCount": 5,
+    "fetchCount": 5,
+    "calls": [
+      [
+        "--help"
+      ],
+      [
+        "find",
+        "--help"
+      ],
+      [
+        "cat",
+        "--help"
+      ],
+      [
+        "find",
+        "--name",
+        "*年度报告*",
+        "--json",
+        "--compact"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f0/r1",
+        "--page",
+        "87",
+        "--json"
+      ]
+    ],
+    "mockRequests": [
+      "/folders",
+      "/files",
+      "/files/f0",
+      "/files/f0/revisions/r1",
+      "/files/f0/revisions/r1/parsed"
+    ]
+  },
+  {
+    "run": "board",
+    "cliProcessCount": 12,
+    "fetchCount": 28,
+    "calls": [
+      [
+        "--help"
+      ],
+      [
+        "ls",
+        "--help"
+      ],
+      [
+        "cat",
+        "--help"
+      ],
+      [
+        "grep",
+        "--help"
+      ],
+      [
+        "ls"
+      ],
+      [
+        "cat",
+        "/销售会.pdf",
+        "/董事会.pdf",
+        "/增长计划.pdf",
+        "--json"
+      ],
+      [
+        "grep",
+        "2027|2026",
+        "--json"
+      ],
+      [
+        "grep",
+        "营收",
+        "--literal",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f0/r1/page/1",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f1/r1/page/1",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f2/r1/page/1",
+        "--json"
+      ],
+      [
+        "grep",
+        "2027",
+        "--json",
+        "--compact"
+      ]
+    ],
+    "mockRequests": [
+      "/discovery",
+      "/folders",
+      "/files",
+      "/files/f0/revisions/r1/parsed",
+      "/folders",
+      "/files",
+      "/files/f1/revisions/r1/parsed",
+      "/folders",
+      "/files",
+      "/files/f2/revisions/r1/parsed",
+      "/search/find",
+      "/search/find",
+      "/files/f0",
+      "/files/f1",
+      "/files/f2",
+      "/files/f0",
+      "/files/f0/revisions/r1",
+      "/files/f0/revisions/r1/parsed",
+      "/files/f1",
+      "/files/f1/revisions/r1",
+      "/files/f1/revisions/r1/parsed",
+      "/files/f2",
+      "/files/f2/revisions/r1",
+      "/files/f2/revisions/r1/parsed",
+      "/search/find",
+      "/files/f0",
+      "/files/f1",
+      "/files/f2"
+    ]
+  },
+  {
+    "run": "north",
+    "cliProcessCount": 10,
+    "fetchCount": 11,
+    "calls": [
+      [
+        "--help"
+      ],
+      [
+        "ls",
+        "--help"
+      ],
+      [
+        "cat",
+        "--help"
+      ],
+      [
+        "grep",
+        "--help"
+      ],
+      [
+        "ls",
+        "--recursive",
+        "--json",
+        "--compact"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f0/r1",
+        "deckflow://ws/f1/r1",
+        "deckflow://ws/f2/r1",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f0/r1",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f1/r1",
+        "--json"
+      ],
+      [
+        "cat",
+        "deckflow://ws/f2/r1",
+        "--json"
+      ],
+      [
+        "grep",
+        "2027|明年|预测|预计",
+        "--json"
+      ]
+    ],
+    "mockRequests": [
+      "/discovery",
+      "/files/f0",
+      "/files/f0/revisions/r1",
+      "/files/f0/revisions/r1/parsed",
+      "/files/f1",
+      "/files/f1/revisions/r1",
+      "/files/f1/revisions/r1/parsed",
+      "/files/f2",
+      "/files/f2/revisions/r1",
+      "/files/f2/revisions/r1/parsed",
+      "/search/find"
+    ]
+  }
+]

@@ -1,0 +1,238 @@
+import { appendFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { bootDomain } from "../../support/domain";
+it("counts batch requests separately for review, confirmation and replay in isolated HTTP", async () => {
+  const d = await bootDomain();
+  try {
+    const origin = await d.server.listen({ host: "127.0.0.1", port: 0 });
+    d.deps.Assets.storageConfigs.local!.publicRoot = origin + "/objects";
+    const counts: Record<string, number> = {};
+    let pending = 0,
+      peak = 0;
+    d.server.server.on("request", (req, res) => {
+      const url = new URL(req.url!, origin);
+      const tag =
+        req.method +
+        " " +
+        (url.pathname.endsWith("/batch/review")
+          ? "review"
+          : url.pathname.endsWith("/batch/apply")
+            ? "apply"
+            : url.pathname.endsWith("/star")
+              ? "star"
+              : url.pathname.endsWith("/discovery")
+                ? "discovery"
+                : url.pathname.includes("/files/")
+                  ? "files"
+                  : "other");
+      counts[tag] = (counts[tag] ?? 0) + 1;
+      pending++;
+      peak = Math.max(peak, pending);
+      res.on("finish", () => {
+        pending--;
+      });
+    });
+    for (const n of [1, 10, 103, 250, 1000]) {
+      const f = await d.fixture();
+      const home = await mkdtemp(join(tmpdir(), "probe-"));
+      for (let i = 0; i < n; i++)
+        await d.createFile(f, "qa-" + i + ".txt", "Synthetic document " + i);
+      async function run(stage: string, ...args: string[]) {
+        for (const name of Object.keys(counts)) delete counts[name];
+        peak = 0;
+        const start = performance.now();
+        const { stdout } = await promisify(execFile)(
+          process.execPath,
+          [process.env.DECKFLOW_TEST_BINARY!, ...args, "--json", "--no-input"],
+          {
+            cwd: home,
+            env: {
+              HOME: home,
+              USERPROFILE: home,
+              XDG_CONFIG_HOME: home,
+              DECKFLOW_API_URL: origin,
+              DECKFLOW_WORKSPACE: f.space.id,
+              DECKFLOW_TOKEN: f.token,
+              DECKFLOW_LANG: "en",
+            },
+            timeout: 300000,
+            maxBuffer: 8 * 1024 * 1024,
+          },
+        ).catch((e) => {
+          throw new Error(
+            "CLI " +
+              stage +
+              " failed " +
+              String(e.code) +
+              " " +
+              JSON.parse(e.stdout || "{}").error?.code,
+          );
+        });
+        const ms = Math.round(performance.now() - start);
+        const output = JSON.parse(stdout);
+        if (
+          process.env.QA_HOME &&
+          n === 1000 &&
+          ["preview", "confirm"].includes(stage)
+        )
+          appendFileSync(
+            process.env.QA_HOME + "/cost.jsonl",
+            JSON.stringify({ stage, stdout }) + "\n",
+          );
+        expect(output.ok).toBe(true);
+        process.stdout.write(
+          JSON.stringify({
+            n,
+            stage,
+            ms,
+            bytes: Buffer.byteLength(stdout),
+            counts,
+            total: Object.values(counts).reduce((a, b) => a + b, 0),
+            peak,
+          }) + "\n",
+        );
+        return output.data;
+      }
+      const plan = await run(
+        "preview",
+        "batch",
+        "/",
+        "--name",
+        "qa-*",
+        "--star",
+        "--summary",
+      );
+      expect(plan.plan_id).toBeTruthy();
+      const args = [
+        "batch",
+        "--plan",
+        plan.plan_id,
+        "--yes",
+        "--receipt",
+        "summary",
+      ];
+      const result = await run("confirm", ...args);
+      expect(result).toMatchObject({ count: n, completed: n, remaining: 0 });
+      expect(result.results).toBeUndefined();
+      expect(await run("replay", ...args)).toEqual(result);
+      expect(Object.values(counts)).toEqual([]);
+      const full = await run("full", "batch", "--plan", plan.plan_id, "--yes");
+      expect(full.results).toHaveLength(n);
+      expect(full.results.every((r: any) => r.ok)).toBe(true);
+      expect(Object.values(counts)).toEqual([]);
+      const listed = [];
+      let cursor: string | undefined;
+      do {
+        const d = await run(
+          "details",
+          "batch",
+          "--details",
+          plan.plan_id,
+          "--limit",
+          "100",
+          ...(cursor ? ["--cursor", cursor] : []),
+        );
+        listed.push(...d.items.map((r: any) => r.object.id));
+        cursor = d.next_cursor;
+        expect(Object.values(counts)).toEqual([]);
+        expect(listed.length).toBeLessThanOrEqual(n);
+      } while (cursor);
+      expect(listed).toEqual(full.results.map((r: any) => r.object.id));
+      expect(
+        (
+          await d.request(
+            f.token,
+            "GET",
+            f.base + "/library/marked?starred=true",
+          )
+        ).count,
+      ).toBe(n);
+    }
+  } finally {
+    await d.close();
+  }
+}, 700000);
+it("combines tags, stars and moves on two files, then checks authoritative state", async () => {
+  const d = await bootDomain();
+  try {
+    const origin = await d.server.listen({ host: "127.0.0.1", port: 0 });
+    d.deps.Assets.storageConfigs.local!.publicRoot = origin + "/objects";
+    const f = await d.fixture();
+    const home = await mkdtemp(join(tmpdir(), "probe-mixed-"));
+    const dest = await d.request(
+      f.token,
+      "POST",
+      f.base + "/folders",
+      { name: "归档", parentId: null },
+      201,
+    );
+    const files = await Promise.all(
+      [1, 2].map((i) => d.createFile(f, "draft-" + i + ".txt", "Budget " + i)),
+    );
+    async function run(...args: string[]) {
+      const { stdout } = await promisify(execFile)(
+        process.execPath,
+        [process.env.DECKFLOW_TEST_BINARY!, ...args, "--json", "--no-input"],
+        {
+          cwd: home,
+          env: {
+            HOME: home,
+            USERPROFILE: home,
+            XDG_CONFIG_HOME: home,
+            DECKFLOW_API_URL: origin,
+            DECKFLOW_WORKSPACE: f.space.id,
+            DECKFLOW_TOKEN: f.token,
+            DECKFLOW_LANG: "en",
+          },
+          timeout: 20000,
+        },
+      ).catch((e) => ({ stdout: e.stdout }));
+      return JSON.parse(stdout || "{}");
+    }
+    const plan = await run(
+      "batch",
+      "/",
+      "--name",
+      "draft-*",
+      "--tag",
+      "Finance",
+      "--star",
+      "--move",
+      "/归档",
+    );
+    expect(plan.data?.count).toBe(2);
+    const applied = await run("batch", "--plan", plan.data.plan_id, "--yes");
+    const results =
+      applied.data?.results ?? applied.error?.details?.results ?? [];
+    const observed = [];
+    for (const obj of files) {
+      const row = await d.request(f.token, "GET", f.base + "/files/" + obj.id);
+      observed.push({
+        moved: row.folderId === dest.id,
+        starred: row.starred,
+        tagged: row.tagIds?.length,
+      });
+    }
+    process.stdout.write(
+      JSON.stringify({
+        scenario: "mixed",
+        success: applied.ok,
+        err: applied.error?.code,
+        steps: results.map((r: any) =>
+          r.steps.map((s: any) => [s.kind, s.state, s.reason]),
+        ),
+        observed,
+      }) + "\n",
+    );
+    expect(applied.ok).toBe(true);
+    expect(observed).toEqual(
+      Array(2).fill({ moved: true, starred: true, tagged: 1 }),
+    );
+  } finally {
+    await d.close();
+  }
+}, 60000);

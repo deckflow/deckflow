@@ -12,6 +12,8 @@ deckflow view /说明.xlsx --sheet Q1 --range B2:D9 --output cells.webp --json
 
 页码从 1 开始，两端均计入。不传 `--output` 时只返回已有预览的获取描述。单图目标为 WebP 文件，多图目标为目录，分页图组的名称形如 `page-0018.webp`。CLI 会核对版本、产物身份、字节数、SHA-256 摘要和图像尺寸，不覆盖同名目标。全部缺失时返回错误，部分缺失时查看 `coverage` 和 `missing`。中断后，可在已完成列表中找到已保存项。
 
+使用 `--output` 时，CLI 在写入前还会解码 WebP 并核对像素尺寸。无法解码时返回 `PREVIEW_DECODE_FAILED`，保留已有文件。若前几页已保存，返回 `PARTIAL_SAVE` 和退出码 10。检查 `error.details` 中的失败页码与已完成路径。
+
 仅显式指定 `--grid 列数x行数` 时，本地生成带原页码的衍生图。须同时提供 `--pages` 和 `--output FILE.webp`。缺页留在原格位，以交叉线标记。检查 `overview.cells` 中从 1 开始的行、列和源页，`overview.source_bytes` 统计输入图片字节。列、行各 1 至 10，单次不超过 `--limit` 和网格容量。输入为长边不超过 1280 像素的已有 WebP，每张最多 8 MiB，拼图输入合计最多 64 MiB。画布长边最多 1280 像素，逐张解码。概览不接受游标，请先缩小页码范围。
 
 图组每批默认最多 50 张，`--limit` 可设为 1 至 100。将 `next_cursor` 原样传给 `--cursor`，保留相同的服务、登录身份、工作区、对象和选区。每批只保存本批次图片，旧版仍然固定。产物被替换或撤权后续页会失败。

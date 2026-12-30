@@ -72,7 +72,6 @@ function dimensions(b: Buffer) {
           return [b.readUInt16LE(26) & 16383, b.readUInt16LE(28) & 16383];
     }
   }
-  throw unsupported("WebP");
 }
 type PreviewSource = {
   url: string;
@@ -84,24 +83,29 @@ export const imageLimit = 8 * 1024 * 1024;
 export async function fetchPreview(
   ctx: Context,
   data: PreviewSource,
+  page: number | undefined,
   limit = imageLimit,
 ) {
   if (data.mediaType !== "image/webp")
     throw unsupported(data.mediaType ?? "WebP");
+  const decodeFailure = () =>
+    new CliError("PREVIEW_DECODE_FAILED", t("预览图片无法解码"), 9, { page });
   const declared = data.bytes;
   if (
     typeof declared !== "number" ||
     !Number.isSafeInteger(declared) ||
-    declared < 30 ||
+    declared < 0 ||
     declared > Math.min(limit, imageLimit) ||
     !data.sha256
   )
     throw unsupported("WebP / 8 MiB");
+  if (declared < 30) throw decodeFailure();
   const mismatch = () =>
     new CliError(
       "DOWNLOAD_INTEGRITY_FAILED",
       t("下载内容与服务端校验值不一致"),
       9,
+      { page },
     );
   const res = await ctx.fetch(data.url, {
     signal: AbortSignal.timeout(ctx.requestMs),
@@ -132,10 +136,20 @@ export async function fetchPreview(
     createHash("sha256").update(bytes).digest("hex") !== data.sha256
   )
     throw mismatch();
-  const [width, height] = dimensions(bytes);
-  if (!width || !height || Math.max(width, height) > 1280)
-    throw unsupported("WebP 1280px");
-  return { bytes, width, height };
+  const size = dimensions(bytes);
+  if (!size || !size[0] || !size[1]) throw decodeFailure();
+  const [width, height] = size;
+  if (Math.max(width, height) > 1280) throw unsupported("WebP 1280px");
+  const { decodePreview } = await import("./webp.js");
+  const image = await decodePreview(bytes);
+  if (
+    !image ||
+    image.width !== width ||
+    image.height !== height ||
+    image.data.length !== width * height * 4
+  )
+    throw decodeFailure();
+  return { bytes, width, height, image };
 }
 
 export async function availablePath(path: string) {
@@ -197,7 +211,7 @@ export async function loadPreview(
       5,
     );
 
-  return fetchPreview(ctx, data, remaining);
+  return fetchPreview(ctx, data, item.page, remaining);
 }
 
 export async function savePreviews(
@@ -241,6 +255,7 @@ export async function savePreviews(
         throw new CliError("PARTIAL_SAVE", t("批量操作部分成功"), 10, {
           completed,
           failed: path,
+          page: item.page,
           code: (error as { code?: string }).code,
         });
       throw error;

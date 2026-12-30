@@ -75,6 +75,12 @@ With these filters, the CLI reads `search.capabilities` once per invocation and 
 
 Name patterns use `*` and `?`. Type accepts a known format, category or full MIME type. Formats and extensions ignore case and a leading period. Size accepts `< <= = >= >` and defaults to equality in bytes. MB is decimal and MiB is binary. Use `--after` and `--before` for creation, or `--modified-after` and `--modified-before` for modification. Starts are inclusive, ends exclusive. Dates start at UTC midnight and timestamps require a zone.
 
+Name globs are case-sensitive. They can match the title or the title with the original extension. Paths still match exact titles. Use file IDs for ambiguous names.
+
+For a name glob, an exact MIME type such as `--type application/pdf`, or both, the first page checks `search.capabilities`. A supported server verifies the original suffix and MIME type. With `discovery: "paged"`, traversal is depth-first with siblings ordered by title in UTF-16 code units, then ID. Keep the same filters on subsequent pages. If permissions, directory contents or revisions invalidate the cursor, restart without `--cursor`.
+
+When an older server lacks this capability, `discovery: "legacy"` means the CLI may read individual revision metadata without downloading originals. Check `partial` and `unavailable_items`. Permission denials and failures of an advertised paging endpoint surface as errors.
+
 Pass `next_cursor` as `--cursor` with the same command and filters. Restart queries when the account, scope, revision, visibility or snapshot changes. Inspect `coverage` and `partial` before interpreting empty results.
 
 ## Evidence
@@ -83,15 +89,17 @@ Pass `next_cursor` as `--cursor` with the same command and filters. Restart quer
 
 `search` defaults to `lexical` keyword ranking. Use `semantic` for vectors or `hybrid` for reciprocal rank fusion with segment deduplication. Compare scores only within a mode. Check `source`, `score_type`, `revision_status`, `coverage` and `provenance` before using evidence. Verify stale results against their pinned revision. Use `ask` separately for a generated answer and preview its costs and coverage first.
 
+Supporting services return authorized paths and current revisions for this result page in the same response. A hidden ancestor produces `path: null` and `path_status: unavailable`. Stale hits retain their original revisions. If the service omits the metadata field, the CLI requests details once per distinct file and may also need to read parent folders. A denial or inconsistent metadata stops the lookup.
+
 For a whole-file reference, `deckflow find "$REF" --name "*.pptx" --json` matches the current name and keeps the pinned content revision in `ref` and `revision_id`. The field `metadata_scope: "current"` marks current metadata. A selected page cannot serve as a file search scope. When only existing preview assets can be listed, `ls` may report `source: "preview"` with `partial: true`. Missing pages and empty names say nothing about the underlying text.
 
 ## Compact output
 
 Use `--compact --json` with `ls`, `find`, `info`, `grep`, `search` or `ask`. Try `deckflow ls / --limit 20 --compact --json`. Choose optional fields with `--fields name,updatedAt`. The command schema lists `allowed_fields`. Identity, location, scope, coverage, pagination, warnings and charges remain visible when present. Permission queries require full output and previews retain safety information.
 
-Keep the originating service alongside a compact reference. Search identifies evidence by hit ID or a page-local ordinal. In answers, `citations` and `verification` point into `evidence` by ID. Selecting `diagnostics` returns only allowlisted metadata. Omit both options to keep the full contract. Redact raw results before sharing.
+Compact results retain [existing instance bindings](references.en.md#uri-and-workspace-binding). For references without `?instance=`, verify the originating service and pass that information along with the reference. Search identifies evidence by hit ID or a page-local ordinal. In answers, `citations` and `verification` point into `evidence` by ID. Selecting `diagnostics` returns only allowlisted metadata. Omit both options to keep the full contract. Redact raw results before sharing.
 
-The fixed samples in `tests/projection.test.ts` measure all stdout with js-tiktoken 1.0.21 and o200k_base, including request ID, cursor and newline. The first run used 110 tokens for one file, 673 for 20 entries and 971 for ten short hits. Random request IDs and content length affect totals.
+The fixed samples in `tests/projection.test.ts` measure all stdout with js-tiktoken 1.0.21 and o200k_base, including request ID, cursor and newline. With instance bindings retained, five loopback runs using short IDs yielded medians of 142 tokens for one file, 988 for 20 entries and 1,247 for ten short hits. With 24-character hexadecimal IDs, the list used 1,761 tokens. Instance URLs, request IDs and content lengths affect totals.
 
 ### Per-call content budgets
 
@@ -103,4 +111,8 @@ Repeat the query and item limit with `--cursor` set to `next_cursor` until null.
 
 Each page rechecks permission, revision and content identity. New cursors mark the next match, code point offset and line without text or download URLs. Default JSON retains legacy fields. Use `--compact` to remove nested duplicate hits or a content budget to read shorter evidence. Check `coverage.reason` and `partial` before interpreting a budget stop as no matches.
 
-The first direct storage read still verifies the full text. When a file with a service digest up to 1 MiB needs more pages, the local configuration directory keeps a single encrypted `grep-cache.json` slot. Reuse lasts up to five minutes. The next entry overwrites it and it is safe to delete. Unbounded line selections on larger files request the remaining bytes with short leading context. The client checks Content-Range, length and the suffix digest derived from the verified original. A 200 fallback is checked as a full download. Missing digests, explicit line bounds, cache misses or matches near the beginning may require a full read. Parsed documents still fetch authorized representations and verify the snapshot before resuming matches.
+The first direct storage read still verifies the full text. When a file with a service digest up to 1 MiB needs more pages, the local configuration directory keeps a single encrypted `grep-cache.json` slot. Reuse lasts up to five minutes. The next entry overwrites it and it is safe to delete. Unbounded line selections on larger files request the remaining bytes with short leading context. The client checks Content-Range, length and the suffix digest derived from the verified original. A 200 fallback is checked as a full download. Missing digests, explicit line bounds, cache misses or matches near the beginning may require a full read.
+
+Parsed documents are read in batches. Once the requested number of hits is collected, the CLI stops at the first additional match. At a batch boundary it starts by checking one more record. Sparse or absent hits may require reading the remaining records. Each continuation verifies the revision, snapshot, coverage, offset and digest of the next matching record. It may reread the batch containing that record and skips completed batches. Restart the query after a snapshot or permission change.
+
+Literals and RE2 expressions can match across line breaks within a parsed record. Separate pages, table rows and paragraphs remain distinct evidence. In `coverage.scan`, inspect `offset` for the zero-based starting record, `fetched` and `inspected` for record counts and `bytes` for the text bytes fetched during this invocation. Continue with `next_cursor` when present.

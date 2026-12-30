@@ -106,6 +106,7 @@ export async function preflight(
     ? []
     : [
         "authorization_at_execution",
+        ...(command === "ws.edit" ? ["target_state", "final_charge"] : []),
         ...(member ? ["member_eligibility"] : []),
         ...(paid ? ["final_charge"] : []),
         ...(/^app\.(create|batch)$/.test(command)

@@ -419,7 +419,7 @@ export async function savedFrames(
       digest(identity(image)) !== digest(identity(images[p.offset]))
     )
       throw changed();
-    const frame = await fetchPreview(ctx, image, remaining);
+    const frame = await fetchPreview(ctx, image, entry.page, remaining);
     if (
       (entry.width != null && entry.width !== frame.width) ||
       (entry.height != null && entry.height !== frame.height)
@@ -483,6 +483,7 @@ export async function savedFrames(
           throw new CliError("PARTIAL_SAVE", t("批量操作部分成功"), 10, {
             completed,
             failed: path,
+            page: entry.page,
             code: (error as { code?: string }).code,
           });
         throw error;

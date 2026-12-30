@@ -1,4 +1,10 @@
 import { getEncoding } from "js-tiktoken";
+import {
+  formatContainerReference,
+  formatReference,
+  parseContainerReference,
+  parseReference,
+} from "@deckflow/sdk/reference";
 import { afterEach, it, expect } from "vitest";
 import { objectCLI } from "./object-cli.js";
 import { project } from "../src/projection.js";
@@ -65,7 +71,16 @@ it("measures the whole response, preserves selection metadata and emits each sni
     return JSON.parse(run.stdout).data;
   };
   const info = await measure(200, "info", "id:f0");
-  expect(info).toMatchObject({ id: "f0", ref: "deckflow://ws/f0/r0" });
+  const binding = { spaceId: "ws", instance: server.api };
+  expect(info).toMatchObject({
+    id: "f0",
+    ref: formatReference({
+      ...binding,
+      version: 1,
+      fileId: "f0",
+      revisionId: "r0",
+    }),
+  });
   const first = await measure(1000, "ls", "/", "--limit", "20");
   expect(first.items).toHaveLength(20);
   expect(server.calls.at(-1)?.route).toBe("/discovery");
@@ -81,7 +96,15 @@ it("measures the whole response, preserves selection metadata and emits each sni
     "--cursor",
     first.next_cursor,
   );
-  expect(second.items[0]).toEqual({ id: "f20", ref: "deckflow://ws/f20/r20" });
+  expect(second.items[0]).toEqual({ id: "f20", ref: expect.any(String) });
+  expect(formatReference(parseReference(second.items[0].ref, binding))).toBe(
+    formatReference({
+      ...binding,
+      version: 1,
+      fileId: "f20",
+      revisionId: "r20",
+    }),
+  );
   const full = await server.data("ls", "/", "--limit", "1");
   expect(full.items[0].parent_ref).toBeTruthy();
   const result = await measure(2000, "search", "利润", "/", "--limit", "10");
@@ -98,6 +121,94 @@ it("measures the whole response, preserves selection metadata and emits each sni
     location: { lines: "2" },
     revision_id: "r1",
   });
+});
+it("keeps a listed file bound across output modes when another instance has identical IDs", async () => {
+  const fixture = (name: string) =>
+    objectCLI(({ route }) => {
+      const file = { ...rows[0], name, kind: "file" };
+      if (route === "/discovery")
+        return { sortBy: "name", snapshot: "stable", items: [file] };
+      if (route === "/files/f0") return file;
+      if (route === "/files/f0/revisions/r0")
+        return {
+          id: "r0",
+          fileId: file.id,
+          spaceId: "ws",
+          format: file.format,
+        };
+    });
+  server = await fixture("Original.txt");
+  const other = await fixture("Other.txt");
+  try {
+    for (const flags of [[], ["--compact"], ["--fields", "name"]]) {
+      const {
+        items: [entry],
+      } = await server.data("ls", "/", ...flags);
+      expect(entry).toMatchObject({ name: "Original.txt", id: "f0" });
+      const same = await server.data("info", entry.ref);
+      expect(same).toMatchObject({ name: "Original.txt", revision_id: "r0" });
+      const result = await other.run("info", entry.ref, "--json");
+      expect(result.code).toBe(2);
+      expect(JSON.parse(result.stdout).error.code).toBe(
+        "REFERENCE_INSTANCE_MISMATCH",
+      );
+      expect(other.calls).toHaveLength(0);
+    }
+  } finally {
+    await other.close();
+  }
+});
+
+it("preserves folder, page and worksheet selectors without rebinding legacy references", () => {
+  const binding = {
+    spaceId: "WS",
+    instance: "https://example.com:8443/Team/a&b",
+  };
+  const wrong = { ...binding, instance: "https://example.com:8443/team/a&b" };
+  const file = {
+    ...binding,
+    version: 1 as const,
+    fileId: "F",
+    revisionId: "R1",
+  };
+  const refs = [
+    formatReference({
+      ...file,
+      child: { kind: "sheet", id: "收入 & € Q1" },
+      selectors: { cell: "B2:C7" },
+    }),
+    formatReference({
+      ...file,
+      child: { kind: "slide", id: "18" },
+      selectors: { table: "2", cell: "B3" },
+    }),
+  ];
+  const legacy = "deckflow://WS/F/R1/page/1";
+  const folder = formatContainerReference({ ...binding, folderId: "D" });
+  for (const options of [{ compact: "true" }, { fields: "name" }]) {
+    for (const command of ["ls", "find"]) {
+      const result = project(command, options, true)!({
+        items: [
+          { ref: folder },
+          ...refs.map((ref) => ({ ref })),
+          { ref: legacy },
+        ],
+      });
+      const { items } = result as { items: Array<{ ref: string }> };
+      expect(
+        formatContainerReference(
+          parseContainerReference(items[0].ref, binding),
+        ),
+      ).toBe(folder);
+      expect(() => parseContainerReference(items[0].ref, wrong)).toThrow();
+      for (const [i, ref] of refs.entries()) {
+        const actual = items[i + 1].ref;
+        expect(formatReference(parseReference(actual, binding))).toBe(ref);
+        expect(() => parseReference(actual, wrong)).toThrow();
+      }
+      expect(items.at(-1)?.ref).toBe(legacy);
+    }
+  }
 });
 it("refuses unsupported projections before submitting a billed request", async () => {
   server = await objectCLI(() => undefined);

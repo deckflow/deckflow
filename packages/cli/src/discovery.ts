@@ -34,6 +34,7 @@ import {
 import { continuation } from "./search.js";
 import { t } from "./i18n.mjs";
 
+export const batchVersion = Symbol("batchVersion");
 const formats = new Set(
   "pptx pdf docx xlsx ppt doc xls keynote key txt text md markdown json xml html htm csv zip png jpeg jpg gif webp bmp svg tiff heic mp3 mp4 mov m4v webm mkv wav ogg flac m4a aac avi".split(
     " ",
@@ -174,6 +175,90 @@ function publicMetadata<T extends object>(value: T) {
   const { avatar: _avatar, ...metadata } = value as T & { avatar?: unknown };
   return metadata;
 }
+export async function pagedFind(ctx: Context, lookupScope: string, o: Options) {
+  const { limit } = pagination(o);
+  const spaceId = await ctx.space();
+  const request = {
+    spaceId,
+    lookupScope,
+    recursive: true,
+    sortBy: "name" as const,
+    name: o.name,
+    type: o.type?.toLowerCase(),
+  };
+  const saved = o.cursor
+    ? JSON.parse(Buffer.from(o.cursor, "base64url").toString())
+    : undefined;
+  const restart = () =>
+    usage(t("检索条件或索引已变化，请去掉 --cursor 重新查询"));
+  if (saved?.trail) return;
+  const page = await continuation(ctx, ["lookup", request], o.cursor);
+  if (saved && (!saved.snapshot || typeof saved.snapshot !== "string"))
+    throw restart();
+  const api = await ctx.client();
+  if (!page.cursor) {
+    const caps = await api("search.capabilities", { spaceId }).catch(
+      (error) => {
+        if ([404, 405, 501].includes(error?.status)) return undefined;
+        throw error;
+      },
+    );
+    if (caps?.discoveryVersion !== 1) return;
+  }
+  const result = await api("file.discover", {
+    ...request,
+    limit,
+    cursor: page.cursor,
+  }).catch((error) => {
+    if (page.cursor && [404, 409, 410, 422].includes(error?.status))
+      throw restart();
+    throw error;
+  });
+  if (saved && saved.snapshot !== result?.snapshot) throw restart();
+  if (
+    result?.discoveryVersion !== 1 ||
+    result.sortBy !== request.sortBy ||
+    !result.snapshot ||
+    !Array.isArray(result.items) ||
+    result.items.length > limit ||
+    !(
+      result.nextCursor === null ||
+      (typeof result.nextCursor === "string" &&
+        result.nextCursor &&
+        result.nextCursor !== page.cursor &&
+        result.items.length)
+    ) ||
+    result.items.some(
+      (row) =>
+        !row.id ||
+        !["directory", "file"].includes(row.kind) ||
+        (request.type &&
+          (row.kind !== "file" ||
+            row.mediaType?.toLowerCase() !== request.type)),
+    )
+  )
+    throw unsupported(t("按名称和 MIME 分页查找"));
+  const binding = await referenceBinding(ctx);
+  const next = page.next(result.nextCursor, result.items.length);
+  return {
+    discovery: "paged",
+    snapshot: result.snapshot,
+    items: result.items.map((row) => ({
+      ...publicMetadata(row),
+      workspace_id: spaceId,
+      ...listingReference(binding, row),
+    })),
+    next_cursor: next
+      ? Buffer.from(
+          JSON.stringify({
+            ...JSON.parse(Buffer.from(next, "base64url").toString()),
+            snapshot: result.snapshot,
+          }),
+        ).toString("base64url")
+      : null,
+  };
+}
+
 async function resources(
   ctx: Context,
   scope: ObjectRow,
@@ -227,6 +312,7 @@ async function resources(
   if (!result?.snapshot || !Array.isArray(result.items)) failOld();
   const binding = await referenceBinding(ctx);
   return {
+    [batchVersion]: result.batchVersion,
     ...(f.sortBy
       ? {
           workspace_id: spaceId,

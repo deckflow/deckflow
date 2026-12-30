@@ -84,6 +84,72 @@ afterEach(async () => {
   await client?.close();
 });
 describe("issue 167 packaged documentation", () => {
+  it("exercises both languages of the find guide without widening a pinned search", async () => {
+    const guide = await readFile(
+      resolve("../../skills/deckflow-find-file/SKILL.md"),
+      "utf8",
+    );
+    const commands = [
+      ...guide.matchAll(/`deckflow ((?:grep|search) [^`\n]+)`/g),
+    ].map((m) => m[1]);
+    const literal = 'grep "$PHRASE" "$FILE_REF" --literal --no-input --json';
+    const ranked = 'search "$QUERY" "id:$FILE_ID" --no-input --json';
+    expect(commands).toEqual([literal, ranked, literal, ranked]);
+    client = await objectCLI(({ route }) => {
+      if (route === "/files/f1")
+        return {
+          id: "f1",
+          name: "Report",
+          currentRevisionId: "r2",
+          format: "pdf",
+          spaceId: "ws",
+        };
+      if (route === "/files/f1/revisions/r1")
+        return { id: "r1", fileId: "f1", format: "pdf" };
+      if (route.endsWith("/r1/parsed"))
+        return {
+          fileId: "f1",
+          revisionId: "r1",
+          source: "parse",
+          status: "ready",
+          snapshot: "s",
+          items: [{ page: 1, text: "Revenue 收入" }],
+          missing: [],
+          coverage: { total: 1, returned: 1, offset: 0 },
+          nextCursor: null,
+        };
+      if (route === "/search/query")
+        return {
+          hits: [],
+          requestedMode: "lexical",
+          executedModes: ["fulltext"],
+          coverage: {
+            completeness: "complete",
+            eligibleFiles: 1,
+            searchedFiles: 1,
+          },
+        };
+    });
+    const ref = "deckflow://ws/f1/r1";
+    for (const term of ["Revenue", "收入"]) {
+      const start = client.calls.length;
+      const hits = await client.data("grep", term, ref, "--literal");
+      expect(hits.items[0].ref).toContain("/f1/r1/page/1");
+      expect(client.calls.slice(start).map((c) => c.route)).toEqual([
+        "/files/f1",
+        "/files/f1/revisions/r1",
+        "/files/f1/revisions/r1/parsed",
+      ]);
+      const before = client.calls.length;
+      expect((await client.run("search", term, ref, "--json")).code).toBe(2);
+      expect(client.calls).toHaveLength(before);
+      await client.data("search", term, "id:f1");
+      expect(client.calls.at(-1)).toMatchObject({
+        route: "/search/query",
+        body: { scope: { type: "file", fileId: "f1" }, query: term },
+      });
+    }
+  });
   it.each(["zh", "en"])(
     "issue 213: discovers find page bounds offline in %s",
     async (lang) => {

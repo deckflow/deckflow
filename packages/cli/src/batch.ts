@@ -1,5 +1,7 @@
+import type { Params } from "@deckflow/sdk";
+import { continuation } from "./search.js";
 import { posix } from "node:path";
-import { type Context, CliError, usage } from "./core.js";
+import { type Context, CliError, usage, integer } from "./core.js";
 import {
   array,
   expired,
@@ -27,6 +29,7 @@ import type { Command } from "commander";
 
 type Step = "tag" | "star" | "move" | "trash";
 type Check = {
+  approval?: string;
   plan_id: string;
   changed: boolean;
   before?: string[] | boolean;
@@ -60,6 +63,7 @@ type Target = {
   covered_by?: string;
 };
 type Plan = {
+  batchVersion?: 1;
   targets: Target[];
   tags: string[];
   expires_at?: string;
@@ -242,6 +246,20 @@ function summary(plan: Plan) {
   };
 }
 
+// Approval data binds the saved action to the service review. It is never part
+// of the public manifest or the execution receipt.
+function publicTarget(target: Target) {
+  return {
+    ...target,
+    steps: target.steps.map((step) => {
+      if (!step.check?.approval) return step;
+      const check = { ...step.check };
+      delete check.approval;
+      return { ...step, check };
+    }),
+  };
+}
+
 function preview(plan: Plan, id?: string, brief = false) {
   return {
     dry_run: true,
@@ -254,12 +272,314 @@ function preview(plan: Plan, id?: string, brief = false) {
           ...summary(plan),
           ...(id ? { details: ["batch", "--details", id, "--json"] } : {}),
         }
-      : { items: plan.targets }),
+      : { items: plan.targets.map(publicTarget) }),
     tags: plan.tags,
     cost: { status: "free" },
     requires_confirmation: true,
     verified: ["selection", "versions", "action_preconditions"],
     unverified: ["authorization_at_execution"],
+  };
+}
+
+type Pending = { target: Target; step: Action };
+const batchPageSize = 50;
+
+function wire({
+  target,
+  step,
+}: Pending): Params<"library.batchReview">["items"][number] {
+  const { id, kind, name, path, parentId, rowVersion, revisionId } =
+    target.object;
+  return {
+    id,
+    kind: step.kind,
+    targetType: kind === "file" ? "file" : "folder",
+    name,
+    path,
+    parentId,
+    rowVersion,
+    revisionId,
+    ...(step.kind === "move" ? { destination: target.destination } : {}),
+  };
+}
+
+function validateCheck(check: Check, step: Action) {
+  if (
+    !/^[0-9a-f]{64}$/.test(check.plan_id) ||
+    !check.approval ||
+    !/^[0-9a-f]{64}$/.test(check.approval) ||
+    typeof check.changed !== "boolean" ||
+    (step.kind === "star" && typeof check.before !== "boolean") ||
+    (step.kind === "tag" &&
+      (!Array.isArray(check.before) ||
+        !Array.isArray(check.create) ||
+        !Array.isArray(check.reuse)))
+  )
+    stale();
+  if (structural(step.kind)) {
+    const impact = check.impact;
+    if (
+      !impact ||
+      typeof impact.requires_confirmation !== "boolean" ||
+      ![
+        impact.files,
+        impact.folders,
+        impact.access?.gained,
+        impact.access?.lost,
+        impact.access?.upgraded,
+        impact.access?.downgraded,
+      ].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+      ((impact.access.gained || impact.access.upgraded) &&
+        !impact.requires_confirmation)
+    )
+      stale();
+  }
+}
+
+function refresh(step: Action, check: Check, target: Target, retry: boolean) {
+  if (
+    retry &&
+    structural(step.kind) &&
+    step.check?.plan_id !== check.plan_id &&
+    (target.object.kind === "directory" ||
+      check.impact?.files !== 1 ||
+      check.impact.folders !== 0 ||
+      (step.check && step.check.impact?.files !== 1))
+  )
+    stale();
+  step.state = "pending";
+  step.check = check;
+  delete step.reason;
+}
+
+function* pages(plan: Plan) {
+  let group: Target[] = [];
+  for (const target of plan.targets) {
+    if (!target.steps.some((s) => !completed(s) && s.state !== "covered"))
+      continue;
+    if (
+      group.length === batchPageSize ||
+      (group.at(-1)?.covered_by && !target.covered_by)
+    ) {
+      yield group;
+      group = [];
+    }
+    group.push(target);
+  }
+  if (group.length) yield group;
+}
+
+async function reviewPages(ctx: Context, plan: Plan, retry: boolean) {
+  const api = await ctx.client();
+  const spaceId = await ctx.space();
+  for (const group of pages(plan)) {
+    const pending = group.flatMap((target) =>
+      target.steps
+        .filter((step) => !completed(step) && step.state !== "covered")
+        .map((step) => ({ target, step })),
+    );
+    const { rows } = await api("library.batchReview", {
+      spaceId,
+      tags: plan.tags,
+      expiresAt: plan.expires_at!,
+      items: pending.map(wire),
+    });
+    if (!Array.isArray(rows) || rows.length !== pending.length) stale();
+    for (const [index, { target, step }] of pending.entries()) {
+      const result = rows[index];
+      if (
+        result?.id !== target.object.id ||
+        result.kind !== step.kind ||
+        Boolean(result.check) === Boolean(result.reason)
+      )
+        stale();
+      if (result.check) validateCheck(result.check, step);
+      try {
+        if (!result.check) {
+          step.state = "blocked";
+          step.reason = result.reason;
+          continue;
+        }
+        refresh(step, result.check, target, retry);
+      } catch (error) {
+        step.state = "blocked";
+        step.reason = reason(error);
+      }
+    }
+  }
+}
+
+function validReceipt(
+  step: Action,
+  target: Target,
+  r: Record<string, unknown>,
+) {
+  if (!step.check?.changed)
+    return (
+      r.changed === false ||
+      (structural(step.kind) &&
+        r.plan_id === step.check?.plan_id &&
+        r.target_id === target.object.id)
+    );
+  if (step.kind === "star")
+    return r.starred === true && typeof r.changed === "boolean";
+  if (step.kind === "tag")
+    return Array.isArray(r.tagIds) && typeof r.changed === "boolean";
+  return (
+    r.plan_id === step.check.plan_id &&
+    r.target_id === target.object.id &&
+    Number.isSafeInteger(r.row_version) &&
+    (step.kind !== "trash" || typeof r.entry_id === "string")
+  );
+}
+
+async function executePages(
+  ctx: Context,
+  plan: Plan,
+  id: string,
+  save: (p: Plan) => Promise<void>,
+  failed: Map<string, unknown>,
+) {
+  const api = await ctx.client();
+  const spaceId = await ctx.space();
+  for (const group of pages(plan)) {
+    if (expired(plan.expires_at)) stale();
+    const pending: Pending[] = [];
+    for (const target of group) {
+      for (const step of target.steps) {
+        if (completed(step) || step.state === "covered") continue;
+        if (failed.has(target.object.id)) {
+          if (step.state !== "blocked") step.state = "skipped";
+          continue;
+        }
+        if (
+          step.state === "blocked" ||
+          (structural(step.kind) &&
+            plan.targets.some(
+              (t) =>
+                t.covered_by === target.object.id && failed.has(t.object.id),
+            ))
+        ) {
+          if (step.state !== "blocked") {
+            step.state = "failed";
+            step.reason = "PLAN_CHANGED";
+          }
+          failed.set(target.object.id, actionError(step));
+          continue;
+        }
+        pending.push({ target, step });
+      }
+    }
+    if (!pending.length) continue;
+    const items = pending.map((entry) => {
+      const a = wire(entry),
+        c = entry.step.check;
+      if (!c?.approval) stale();
+      return {
+        ...a,
+        approval: c.approval,
+        planId: c.plan_id,
+        create: c.create,
+        idempotencyKey: [id, a.targetType, a.id, a.kind].join(":"),
+      };
+    });
+    const { rows } = await api("library.batchApply", {
+      spaceId,
+      tags: plan.tags,
+      expiresAt: plan.expires_at!,
+      confirmed: true,
+      items,
+    });
+    if (!Array.isArray(rows) || rows.length !== pending.length) stale();
+    const rejected = new Set<string>();
+    for (const [i, { target, step }] of pending.entries()) {
+      const result = rows[i];
+      if (
+        result?.id !== target.object.id ||
+        result.kind !== step.kind ||
+        Boolean(result.receipt) === Boolean(result.reason) ||
+        (result.reason === "SKIPPED") !== rejected.has(result.id) ||
+        (result.receipt && !validReceipt(step, target, result.receipt))
+      )
+        stale();
+      if (result.reason) rejected.add(result.id);
+    }
+    for (const [i, { target, step }] of pending.entries()) {
+      const { reason, receipt } = rows[i];
+      if (reason === "SKIPPED") {
+        step.state = "skipped";
+        delete step.reason;
+      } else if (reason) {
+        step.state = "failed";
+        step.reason = reason;
+        failed.set(target.object.id, actionError(step));
+      } else {
+        step.receipt = receipt;
+        step.state = "done";
+        delete step.reason;
+      }
+    }
+    await save(plan);
+  }
+}
+
+function receiptSummary(plan: Plan, id: string, failed: Map<string, unknown>) {
+  const reasons: Record<string, number> = Object.create(null);
+  const failures = [];
+  for (const target of plan.targets) {
+    const error = failed.get(target.object.id);
+    if (!error) continue;
+    const code = reason(error);
+    reasons[code] = (reasons[code] ?? 0) + 1;
+    if (failures.length < 3) failures.push({ id: target.object.id, code });
+  }
+  const count = plan.targets.length;
+  return {
+    batch: true,
+    summary: true,
+    plan_id: id,
+    count,
+    completed: count - failed.size,
+    remaining: failed.size,
+    steps: summary(plan).steps,
+    reasons,
+    failures,
+    details: ["batch", "--details", id, "--limit", "50", "--json"],
+    ...(failed.size
+      ? { retry: ["batch", "--plan", id, "--summary", "--json"] }
+      : {}),
+  };
+}
+
+async function details(ctx: Context, plan: Plan, id: string, o: Options) {
+  const result = {
+    ...preview(plan, id),
+    workspace_id: await ctx.space(),
+    saved_snapshot: true,
+    verified: ["local_manifest"],
+    unverified: ["current_permissions", "current_versions"],
+    expired: expired(plan.expires_at),
+  };
+  if (o.limit === undefined && o.cursor === undefined) return result;
+  const limit = integer(o.limit ?? "50", 1, 100);
+  const page = await continuation(ctx, ["batch.details", id, plan], o.cursor);
+  if (
+    page.offset >= plan.targets.length ||
+    (page.cursor && page.cursor !== String(page.offset))
+  )
+    stale();
+  const items = plan.targets
+    .slice(page.offset, page.offset + limit)
+    .map(publicTarget);
+  const next = page.offset + items.length;
+  return {
+    ...result,
+    items,
+    offset: page.offset,
+    next_cursor: page.next(
+      next < plan.targets.length ? String(next) : null,
+      items.length,
+    ),
   };
 }
 
@@ -269,54 +589,49 @@ async function reviewed(
   brief: boolean,
   retry = false,
 ) {
-  for (const target of plan.targets) {
-    const steps = target.steps.filter(
-      (step) =>
-        !completed(step) && !(target.covered_by && structural(step.kind)),
-    );
-    if (!steps.length) continue;
-    let row: ObjectRow;
-    try {
-      row = await current(ctx, target.object);
-    } catch (error) {
-      for (const step of steps) {
-        step.state = "blocked";
-        step.reason = reason(error);
-      }
-      continue;
-    }
-    for (const step of steps) {
-      try {
-        if (retry && step.kind === "move" && target.destination) {
-          const { parentId, name, path } = target.destination;
-          const folder = await directory(ctx, "id:" + (parentId ?? "root"));
-          if (posix.join(folder.path, name) !== path) stale();
-        }
-        const { check } = await inspect(ctx, row, target, step.kind, plan.tags);
-        if (
-          retry &&
-          structural(step.kind) &&
-          step.check?.plan_id !== check.plan_id &&
-          (row.kind === "directory" ||
-            check.impact?.files !== 1 ||
-            check.impact.folders !== 0 ||
-            (step.check && step.check.impact?.files !== 1))
-        )
-          stale();
-        step.state = "pending";
-        step.check = check;
-        delete step.reason;
-      } catch (error) {
-        step.state = "blocked";
-        step.reason = reason(error);
-      }
-    }
-  }
   const store = await localPlan<Plan>(ctx, "batches");
   const save = plan.targets.length > 0 && !ctx.opts.dryRun;
-  plan.expires_at = save
-    ? new Date(Date.now() + 30 * 60 * 1000).toISOString()
-    : undefined;
+  plan.expires_at = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  if (plan.batchVersion) await reviewPages(ctx, plan, retry);
+  else
+    for (const target of plan.targets) {
+      const steps = target.steps.filter(
+        (step) =>
+          !completed(step) && !(target.covered_by && structural(step.kind)),
+      );
+      if (!steps.length) continue;
+      let row: ObjectRow;
+      try {
+        row = await current(ctx, target.object);
+      } catch (error) {
+        for (const step of steps) {
+          step.state = "blocked";
+          step.reason = reason(error);
+        }
+        continue;
+      }
+      for (const step of steps) {
+        try {
+          if (retry && step.kind === "move" && target.destination) {
+            const { parentId, name, path } = target.destination;
+            const folder = await directory(ctx, "id:" + (parentId ?? "root"));
+            if (posix.join(folder.path, name) !== path) stale();
+          }
+          const { check } = await inspect(
+            ctx,
+            row,
+            target,
+            step.kind,
+            plan.tags,
+          );
+          refresh(step, check, target, retry);
+        } catch (error) {
+          step.state = "blocked";
+          step.reason = reason(error);
+        }
+      }
+    }
+  if (!save) delete plan.expires_at;
   if (save) await store.save(plan);
   return {
     ...preview(plan, save ? store.id : undefined, brief),
@@ -354,7 +669,10 @@ async function prepare(
     (!scope && !o.include && !filtered(o))
   )
     throw usage("batch [SCOPE] --tag NAME / --star / --move DIR / --trash");
-  const selected = await select(ctx, scope, o);
+  let paged = filtered(o);
+  const selected = await select(ctx, scope, o, false, (available) => {
+    paged &&= available;
+  });
   const destination =
     o.move !== undefined ? await directory(ctx, o.move) : undefined;
   const used = new Set<string>();
@@ -404,6 +722,7 @@ async function prepare(
   targets.sort((a, b) => Number(!!b.covered_by) - Number(!!a.covered_by));
   return {
     targets,
+    ...(paged ? { batchVersion: 1 as const } : {}),
     tags,
     selection: {
       scope: scope ?? (filtered(o) ? "/" : null),
@@ -432,51 +751,57 @@ async function execute(
   plan: Plan,
   id: string,
   save: (p: Plan) => Promise<void>,
+  brief: boolean,
 ) {
   const failed = new Map<string, unknown>();
   let any = false;
-  for (const target of plan.targets) {
-    const { object, steps } = target;
-    for (const step of steps) {
-      if (completed(step)) {
-        any = true;
-        continue;
-      }
-      if (step.state === "covered") continue;
-      if (failed.has(object.id)) {
-        if (step.state !== "blocked") step.state = "skipped";
-        continue;
-      }
-      try {
-        if (step.state === "blocked") throw actionError(step);
-        if (
-          structural(step.kind) &&
-          plan.targets.some(
-            (t) => t.covered_by === object.id && failed.has(t.object.id),
+  if (plan.batchVersion) {
+    await executePages(ctx, plan, id, save, failed);
+    any = plan.targets.some((t) => t.steps.some(completed));
+  } else
+    for (const target of plan.targets) {
+      const { object, steps } = target;
+      for (const step of steps) {
+        if (completed(step)) {
+          any = true;
+          continue;
+        }
+        if (step.state === "covered") continue;
+        if (failed.has(object.id)) {
+          if (step.state !== "blocked") step.state = "skipped";
+          continue;
+        }
+        try {
+          if (step.state === "blocked") throw actionError(step);
+          if (
+            structural(step.kind) &&
+            plan.targets.some(
+              (t) => t.covered_by === object.id && failed.has(t.object.id),
+            )
           )
-        )
-          stale();
-        const row = await current(ctx, object);
-        const { check, apply } = await inspect(
-          ctx,
-          row,
-          target,
-          step.kind,
-          plan.tags,
-        );
-        if (!matches(step.check, check, step.kind)) stale();
-        step.receipt = check.changed ? await apply() : { changed: false };
-        step.state = "done";
-        delete step.reason;
-        any = true;
-        await save(plan);
-      } catch (error) {
-        if (step.state !== "blocked" && !completed(step)) step.state = "failed";
-        step.reason = reason(error);
-        failed.set(object.id, error);
+            stale();
+          const row = await current(ctx, object);
+          const { check, apply } = await inspect(
+            ctx,
+            row,
+            target,
+            step.kind,
+            plan.tags,
+          );
+          if (!matches(step.check, check, step.kind)) stale();
+          step.receipt = check.changed ? await apply() : { changed: false };
+          step.state = "done";
+          delete step.reason;
+          any = true;
+          await save(plan);
+        } catch (error) {
+          if (step.state !== "blocked" && !completed(step))
+            step.state = "failed";
+          step.reason = reason(error);
+          failed.set(object.id, error);
+        }
       }
     }
-  }
   const byId = new Map(plan.targets.map((t) => [t.object.id, t]));
   for (const target of plan.targets) {
     if (!target.covered_by) continue;
@@ -507,7 +832,7 @@ async function execute(
       : object.path;
     const error = failed.get(object.id);
     return {
-      ...target,
+      ...publicTarget(target),
       current_path: path,
       ...(error ? { ok: false, error } : { ok: true }),
     };
@@ -515,6 +840,7 @@ async function execute(
   return {
     batch: true,
     baseSucceeded: any,
+    ...(brief ? { receiptSummary: receiptSummary(plan, id, failed) } : {}),
     plan_id: id,
     count: results.length,
     results,
@@ -527,6 +853,19 @@ export function registerBatch(root: Command, add: Add) {
     "batch [scope]",
     t("预检或执行一组固定对象上的操作"),
     async (ctx, [scope], o) => {
+      if (
+        o.receipt !== undefined &&
+        (!["summary", "full"].includes(o.receipt) ||
+          o.plan === undefined ||
+          !ctx.opts.yes ||
+          ctx.opts.dryRun)
+      )
+        throw usage("batch --plan ID --yes --receipt full|summary");
+      if (
+        (o.limit !== undefined || o.cursor !== undefined) &&
+        (o.details === undefined || !ctx.opts.json)
+      )
+        throw usage("batch --details ID --limit N --json");
       await ctx.bindReadContext();
       if (o.summary && ctx.opts.yes && !ctx.opts.dryRun)
         throw usage("batch --summary");
@@ -549,19 +888,18 @@ export function registerBatch(root: Command, add: Add) {
           o.plan ?? o.details,
         );
         if (o.details !== undefined)
-          return store.run(async (plan) => ({
-            ...preview(plan, store.id),
-            workspace_id: await ctx.space(),
-            saved_snapshot: true,
-            verified: ["local_manifest"],
-            unverified: ["current_permissions", "current_versions"],
-            expired: expired(plan.expires_at),
-          }));
+          return store.run((plan) => details(ctx, plan, store.id, o));
         if (ctx.opts.dryRun || !ctx.opts.yes)
           return store.run((plan) => reviewed(ctx, plan, !!o.summary, true));
         return store.run((plan) => {
           if (expired(plan.expires_at)) stale();
-          return execute(ctx, plan, store.id, store.save);
+          return execute(
+            ctx,
+            plan,
+            store.id,
+            store.save,
+            o.receipt === "summary",
+          );
         });
       }
       if (ctx.opts.yes && !ctx.opts.dryRun)
@@ -574,6 +912,12 @@ export function registerBatch(root: Command, add: Add) {
           "--summary",
           t("仅预检摘要，显示冲突、阻塞、权限影响及到期时间"),
         )
+        .option(
+          "--receipt <format>",
+          t("执行回执为 full 或 summary，默认 full"),
+        )
+        .option("--limit <n>", t("每次返回 1 至 100 项，需配合 --json"))
+        .option("--cursor <token>", t("继续游标"))
         .option("--details <id>", t("只读本机保存的完整清单，不重新选择或执行"))
         .option("--plan <id>", t("使用已预检清单，确认执行时加 --yes"))
         .option("--tag <name>", t("给所选对象加标签，可重复"), repeated)

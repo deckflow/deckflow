@@ -948,6 +948,7 @@ export const isRead = (method: Method) =>
   ([
     "library.archivePreview",
     "library.archiveLookup",
+    "library.batchReview",
     "file.discover",
     "revision.members",
     "search.find",

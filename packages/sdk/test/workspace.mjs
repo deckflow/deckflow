@@ -29,6 +29,26 @@ const preview = await parsed.call('revision.parsed', {spaceId: 'demo', fileId: '
 assert.equal(preview.snapshot, 'r1-page18');
 assert.deepEqual(preview.items, []);
 
+const star = { id: 'f1', kind: 'star', targetType: 'file', name: 'deck.pptx',
+  path: '/deck.pptx', parentId: null, rowVersion: 1, revisionId: 'r1' };
+const review = { tags: [], expiresAt: '2030-01-01T00:00:00Z', items: [star] };
+const check = { plan_id: 'a'.repeat(64), approval: 'b'.repeat(64), changed: true, before: false };
+const apply = { ...review, confirmed: true, items: [{ ...star, planId: check.plan_id,
+  approval: check.approval, idempotencyKey: 'one-file-star' }] };
+for (const [method, path, request, result] of [
+  ['library.batchReview', 'review', review, { check }],
+  ['library.batchApply', 'apply', apply, { receipt: { changed: true, starred: true } }],
+]) {
+  const rows = [{ id: star.id, kind: star.kind, ...result }];
+  const batch = createClient('https://workspace.invalid/api', 'example', async (url, options) => {
+    assert.equal(options.method, 'POST');
+    assert.equal(url.pathname, '/api/spaces/demo/library/batch/' + path);
+    assert.deepEqual(JSON.parse(options.body), request);
+    return Response.json({ rows });
+  });
+  assert.deepEqual(await batch.call(method, { spaceId: 'demo', ...request }), { rows });
+}
+
 const denied = createClient('https://workspace.invalid', '', async () =>
   Response.json({ message: 'Access denied' }, { status: 403 }));
 await assert.rejects(denied.call('file.list', { spaceId: 'demo' }), { status: 403 });

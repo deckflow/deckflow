@@ -1,4 +1,13 @@
 declare const messages: {
+  "执行回执为 full 或 summary，默认 full": string;
+  "旧服务未声明名称和 MIME 分页支持，正在按目录遍历。": string;
+  "按名称和 MIME 分页查找": string;
+  预览图片无法解码: string;
+  "空间名称须为 1–64 个字符，不能全为空白": string;
+  "同时指定工作空间和 --ws 时，两者必须一致。": string;
+  解析结果的覆盖范围与返回内容不一致: string;
+  "固定版本或选区须逐份读取，请对每个引用分别运行 deckflow cat REF --json。": string;
+  "多文件只支持 text 或 markdown。版本、选区、大纲、分页和正文预算限单文件。部分成功退出 10。": string;
   读取条件写入的对象版本令牌: string;
   "仅预检摘要，显示冲突、阻塞、权限影响及到期时间": string;
   "只读本机保存的完整清单，不重新选择或执行": string;

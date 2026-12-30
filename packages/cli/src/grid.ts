@@ -1,16 +1,14 @@
 import { createHash } from "node:crypto";
 import { extname } from "node:path";
-import decoder from "@jsquash/webp/codec/dec/webp_dec.js";
 import encoder from "@jsquash/webp/codec/enc/webp_enc.js";
 import { defaultOptions } from "@jsquash/webp/meta.js";
-import decoding from "@jsquash/webp/codec/dec/webp_dec.wasm";
 import encoding from "@jsquash/webp/codec/enc/webp_enc.wasm";
 import { type Context, usage, integer, unsupported } from "./core.js";
 import { t } from "./i18n.mjs";
 import { availablePath, writePreview } from "./preview.js";
 import type { Options } from "./runtime.js";
 
-type Frame = { bytes: Buffer; width: number; height: number };
+type Frame = { bytes: Buffer; image: ImageData };
 type Tile = { page: number; artifact_id: string; item_id?: string };
 export const inputLimit = 64 * 1024 * 1024;
 const digits = [
@@ -182,10 +180,6 @@ export async function makeGrid<T extends Tile>(
   };
   if (ctx.opts.dryRun) return { ...result, planned_path: path };
   const { paint, pixels } = canvas(grid);
-  const decode = await decoder({
-    noInitialRun: true,
-    ...{ wasmBinary: decoding },
-  });
   let transferred = 0;
   for (const cell of cells) {
     const tile = byPage.get(cell.page);
@@ -197,10 +191,7 @@ export async function makeGrid<T extends Tile>(
     }
     const frame = await load(tile, inputLimit - transferred);
     transferred += frame.bytes.length;
-    const image = decode.decode(new Uint8Array(frame.bytes));
-    if (!image || image.width !== frame.width || image.height !== frame.height)
-      throw unsupported("WebP");
-    paint(x, y, cell.page, image);
+    paint(x, y, cell.page, frame.image);
   }
   const encode = await encoder({
     noInitialRun: true,

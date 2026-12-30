@@ -1,0 +1,1842 @@
+{
+  "scope": "Local loopback, generated fixtures, isolated PostgreSQL and Redis. No remote account or billing.",
+  "date": "2026-12-30",
+  "hosts": {
+    "apiAndWebCommit": "dd46c58f",
+    "workerParserCommit": "f69fc2b",
+    "node": "24.14.1",
+    "postgres": "17.11",
+    "locale": "en_US.UTF-8",
+    "pgvector": "0.8.1",
+    "pg_trgm": "1.6",
+    "redis": "8.4.0",
+    "playwright": "1.64.1"
+  },
+  "baselineEntrypoint": "181b73181482abfa06910b4f0a3d3c9cec0ec1f5d7cad54972f56c233496d9da",
+  "candidateEntrypoint": "dcc6092790d25cd561fdd188221114e333652dbae3e46d66f89a4bab6ec1cb50",
+  "waveScriptSha256": "ddc293e6fbbbf297f5ddec1b0a9d1611fb04c0bbfa8ec7d19619b1cf1cfd47b1",
+  "titlesScriptSha256": "83b5cb72cf1a9906ab8f39b33da04f1334c73c1fc01e08869c4d0b7e78b793e8",
+  "groups": {
+    "service": {
+      "suites": [
+        {
+          "name": "search/spec/integration/answer-billing.domain.test.ts",
+          "elapsedMs": 21863,
+          "passed": 35,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/parsed.domain.test.ts",
+          "elapsedMs": 7122,
+          "passed": 13,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/lifecycle.domain.test.ts",
+          "elapsedMs": 8244,
+          "passed": 8,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/permissions.domain.test.ts",
+          "elapsedMs": 35964,
+          "passed": 10,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/capabilities.domain.test.ts",
+          "elapsedMs": 3876,
+          "passed": 7,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/access.domain.test.ts",
+          "elapsedMs": 3546,
+          "passed": 5,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/object-marks.domain.test.ts",
+          "elapsedMs": 3156,
+          "passed": 7,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/parser-retry.domain.test.ts",
+          "elapsedMs": 2316,
+          "passed": 1,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/answer-references.domain.test.ts",
+          "elapsedMs": 4201,
+          "passed": 6,
+          "failed": [],
+          "skipped": 0
+        }
+      ],
+      "total": 92,
+      "passed": 92,
+      "failed": 0,
+      "skipped": 0,
+      "success": true
+    },
+    "related": {
+      "suites": [
+        {
+          "name": "temporary-links/http.integration.test.ts",
+          "elapsedMs": 4318,
+          "passed": 1,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "library/library.domain.test.ts",
+          "elapsedMs": 3740,
+          "passed": 6,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "deps/Lifecycle/copy-timeout.domain.test.ts",
+          "elapsedMs": 3780,
+          "passed": 7,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "deck/jobs.integration.test.ts",
+          "elapsedMs": 425,
+          "passed": 4,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "deps/Lifecycle/copy-deck.domain.test.ts",
+          "elapsedMs": 3183,
+          "passed": 2,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "deps/MAuth/cli.integration.test.ts",
+          "elapsedMs": 2417,
+          "passed": 2,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "temporary-links/cleanup.domain.test.ts",
+          "elapsedMs": 2490,
+          "passed": 1,
+          "failed": [],
+          "skipped": 0
+        }
+      ],
+      "total": 23,
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "success": true
+    },
+    "large": {
+      "suites": [
+        {
+          "name": "search/spec/integration/file-listing.benchmark.test.ts",
+          "elapsedMs": 15489,
+          "passed": 4,
+          "failed": [],
+          "skipped": 0
+        }
+      ],
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "success": true,
+      "observations": [
+        {
+          "count": 205,
+          "depth": 0,
+          "limit": 1,
+          "requests": 3,
+          "pages": [
+            {
+              "request": 45,
+              "response": 358,
+              "ms": 17,
+              "heapMiB": 509
+            },
+            {
+              "request": 102,
+              "response": 358,
+              "ms": 7,
+              "heapMiB": 511
+            },
+            {
+              "request": 102,
+              "response": 358,
+              "ms": 7,
+              "heapMiB": 513
+            }
+          ]
+        },
+        {
+          "count": 1000,
+          "depth": 0,
+          "limit": 50,
+          "requests": 3,
+          "pages": [
+            {
+              "request": 46,
+              "response": 10837,
+              "ms": 13,
+              "heapMiB": 516
+            },
+            {
+              "request": 104,
+              "response": 10848,
+              "ms": 13,
+              "heapMiB": 519
+            },
+            {
+              "request": 105,
+              "response": 10897,
+              "ms": 13,
+              "heapMiB": 522
+            }
+          ]
+        },
+        {
+          "count": 10000,
+          "depth": 0,
+          "limit": 50,
+          "requests": 3,
+          "pages": [
+            {
+              "request": 46,
+              "response": 10837,
+              "ms": 70,
+              "heapMiB": 490
+            },
+            {
+              "request": 104,
+              "response": 10848,
+              "ms": 68,
+              "heapMiB": 506
+            },
+            {
+              "request": 105,
+              "response": 10897,
+              "ms": 65,
+              "heapMiB": 523
+            }
+          ]
+        },
+        {
+          "count": 20000,
+          "depth": 0,
+          "limit": 50,
+          "requests": 3,
+          "pages": [
+            {
+              "request": 46,
+              "response": 10837,
+              "ms": 127,
+              "heapMiB": 501
+            },
+            {
+              "request": 104,
+              "response": 10848,
+              "ms": 154,
+              "heapMiB": 532
+            },
+            {
+              "request": 105,
+              "response": 10897,
+              "ms": 124,
+              "heapMiB": 506
+            }
+          ]
+        },
+        {
+          "count": 100000,
+          "depth": 12,
+          "limit": 50,
+          "requests": 3,
+          "pages": [
+            {
+              "request": 45,
+              "response": 14427,
+              "ms": 640,
+              "heapMiB": 319
+            },
+            {
+              "request": 103,
+              "response": 15447,
+              "ms": 652,
+              "heapMiB": 357
+            },
+            {
+              "request": 104,
+              "response": 15447,
+              "ms": 646,
+              "heapMiB": 434
+            }
+          ]
+        }
+      ]
+    },
+    "baseline": {
+      "suites": [
+        {
+          "name": "search/spec/integration/qa-wave1.test.ts",
+          "elapsedMs": 19006,
+          "passed": 2,
+          "failed": [
+            "R1 ordered coverage and fixed sources",
+            "R2 references keep instance across output modes",
+            "R3 conflicting workspaces and invalid requests stay local",
+            "R4a extension lookup across sources",
+            "R4a rename checks both candidate forms and actual type",
+            "R9 cannot deliver unreadable WebP even with matching digest"
+          ],
+          "skipped": 0
+        }
+      ],
+      "total": 8,
+      "passed": 2,
+      "failed": 6,
+      "skipped": 0,
+      "success": false,
+      "observations": [
+        {
+          "r": "R1",
+          "format": "text",
+          "order": [
+            0,
+            1
+          ],
+          "ok": true,
+          "exit": 0
+        },
+        {
+          "test": "R1 ordered coverage and fixed sources",
+          "calls": 2,
+          "requests": 6,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "R2",
+          "flags": [],
+          "same": 0,
+          "cross": 2,
+          "code": "REFERENCE_INSTANCE_MISMATCH",
+          "otherRequests": 0
+        },
+        {
+          "r": "R2",
+          "flags": [
+            "--compact"
+          ],
+          "same": 0,
+          "cross": 4,
+          "code": "OBJECT_NOT_FOUND",
+          "otherRequests": 1
+        },
+        {
+          "test": "R2 references keep instance across output modes",
+          "calls": 6,
+          "requests": 8,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "R3",
+          "refused": 0,
+          "exit": 0,
+          "requests": 0
+        },
+        {
+          "test": "R3 conflicting workspaces and invalid requests stay local",
+          "calls": 1,
+          "requests": 0,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "R4a source",
+          "name": "notes",
+          "ext": "txt",
+          "format": "text"
+        },
+        {
+          "r": "R4a source",
+          "name": "notes-v2",
+          "ext": "md",
+          "format": "text"
+        },
+        {
+          "r": "R4a source",
+          "name": "fin",
+          "ext": "pdf",
+          "format": "pdf"
+        },
+        {
+          "r": "R4a source",
+          "name": "finance.v2",
+          "ext": "PDF",
+          "format": "pdf"
+        },
+        {
+          "r": "R4a source",
+          "name": "multi.part",
+          "ext": "txt",
+          "format": "text"
+        },
+        {
+          "r": "R4a source",
+          "name": "CAPS",
+          "ext": "TXT",
+          "format": "text"
+        },
+        {
+          "r": "R4a find",
+          "ext": "txt",
+          "expected": 3,
+          "plain": 1,
+          "filtered": 3,
+          "same": [
+            false,
+            true
+          ],
+          "requests": [
+            2,
+            2
+          ]
+        },
+        {
+          "r": "R4a find",
+          "ext": "md",
+          "expected": 2,
+          "plain": 1,
+          "filtered": 2,
+          "same": [
+            false,
+            true
+          ],
+          "requests": [
+            2,
+            2
+          ]
+        },
+        {
+          "r": "R4a find",
+          "ext": "pdf",
+          "expected": 2,
+          "plain": 3,
+          "filtered": 2,
+          "same": [
+            false,
+            true
+          ],
+          "requests": [
+            2,
+            2
+          ]
+        },
+        {
+          "r": "R4a find",
+          "ext": "PDF",
+          "expected": 1,
+          "plain": 0,
+          "filtered": 1,
+          "same": [
+            false,
+            true
+          ],
+          "requests": [
+            2,
+            2
+          ]
+        },
+        {
+          "r": "R4a find",
+          "ext": "TXT",
+          "expected": 1,
+          "plain": 0,
+          "filtered": 1,
+          "same": [
+            false,
+            true
+          ],
+          "requests": [
+            2,
+            2
+          ]
+        },
+        {
+          "test": "R4a extension lookup across sources",
+          "calls": 16,
+          "requests": 59,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "R4a guarded",
+          "name": "/forbidden.md",
+          "mode": "--dry-run",
+          "exit": 2,
+          "code": "INVALID_ARGUMENT"
+        },
+        {
+          "r": "R4a guarded",
+          "name": "/forbidden.md",
+          "mode": "--yes",
+          "exit": 2,
+          "code": "INVALID_ARGUMENT"
+        },
+        {
+          "r": "R4a guarded",
+          "name": "/taken.txt",
+          "mode": "--dry-run",
+          "exit": 2,
+          "code": "INVALID_ARGUMENT"
+        },
+        {
+          "test": "R4a rename checks both candidate forms and actual type",
+          "calls": 4,
+          "requests": 22,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "R7",
+          "lang": "zh",
+          "exit": 0,
+          "hits": 1
+        },
+        {
+          "r": "R7",
+          "lang": "en",
+          "exit": 0,
+          "hits": 1
+        },
+        {
+          "test": "R7 literal grep maintains the supplied scope",
+          "calls": 5,
+          "requests": 11,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "R9",
+          "exit": 0,
+          "saved": true
+        },
+        {
+          "test": "R9 cannot deliver unreadable WebP even with matching digest",
+          "calls": 1,
+          "requests": 4,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "smoke",
+          "files": 2,
+          "folders": 1,
+          "readAfterDelete": 404
+        },
+        {
+          "test": "lifecycle smoke in a new isolated workspace",
+          "calls": 0,
+          "requests": 95,
+          "unchanged": true,
+          "shares": 0
+        }
+      ]
+    },
+    "browserCheck": {
+      "suites": [
+        {
+          "name": "search/spec/integration/financing-cli.domain.test.ts",
+          "elapsedMs": 39457,
+          "passed": 2,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/finder-parity.domain.test.ts",
+          "elapsedMs": 56950,
+          "passed": 1,
+          "failed": [],
+          "skipped": 0
+        }
+      ],
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "success": true,
+      "observations": [
+        {
+          "scenario": "finder-parity",
+          "requests": 1031,
+          "objectReads": 8
+        }
+      ]
+    },
+    "wave": {
+      "suites": [
+        {
+          "name": "search/spec/integration/qa-wave1.test.ts",
+          "elapsedMs": 25559,
+          "passed": 8,
+          "failed": [],
+          "skipped": 0
+        }
+      ],
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "success": true,
+      "observations": [
+        {
+          "r": "R1",
+          "format": "text",
+          "order": [
+            0,
+            1
+          ],
+          "ok": true,
+          "exit": 10,
+          "status": "partial",
+          "items": [
+            {
+              "status": "partial",
+              "missing": [
+                {
+                  "page": 2,
+                  "reason": "page_missing"
+                }
+              ],
+              "coverage": {
+                "total": 3,
+                "returned": 2,
+                "offset": 0
+              },
+              "span": {
+                "start": 0,
+                "end": 9,
+                "unit": "utf16"
+              }
+            },
+            {
+              "status": "ready",
+              "missing": [],
+              "coverage": {
+                "total": 3,
+                "returned": 3,
+                "offset": 0
+              },
+              "span": {
+                "start": 9,
+                "end": 23,
+                "unit": "utf16"
+              }
+            }
+          ]
+        },
+        {
+          "r": "R1",
+          "format": "text",
+          "order": [
+            1,
+            0
+          ],
+          "ok": true,
+          "exit": 10,
+          "status": "partial",
+          "items": [
+            {
+              "status": "ready",
+              "missing": [],
+              "coverage": {
+                "total": 3,
+                "returned": 3,
+                "offset": 0
+              },
+              "span": {
+                "start": 0,
+                "end": 14,
+                "unit": "utf16"
+              }
+            },
+            {
+              "status": "partial",
+              "missing": [
+                {
+                  "page": 2,
+                  "reason": "page_missing"
+                }
+              ],
+              "coverage": {
+                "total": 3,
+                "returned": 2,
+                "offset": 0
+              },
+              "span": {
+                "start": 14,
+                "end": 23,
+                "unit": "utf16"
+              }
+            }
+          ]
+        },
+        {
+          "r": "R1",
+          "format": "text",
+          "order": [
+            1,
+            0,
+            1
+          ],
+          "ok": true,
+          "exit": 10,
+          "status": "partial",
+          "items": [
+            {
+              "status": "ready",
+              "missing": [],
+              "coverage": {
+                "total": 3,
+                "returned": 3,
+                "offset": 0
+              },
+              "span": {
+                "start": 0,
+                "end": 14,
+                "unit": "utf16"
+              }
+            },
+            {
+              "status": "partial",
+              "missing": [
+                {
+                  "page": 2,
+                  "reason": "page_missing"
+                }
+              ],
+              "coverage": {
+                "total": 3,
+                "returned": 2,
+                "offset": 0
+              },
+              "span": {
+                "start": 14,
+                "end": 23,
+                "unit": "utf16"
+              }
+            },
+            {
+              "status": "ready",
+              "missing": [],
+              "coverage": {
+                "total": 3,
+                "returned": 3,
+                "offset": 0
+              },
+              "span": {
+                "start": 23,
+                "end": 37,
+                "unit": "utf16"
+              }
+            }
+          ]
+        },
+        {
+          "r": "R1",
+          "format": "markdown",
+          "order": [
+            0,
+            1
+          ],
+          "ok": true,
+          "exit": 10,
+          "status": "partial",
+          "items": [
+            {
+              "status": "partial",
+              "missing": [
+                {
+                  "page": 2,
+                  "reason": "page_missing"
+                }
+              ],
+              "coverage": {
+                "total": 3,
+                "returned": 2,
+                "offset": 0
+              },
+              "span": {
+                "start": 0,
+                "end": 9,
+                "unit": "utf16"
+              }
+            },
+            {
+              "status": "ready",
+              "missing": [],
+              "coverage": {
+                "total": 3,
+                "returned": 3,
+                "offset": 0
+              },
+              "span": {
+                "start": 9,
+                "end": 23,
+                "unit": "utf16"
+              }
+            }
+          ]
+        },
+        {
+          "r": "R1",
+          "format": "markdown",
+          "order": [
+            1,
+            0
+          ],
+          "ok": true,
+          "exit": 10,
+          "status": "partial",
+          "items": [
+            {
+              "status": "ready",
+              "missing": [],
+              "coverage": {
+                "total": 3,
+                "returned": 3,
+                "offset": 0
+              },
+              "span": {
+                "start": 0,
+                "end": 14,
+                "unit": "utf16"
+              }
+            },
+            {
+              "status": "partial",
+              "missing": [
+                {
+                  "page": 2,
+                  "reason": "page_missing"
+                }
+              ],
+              "coverage": {
+                "total": 3,
+                "returned": 2,
+                "offset": 0
+              },
+              "span": {
+                "start": 14,
+                "end": 23,
+                "unit": "utf16"
+              }
+            }
+          ]
+        },
+        {
+          "r": "R1",
+          "format": "markdown",
+          "order": [
+            1,
+            0,
+            1
+          ],
+          "ok": true,
+          "exit": 10,
+          "status": "partial",
+          "items": [
+            {
+              "status": "ready",
+              "missing": [],
+              "coverage": {
+                "total": 3,
+                "returned": 3,
+                "offset": 0
+              },
+              "span": {
+                "start": 0,
+                "end": 14,
+                "unit": "utf16"
+              }
+            },
+            {
+              "status": "partial",
+              "missing": [
+                {
+                  "page": 2,
+                  "reason": "page_missing"
+                }
+              ],
+              "coverage": {
+                "total": 3,
+                "returned": 2,
+                "offset": 0
+              },
+              "span": {
+                "start": 14,
+                "end": 23,
+                "unit": "utf16"
+              }
+            },
+            {
+              "status": "ready",
+              "missing": [],
+              "coverage": {
+                "total": 3,
+                "returned": 3,
+                "offset": 0
+              },
+              "span": {
+                "start": 23,
+                "end": 37,
+                "unit": "utf16"
+              }
+            }
+          ]
+        },
+        {
+          "test": "R1 ordered coverage and fixed sources",
+          "calls": 8,
+          "requests": 32,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "R2",
+          "flags": [],
+          "same": 0,
+          "cross": 2,
+          "code": "REFERENCE_INSTANCE_MISMATCH",
+          "otherRequests": 0
+        },
+        {
+          "r": "R2",
+          "flags": [
+            "--compact"
+          ],
+          "same": 0,
+          "cross": 2,
+          "code": "REFERENCE_INSTANCE_MISMATCH",
+          "otherRequests": 0
+        },
+        {
+          "r": "R2",
+          "flags": [
+            "--fields",
+            "name"
+          ],
+          "same": 0,
+          "cross": 2,
+          "code": "REFERENCE_INSTANCE_MISMATCH",
+          "otherRequests": 0
+        },
+        {
+          "test": "R2 references keep instance across output modes",
+          "calls": 9,
+          "requests": 12,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "R3",
+          "length": 1,
+          "exit": 0,
+          "requests": 1,
+          "refused": 10
+        },
+        {
+          "r": "R3",
+          "length": 64,
+          "exit": 0,
+          "requests": 1,
+          "refused": 10
+        },
+        {
+          "test": "R3 conflicting workspaces and invalid requests stay local",
+          "calls": 14,
+          "requests": 2,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "R4a source",
+          "name": "notes",
+          "ext": "txt",
+          "format": "text"
+        },
+        {
+          "r": "R4a source",
+          "name": "notes-v2",
+          "ext": "md",
+          "format": "text"
+        },
+        {
+          "r": "R4a source",
+          "name": "fin",
+          "ext": "pdf",
+          "format": "pdf"
+        },
+        {
+          "r": "R4a source",
+          "name": "finance.v2",
+          "ext": "PDF",
+          "format": "pdf"
+        },
+        {
+          "r": "R4a source",
+          "name": "multi.part",
+          "ext": "txt",
+          "format": "text"
+        },
+        {
+          "r": "R4a source",
+          "name": "CAPS",
+          "ext": "TXT",
+          "format": "text"
+        },
+        {
+          "r": "R4a find",
+          "ext": "txt",
+          "expected": 3,
+          "plain": 3,
+          "filtered": 3,
+          "same": [
+            true,
+            true
+          ],
+          "requests": [
+            10,
+            2
+          ]
+        },
+        {
+          "r": "R4a find",
+          "ext": "md",
+          "expected": 2,
+          "plain": 2,
+          "filtered": 2,
+          "same": [
+            true,
+            true
+          ],
+          "requests": [
+            10,
+            2
+          ]
+        },
+        {
+          "r": "R4a find",
+          "ext": "pdf",
+          "expected": 2,
+          "plain": 2,
+          "filtered": 2,
+          "same": [
+            true,
+            true
+          ],
+          "requests": [
+            10,
+            2
+          ]
+        },
+        {
+          "r": "R4a find",
+          "ext": "PDF",
+          "expected": 1,
+          "plain": 1,
+          "filtered": 1,
+          "same": [
+            true,
+            true
+          ],
+          "requests": [
+            11,
+            2
+          ]
+        },
+        {
+          "r": "R4a find",
+          "ext": "TXT",
+          "expected": 1,
+          "plain": 1,
+          "filtered": 1,
+          "same": [
+            true,
+            true
+          ],
+          "requests": [
+            11,
+            2
+          ]
+        },
+        {
+          "test": "R4a extension lookup across sources",
+          "calls": 17,
+          "requests": 103,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "R4a guarded",
+          "name": "/forbidden.md",
+          "mode": "--dry-run",
+          "exit": 2,
+          "code": "INVALID_ARGUMENT"
+        },
+        {
+          "r": "R4a guarded",
+          "name": "/forbidden.md",
+          "mode": "--yes",
+          "exit": 2,
+          "code": "INVALID_ARGUMENT"
+        },
+        {
+          "r": "R4a guarded",
+          "name": "/taken.txt",
+          "mode": "--dry-run",
+          "exit": 4,
+          "code": "OBJECT_EXISTS"
+        },
+        {
+          "r": "R4a guarded",
+          "name": "/taken.txt",
+          "mode": "--yes",
+          "exit": 4,
+          "code": "OBJECT_EXISTS"
+        },
+        {
+          "r": "R4a guarded",
+          "name": "/reserved.txt",
+          "mode": "--dry-run",
+          "exit": 4,
+          "code": "OBJECT_EXISTS"
+        },
+        {
+          "r": "R4a guarded",
+          "name": "/reserved.txt",
+          "mode": "--yes",
+          "exit": 4,
+          "code": "OBJECT_EXISTS"
+        },
+        {
+          "r": "R4a preview",
+          "selector": "/renamed.txt",
+          "exit": 0,
+          "destination": "/renamed"
+        },
+        {
+          "r": "R4a execute",
+          "selector": "/renamed.txt",
+          "exit": 0,
+          "name": "renamed"
+        },
+        {
+          "r": "R4a preview",
+          "selector": "/changed",
+          "exit": 0,
+          "destination": "/changed"
+        },
+        {
+          "r": "R4a execute",
+          "selector": "/changed",
+          "exit": 0,
+          "name": "changed"
+        },
+        {
+          "test": "R4a rename checks both candidate forms and actual type",
+          "calls": 11,
+          "requests": 66,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "R7",
+          "lang": "zh",
+          "exit": 0,
+          "hits": 1
+        },
+        {
+          "r": "R7",
+          "lang": "en",
+          "exit": 0,
+          "hits": 1
+        },
+        {
+          "test": "R7 literal grep maintains the supplied scope",
+          "calls": 5,
+          "requests": 11,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "R9",
+          "exit": 5,
+          "code": "PREVIEW_DECODE_FAILED",
+          "page": 1,
+          "saved": false
+        },
+        {
+          "test": "R9 cannot deliver unreadable WebP even with matching digest",
+          "calls": 1,
+          "requests": 4,
+          "unchanged": true,
+          "shares": 0
+        },
+        {
+          "r": "smoke",
+          "files": 2,
+          "folders": 1,
+          "readAfterDelete": 404
+        },
+        {
+          "test": "lifecycle smoke in a new isolated workspace",
+          "calls": 0,
+          "requests": 95,
+          "unchanged": true,
+          "shares": 0
+        }
+      ]
+    },
+    "cli": {
+      "suites": [
+        {
+          "name": "search/spec/integration/p0-matrix.domain.test.ts",
+          "elapsedMs": 22334,
+          "passed": 9,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/collection-cli.domain.test.ts",
+          "elapsedMs": 24321,
+          "passed": 12,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/object-marks-cli.domain.test.ts",
+          "elapsedMs": 11174,
+          "passed": 1,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/answer-references-cli.domain.test.ts",
+          "elapsedMs": 9644,
+          "passed": 7,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/file-listing-cli.domain.test.ts",
+          "elapsedMs": 7256,
+          "passed": 4,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/finder-parity.domain.test.ts",
+          "elapsedMs": 57800,
+          "passed": 1,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/financing-cli.domain.test.ts",
+          "elapsedMs": 36096,
+          "passed": 2,
+          "failed": [],
+          "skipped": 0
+        }
+      ],
+      "total": 36,
+      "passed": 36,
+      "failed": 0,
+      "skipped": 0,
+      "success": true,
+      "observations": [
+        {
+          "scenario": "issue 211 installed CLI and isolated workspace reads all seven files only in an unambiguous space and never uploads after losing a saved default",
+          "invocations": 5,
+          "requests": 7,
+          "objectReads": 0
+        },
+        {
+          "scenario": "issue 211 installed CLI and isolated workspace reads B2:C2 independently from both uploaded worksheets and omits A2",
+          "invocations": 2,
+          "requests": 6,
+          "objectReads": 0
+        },
+        {
+          "scenario": "issue 211 installed CLI and isolated workspace reads a fixed slide's number and footnote and matches the exact obligation in stored text",
+          "invocations": 2,
+          "requests": 6,
+          "objectReads": 0
+        },
+        {
+          "scenario": "issue 211 installed CLI and isolated workspace blocks a new content URL after revocation but an already signed local URL still serves the original bytes",
+          "invocations": 2,
+          "requests": 8,
+          "objectReads": 2
+        },
+        {
+          "scenario": "issue 211 installed CLI and isolated workspace applies 103 fixed IDs once, includes no later matches and keeps stars private",
+          "invocations": 3,
+          "requests": 311,
+          "objectReads": 0
+        },
+        {
+          "scenario": "issue 211 installed CLI and isolated workspace matches each local directory and ZIP entry to the original bytes including empty directories",
+          "invocations": 4,
+          "requests": 30,
+          "objectReads": 6
+        },
+        {
+          "scenario": "issue 211 installed CLI and isolated workspace removes only one of two red tag IDs, preserving the other tag and both users' star states",
+          "invocations": 3,
+          "requests": 11,
+          "objectReads": 0
+        },
+        {
+          "scenario": "issue 211 installed CLI and isolated workspace revokes a same-label link and an unnamed link by ID without touching either sibling",
+          "invocations": 4,
+          "requests": 10,
+          "objectReads": 0
+        },
+        {
+          "scenario": "issue 211 installed CLI and isolated workspace checks a decimal 10 MB PDF target, same-format output, original digest and one charge with a controlled worker",
+          "invocations": 4,
+          "requests": 8,
+          "objectReads": 0
+        },
+        {
+          "scenario": "finder-parity",
+          "requests": 1029,
+          "objectReads": 8
+        }
+      ]
+    },
+    "archives": {
+      "suites": [
+        {
+          "name": "search/spec/integration/workspace-archive.domain.test.ts",
+          "elapsedMs": 8922,
+          "passed": 10,
+          "failed": [],
+          "skipped": 0
+        }
+      ],
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "success": true
+    },
+    "batch": {
+      "suites": [
+        {
+          "name": "search/spec/integration/qa-recovery-local.test.ts",
+          "elapsedMs": 20874,
+          "passed": 1,
+          "failed": [],
+          "skipped": 0
+        },
+        {
+          "name": "search/spec/integration/qa-batch-local.test.ts",
+          "elapsedMs": 27956,
+          "passed": 2,
+          "failed": [],
+          "skipped": 0
+        }
+      ],
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "success": true,
+      "observations": [
+        {
+          "stage": "preview",
+          "exit": 0,
+          "ms": 2320,
+          "requests": 419,
+          "writes": {
+            "move": 0,
+            "tag": 0
+          },
+          "bytes": 1338,
+          "count": 103,
+          "steps": {
+            "tag.pending": 103,
+            "move.pending": 103
+          },
+          "blocked": {},
+          "reasons": {},
+          "failures": 0,
+          "badSteps": []
+        },
+        {
+          "stage": "rename",
+          "exit": 0,
+          "ms": 218,
+          "requests": 11,
+          "writes": {
+            "move": 0,
+            "tag": 0
+          },
+          "bytes": 660,
+          "failures": 0,
+          "badSteps": []
+        },
+        {
+          "stage": "execute",
+          "exit": 10,
+          "ms": 5607,
+          "requests": 811,
+          "writes": {
+            "move": 101,
+            "tag": 101
+          },
+          "bytes": 104815,
+          "code": "BATCH_FAILED",
+          "count": 103,
+          "failures": 2,
+          "badSteps": [
+            [
+              [
+                "tag",
+                "failed",
+                "PLAN_CHANGED"
+              ],
+              [
+                "move",
+                "skipped",
+                null
+              ]
+            ],
+            [
+              [
+                "tag",
+                "failed",
+                "OBJECT_NOT_FOUND"
+              ],
+              [
+                "move",
+                "skipped",
+                null
+              ]
+            ]
+          ]
+        },
+        {
+          "stage": "stateAfterFirst",
+          "counts": {
+            "goodMoved": 101,
+            "goodTagged": 101,
+            "deniedMoved": false,
+            "deniedTagged": false,
+            "renamedMoved": false,
+            "renamedTagged": false,
+            "replacedUntouched": true,
+            "extraUntouched": true
+          }
+        },
+        {
+          "stage": "rereview",
+          "exit": 0,
+          "ms": 165,
+          "requests": 7,
+          "writes": {
+            "move": 0,
+            "tag": 0
+          },
+          "bytes": 1428,
+          "count": 103,
+          "steps": {
+            "tag.blocked": 1,
+            "move.blocked": 1,
+            "tag.pending": 1,
+            "move.pending": 1,
+            "tag.done": 101,
+            "move.done": 101
+          },
+          "blocked": {
+            "tag": 1,
+            "move": 1
+          },
+          "reasons": {
+            "PLAN_CHANGED": 2
+          },
+          "failures": 0,
+          "badSteps": []
+        },
+        {
+          "stage": "retry",
+          "exit": 10,
+          "ms": 184,
+          "requests": 8,
+          "writes": {
+            "move": 1,
+            "tag": 1
+          },
+          "bytes": 104880,
+          "code": "BATCH_FAILED",
+          "count": 103,
+          "failures": 1,
+          "badSteps": [
+            [
+              [
+                "tag",
+                "blocked",
+                "PLAN_CHANGED"
+              ],
+              [
+                "move",
+                "blocked",
+                "PLAN_CHANGED"
+              ]
+            ]
+          ]
+        },
+        {
+          "stage": "stateAfterRetry",
+          "counts": {
+            "goodMoved": 101,
+            "goodTagged": 101,
+            "deniedMoved": true,
+            "deniedTagged": true,
+            "renamedMoved": false,
+            "renamedTagged": false,
+            "replacedUntouched": true,
+            "extraUntouched": true
+          }
+        },
+        {
+          "n": 1,
+          "stage": "preview",
+          "ms": 146,
+          "bytes": 1073,
+          "counts": {
+            "POST discovery": 1,
+            "GET files": 1
+          },
+          "total": 2,
+          "peak": 1
+        },
+        {
+          "n": 1,
+          "stage": "confirm",
+          "ms": 146,
+          "bytes": 618,
+          "counts": {
+            "GET files": 1,
+            "PUT star": 1
+          },
+          "total": 2,
+          "peak": 1
+        },
+        {
+          "n": 1,
+          "stage": "replay",
+          "ms": 93,
+          "bytes": 618,
+          "counts": {},
+          "total": 0,
+          "peak": 0
+        },
+        {
+          "n": 10,
+          "stage": "preview",
+          "ms": 192,
+          "bytes": 1149,
+          "counts": {
+            "POST discovery": 1,
+            "GET files": 10
+          },
+          "total": 11,
+          "peak": 1
+        },
+        {
+          "n": 10,
+          "stage": "confirm",
+          "ms": 256,
+          "bytes": 4273,
+          "counts": {
+            "GET files": 10,
+            "PUT star": 10
+          },
+          "total": 20,
+          "peak": 1
+        },
+        {
+          "n": 10,
+          "stage": "replay",
+          "ms": 94,
+          "bytes": 4273,
+          "counts": {},
+          "total": 0,
+          "peak": 0
+        },
+        {
+          "n": 103,
+          "stage": "preview",
+          "ms": 862,
+          "bytes": 1154,
+          "counts": {
+            "POST discovery": 2,
+            "GET files": 103
+          },
+          "total": 105,
+          "peak": 1
+        },
+        {
+          "n": 103,
+          "stage": "confirm",
+          "ms": 1576,
+          "bytes": 42320,
+          "counts": {
+            "GET files": 103,
+            "PUT star": 103
+          },
+          "total": 206,
+          "peak": 1
+        },
+        {
+          "n": 103,
+          "stage": "replay",
+          "ms": 95,
+          "bytes": 42320,
+          "counts": {},
+          "total": 0,
+          "peak": 0
+        },
+        {
+          "n": 250,
+          "stage": "preview",
+          "ms": 1935,
+          "bytes": 1154,
+          "counts": {
+            "POST discovery": 3,
+            "GET files": 250
+          },
+          "total": 253,
+          "peak": 1
+        },
+        {
+          "n": 250,
+          "stage": "confirm",
+          "ms": 3441,
+          "bytes": 102884,
+          "counts": {
+            "GET files": 250,
+            "PUT star": 250
+          },
+          "total": 500,
+          "peak": 1
+        },
+        {
+          "n": 250,
+          "stage": "replay",
+          "ms": 95,
+          "bytes": 102884,
+          "counts": {},
+          "total": 0,
+          "peak": 0
+        },
+        {
+          "scenario": "mixed",
+          "success": true,
+          "steps": [
+            [
+              [
+                "tag",
+                "done",
+                null
+              ],
+              [
+                "star",
+                "done",
+                null
+              ],
+              [
+                "move",
+                "done",
+                null
+              ]
+            ],
+            [
+              [
+                "tag",
+                "done",
+                null
+              ],
+              [
+                "star",
+                "done",
+                null
+              ],
+              [
+                "move",
+                "done",
+                null
+              ]
+            ]
+          ],
+          "observed": [
+            {
+              "moved": true,
+              "starred": true,
+              "tagged": 1
+            },
+            {
+              "moved": true,
+              "starred": true,
+              "tagged": 1
+            }
+          ]
+        }
+      ]
+    },
+    "titles": {
+      "suites": [
+        {
+          "name": "search/spec/integration/qa-titles.test.ts",
+          "elapsedMs": 6902,
+          "passed": 1,
+          "failed": [],
+          "skipped": 0
+        }
+      ],
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "success": true,
+      "observations": [
+        {
+          "r": "R4a same directory",
+          "status": 409,
+          "code": "resourceDuplicateAdd"
+        },
+        {
+          "r": "R4a move",
+          "ext": "txt",
+          "exit": 0
+        },
+        {
+          "r": "R4a move",
+          "ext": "md",
+          "exit": 0
+        },
+        {
+          "r": "R4a move",
+          "ext": "pdf",
+          "exit": 0
+        },
+        {
+          "r": "R4a same",
+          "ext": "txt",
+          "filtered": false,
+          "exit": 0,
+          "matched": 1,
+          "idCheck": true
+        },
+        {
+          "r": "R4a same",
+          "ext": "txt",
+          "filtered": true,
+          "exit": 0,
+          "matched": 1,
+          "idCheck": true
+        },
+        {
+          "r": "R4a same",
+          "ext": "md",
+          "filtered": false,
+          "exit": 0,
+          "matched": 1,
+          "idCheck": true
+        },
+        {
+          "r": "R4a same",
+          "ext": "md",
+          "filtered": true,
+          "exit": 0,
+          "matched": 1,
+          "idCheck": true
+        },
+        {
+          "r": "R4a same",
+          "ext": "pdf",
+          "filtered": false,
+          "exit": 0,
+          "matched": 1,
+          "idCheck": true
+        },
+        {
+          "r": "R4a same",
+          "ext": "pdf",
+          "filtered": true,
+          "exit": 0,
+          "matched": 1,
+          "idCheck": true
+        },
+        {
+          "r": "R4a id rename",
+          "ext": "txt",
+          "wrong": 2,
+          "preview": 0,
+          "applied": 0,
+          "sameVersion": true
+        },
+        {
+          "r": "R4a id rename",
+          "ext": "md",
+          "wrong": 2,
+          "preview": 0,
+          "applied": 0,
+          "sameVersion": true
+        },
+        {
+          "r": "R4a id rename",
+          "ext": "pdf",
+          "wrong": 2,
+          "preview": 0,
+          "applied": 0,
+          "sameVersion": true
+        },
+        {
+          "test": "R4a same title and distinct original types",
+          "calls": 21,
+          "requests": 204,
+          "unchanged": true,
+          "shares": 0
+        }
+      ]
+    }
+  },
+  "isolatedServicesStopped": true
+}

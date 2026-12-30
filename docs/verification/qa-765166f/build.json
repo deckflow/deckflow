@@ -1,0 +1,89 @@
+{
+  "candidate": "181b73181482abfa06910b4f0a3d3c9cec0ec1f5d7cad54972f56c233496d9da",
+  "archive": "1900052c8aabc2af5a267482104250cda2d973aa2a4547ac4852a2d4dcdb40d6",
+  "baseline": "ec2c9c73ffa500723dcfcd616e5c434df290fc49207e163c422d3b8f581d111d",
+  "ciExit": 0,
+  "output": [
+    "Document and container reference vectors passed with ESM and CommonJS.",
+    "Workspace list and error handling passed with an offline transport.",
+    " Test Files  35 passed (35)",
+    "      Tests  585 passed (585)",
+    "   Duration  102.33s (tests 99%, import 1%)",
+    "{\"source_commit\":\"765166ffc37132608feb455f45d8b98370d37657\",\"source_dirty\":false,\"cli_sha256\":\"181b73181482abfa06910b4f0a3d3c9cec0ec1f5d7cad54972f56c233496d9da\",\"archive_sha256\":\"87b588910781f2a5bf83f7d7a4e7e38295c6594f95484ead27217ae89fbfc1f3\"}",
+    " Test Files  4 passed (4)",
+    "      Tests  18 passed (18)",
+    "   Duration  3.50s (tests 93%, import 6%, transform 1%)",
+    " Test Files  17 passed (17)",
+    "      Tests  268 passed | 201 skipped (469)",
+    "   Duration  35.03s (tests 99%)",
+    "Installed bin, help, version and SDK request passed.",
+    "{\"source_commit\":\"765166ffc37132608feb455f45d8b98370d37657\",\"source_dirty\":false,\"cli_sha256\":\"181b73181482abfa06910b4f0a3d3c9cec0ec1f5d7cad54972f56c233496d9da\",\"archive_sha256\":\"1900052c8aabc2af5a267482104250cda2d973aa2a4547ac4852a2d4dcdb40d6\"}",
+    " Test Files  4 passed (4)",
+    "      Tests  18 passed (18)",
+    "   Duration  3.75s (tests 93%, import 6%, transform 1%)",
+    " Test Files  17 passed (17)",
+    "      Tests  268 passed | 201 skipped (469)",
+    "   Duration  39.14s (tests 99%)",
+    "Installed bin, help, version and SDK request passed."
+  ],
+  "comparisonFields": [
+    "label",
+    "exit",
+    "ok",
+    "code",
+    "ids",
+    "calls",
+    "data",
+    "coverage",
+    "partial"
+  ],
+  "comparisons": [
+    {
+      "source": "n18.17.1",
+      "cases": 47,
+      "matches": 47,
+      "differencesFromCurrent": []
+    },
+    {
+      "source": "n22.17.0",
+      "cases": 47,
+      "matches": 47,
+      "differencesFromCurrent": []
+    },
+    {
+      "source": "n24.14.1",
+      "cases": 47,
+      "matches": 47,
+      "differencesFromCurrent": []
+    },
+    {
+      "source": "npm-baseline",
+      "cases": 47,
+      "matches": 45,
+      "differencesFromCurrent": [
+        {
+          "label": "grep-negative",
+          "exit": 2,
+          "ok": false,
+          "code": "INVALID_ARGUMENT",
+          "ids": null,
+          "calls": 0,
+          "data": null,
+          "coverage": null,
+          "partial": null
+        },
+        {
+          "label": "auto-choose",
+          "exit": 2,
+          "ok": false,
+          "code": "INVALID_ARGUMENT",
+          "ids": null,
+          "calls": 0,
+          "data": null,
+          "coverage": null,
+          "partial": null
+        }
+      ]
+    }
+  ]
+}

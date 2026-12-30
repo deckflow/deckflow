@@ -1,0 +1,551 @@
+{
+  "date": "2026-12-30",
+  "environment": "macOS arm64, Node 24.14.1, pnpm 11.21.0, temporary HOME, synthetic local services",
+  "versions": {
+    "deckflow": "0.6.1",
+    "@deckflow/sdk": "0.5.2"
+  },
+  "baseline": "dcc6092790d25cd561fdd188221114e333652dbae3e46d66f89a4bab6ec1cb50",
+  "candidate": "e745821619450807a0445937fd1631fe7ed3975a5cdeaf17af875772ebe5e7c2",
+  "source": "765166ffc37132608feb455f45d8b98370d37657",
+  "api_source": "dd46c58f74aaecae5a67b42e972b67e68e2f7faa",
+  "uncommitted": true,
+  "archives": {
+    "@deckflow/deckflow-cli": "229a7219d9bbb51e442250e058a2c4975a1fe02a8e2d1e3a0ad982834a48aa37",
+    "deckflow": "2b85401adfbaac7803fac958aa91ca3c8b7ccfa9681457fc9f302256bded2ea0",
+    "@deckflow/sdk": "62d1ed20ca24174bf485a8d1930d7f7f380dc72a80050eafbd13c36bf47b2c74"
+  },
+  "ci": [
+    "Document and container reference vectors passed with ESM and CommonJS.",
+    "Workspace list and error handling passed with an offline transport.",
+    "All matched files use Prettier code style!",
+    "Test Files  41 passed (41)",
+    "Tests  655 passed (655)",
+    "Test Files  10 passed (10)",
+    "Tests  85 passed (85)",
+    "Test Files  17 passed (17)",
+    "Tests  271 passed | 201 skipped (472)",
+    "Installed bin, help, version and SDK request passed.",
+    "Test Files  10 passed (10)",
+    "Tests  85 passed (85)",
+    "Test Files  17 passed (17)",
+    "Tests  271 passed | 201 skipped (472)",
+    "Installed bin, help, version and SDK request passed."
+  ],
+  "final_star_run": {
+    "old": {
+      "review_ms": 10960,
+      "confirm_ms": 19971,
+      "requests": 3010
+    },
+    "new": {
+      "review_ms": 848,
+      "confirm_ms": 3664,
+      "requests": 50
+    },
+    "fixture": "1000 file revisions sharing a synthetic original. Full receipt on old version, summary on candidate."
+  },
+  "secondary_1000_star_run": {
+    "fixture": "1000 independent texts, candidate, o200k_base",
+    "review_tokens": 387,
+    "confirm_tokens": 147,
+    "full_bytes": 411885,
+    "summary_bytes": 377
+  },
+  "contention": {
+    "cli_tests_passed": 654,
+    "cli_tests_total": 656,
+    "timeout_ms": {
+      "zh_help": 30000,
+      "historical_preview": 5000
+    },
+    "parallel_activity": "load, page probe and service suites",
+    "rerun": "full CLI suite with 2 workers, no load generator, unchanged test timeouts"
+  },
+  "api_offline_sdk": "pnpm verify:sdk passed. Node16/Bundler declarations, ESM, CommonJS and mock calls verified",
+  "lookup_permission_test": {
+    "passed": 10,
+    "includes": "Denial at capability, discovery or continuation. Reject cross-identity continuation before making a request."
+  },
+  "read": [
+    {
+      "first": "f1",
+      "second": "f2",
+      "format": "text",
+      "exit": 10,
+      "reportsMissing": true,
+      "reportsPartial": true,
+      "keptText": true
+    },
+    {
+      "first": "f2",
+      "second": "f1",
+      "format": "text",
+      "exit": 10,
+      "reportsMissing": true,
+      "reportsPartial": true,
+      "keptText": true
+    },
+    {
+      "first": "f1",
+      "second": "f2",
+      "format": "markdown",
+      "exit": 10,
+      "reportsMissing": true,
+      "reportsPartial": true,
+      "keptText": true
+    }
+  ],
+  "origin": [
+    {
+      "flags": [],
+      "same": "Doc000.txt",
+      "other": null,
+      "exit": 2,
+      "error": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0,
+      "refused": true
+    },
+    {
+      "flags": ["--compact"],
+      "same": "Doc000.txt",
+      "other": null,
+      "exit": 2,
+      "error": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0,
+      "refused": true
+    },
+    {
+      "flags": ["--fields", "name"],
+      "same": "Doc000.txt",
+      "other": null,
+      "exit": 2,
+      "error": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0,
+      "refused": true
+    }
+  ],
+  "matching_except_ms": ["v18.17.1", "v22.17.0", "v24.14.1"],
+  "identity_columns": ["label", "exit", "error", "requests"],
+  "identity": [
+    ["unconfigured", 3, "UNAUTHENTICATED", 0],
+    ["login-exchange", 0, null, 2],
+    ["saved-A", 0, null, 0],
+    ["login-old-server", 0, null, 3],
+    ["saved-B", 0, null, 0],
+    ["switch-preview", 0, null, 0],
+    ["switch-unchanged", 0, null, 0],
+    ["switch-A", 0, null, 0],
+    ["fallback-A", 0, null, 2],
+    ["override-env", 0, null, 1],
+    ["override-flag", 0, null, 1],
+    ["original-saved", 0, null, 0],
+    ["env-owner", 2, "WORKSPACE_REQUIRED", 1],
+    ["revoked-list", 3, "WORKSPACE_UNAVAILABLE", 1],
+    ["revoked-mkdir", 3, "WORKSPACE_UNAVAILABLE", 1],
+    ["login-null", 0, null, 2],
+    ["saved-null", 0, null, 0],
+    ["positional-members", 2, "INVALID_ARGUMENT", 0],
+    ["positional-rm", 2, "INVALID_ARGUMENT", 0],
+    ["positional-info", 0, null, 1],
+    ["positional-preview", 2, "INVALID_ARGUMENT", 0],
+    ["positional-edit", 2, "INVALID_ARGUMENT", 0],
+    ["verify-edited", 0, null, 1],
+    ["positional-use", 0, null, 1],
+    ["saved-after-use", 0, null, 0],
+    ["next-default", 0, null, 2],
+    ["navigate-via-env", 0, null, 1],
+    ["next-via-env", 0, null, 1],
+    ["config-via-env", 0, null, 0],
+    ["mismatch-env", 0, null, 1],
+    ["explicit-alpha-plan", 0, null, 0],
+    ["wrong-plan", 2, "INVALID_ARGUMENT", 0],
+    ["positional-edit-trailing", 2, "INVALID_ARGUMENT", 0],
+    ["verify-trailing", 0, null, 1],
+    ["blank-preview", 2, "INVALID_ARGUMENT", 0],
+    ["blank-actual", 2, "INVALID_ARGUMENT", 0],
+    ["oversize-preview", 2, "INVALID_ARGUMENT", 0],
+    ["oversize-actual", 2, "INVALID_ARGUMENT", 0],
+    ["saved-before-disabled", 0, null, 0],
+    ["disabled-404-use", 4, "OBJECT_NOT_FOUND", 1],
+    ["disabled-404-config", 4, "OBJECT_NOT_FOUND", 1],
+    ["saved-after-404", 0, null, 0],
+    ["disabled-use", 0, null, 1],
+    ["saved-after-disabled", 0, null, 0],
+    ["next-disabled", 3, "WORKSPACE_UNAVAILABLE", 1],
+    ["restore-active", 0, null, 1],
+    ["disabled-config", 0, null, 1],
+    ["next-config-disabled", 3, "WORKSPACE_UNAVAILABLE", 1],
+    ["disabled-explicit", 0, null, 1],
+    ["env-revoke-preview", 2, "AUTH_ENV_OVERRIDE", 0],
+    ["env-revoke", 2, "AUTH_ENV_OVERRIDE", 0],
+    ["env-logout-preview", 0, null, 0],
+    ["env-logout", 0, null, 0],
+    ["after-env-logout", 3, "UNAUTHENTICATED", 0]
+  ],
+  "contract_columns": ["label", "size", "exit", "error", "requests"],
+  "contract": [
+    ["single-partial", 3, 0, null, 2],
+    ["multi-partial", 3, 10, null, 4],
+    ["multi-complete", 3, 0, null, 4],
+    ["multi-all-missing", 3, 4, "OBJECT_NOT_FOUND", 2],
+    ["multi-ref", 3, 2, "INVALID_ARGUMENT", 0],
+    ["multi-ref-budget", 3, 2, "INVALID_ARGUMENT", 0],
+    ["multi-id-dry", 3, 10, null, 4],
+    ["page-87", 3, 0, null, 2],
+    ["inconsistent-coverage", 3, 4, "PARSE_COVERAGE_MISMATCH", 2],
+    ["grep-negative", 3, 0, null, 2],
+    ["bad-date", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-limit", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-limit-folder", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-cursor", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-page", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-view", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-flag", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-sort", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-filter", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-size", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-ask", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-range", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-workspace", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-offset", 3, 2, "INVALID_ARGUMENT", 0],
+    ["unsupported", 3, 2, "NOT_IMPLEMENTED", 0],
+    ["auto-choose", 7, 0, null, 3],
+    ["empty-env", 7, 2, "INVALID_REFERENCE", 0],
+    ["directory-name-0", 10, 0, null, 3],
+    ["directory-name-type-0", 10, 0, null, 1],
+    ["directory-name-0", 1000, 0, null, 12],
+    ["directory-name-1", 1000, 0, null, 11],
+    ["directory-name-2", 1000, 0, null, 11],
+    ["directory-name-type-0", 1000, 0, null, 1],
+    ["directory-name-type-1", 1000, 0, null, 1],
+    ["directory-name-type-2", 1000, 0, null, 1],
+    ["directory-name-0", 20000, 0, null, 202],
+    ["directory-name-1", 20000, 0, null, 201],
+    ["directory-name-2", 20000, 0, null, 201],
+    ["directory-name-type-0", 20000, 0, null, 1],
+    ["directory-name-type-1", 20000, 0, null, 1],
+    ["directory-name-type-2", 20000, 0, null, 1],
+    ["directory-name-0", 100000, 0, null, 1002],
+    ["directory-name-1", 100000, 0, null, 1001],
+    ["directory-name-2", 100000, 0, null, 1001],
+    ["directory-name-type-0", 100000, 0, null, 1],
+    ["directory-name-type-1", 100000, 0, null, 1],
+    ["directory-name-type-2", 100000, 0, null, 1]
+  ],
+  "legacy_scan": {
+    "all-name": {
+      "pages": 50,
+      "verified_ids": 1000,
+      "http_requests": 551
+    },
+    "all-typed": {
+      "pages": 50,
+      "verified_ids": 1000,
+      "http_requests": 50
+    },
+    "sparse_matches": [10, 0, 10, 0, 10, 0, 10, 0, 10, 0],
+    "skill_sample": [
+      ["skill-search", 2, "UNSUPPORTED_OPERATION"],
+      ["skill-semantic", 2, "UNSUPPORTED_OPERATION"],
+      ["skill-grep", 0, null]
+    ]
+  },
+  "daily_legacy": [
+    {
+      "info": [[3, 0, 415]],
+      "ls": [[1, 46, 4287]],
+      "find": [[5, 0, 36579]],
+      "recent": [[1, 50, 4292]],
+      "grep": [[4, 0, 85550]],
+      "open": [[2, 0, 249]]
+    }
+  ],
+  "cursor_legacy": [
+    {
+      "grep": [
+        [4, 0, 85550],
+        [4, 0, 85569],
+        [4, 0, 85569]
+      ]
+    },
+    {
+      "grep": [
+        [4, 0, 85550],
+        [4, 0, 85569],
+        [4, 0, 85569]
+      ]
+    },
+    {
+      "grep": [
+        [4, 0, 85550],
+        [4, 0, 85569],
+        [4, 0, 85569]
+      ]
+    },
+    {
+      "grep": [
+        [4, 0, 85550],
+        [4, 0, 85569],
+        [4, 0, 85569]
+      ]
+    },
+    {
+      "grep": [
+        [4, 0, 85550],
+        [4, 0, 85569],
+        [4, 0, 85569]
+      ]
+    }
+  ],
+  "ranked_legacy": [
+    {
+      "rank": [[11, 93, 3985]]
+    }
+  ],
+  "legacy_columns": ["http_count", "request_body_B", "response_body_B"],
+  "view_probe": {
+    "args": [
+      "view",
+      "id:report",
+      "--revision",
+      "R1",
+      "--page",
+      "87",
+      "--output",
+      "page-87.webp",
+      "--json",
+      "--no-input"
+    ],
+    "fixture": {
+      "codecVersion": "1.5.0",
+      "width": 1280,
+      "height": 720,
+      "page": 87,
+      "webpBytes": 308504,
+      "webpSHA256": "a98d042c5b6b7908e3faf74d4b30f2f733bf38b653cb248a34bf5358d9e914e1",
+      "rgbaSHA256": "ac9072a41209d7b8e8d897ce0f680e5ac30e0113c998ae5d128e76f4a0282f39"
+    },
+    "node": "v24.14.1",
+    "cliSHA256": "e745821619450807a0445937fd1631fe7ed3975a5cdeaf17af875772ebe5e7c2",
+    "columns": [
+      "cli_ms",
+      "verified_ms",
+      "cli_rss_bytes",
+      "stdout_bytes",
+      "metadata_body_bytes",
+      "webp_body_bytes",
+      "http_requests"
+    ],
+    "windows": [
+      {
+        "start": "2026-12-30T13:20:39.575Z",
+        "load": [10.34, 9.67, 7.28],
+        "groups": [
+          {
+            "sourceBytes": 10000000,
+            "rows": [[626.49, 634.88, 132382720, 1335, 53810, 308504, 6]]
+          },
+          {
+            "sourceBytes": 300000000,
+            "rows": [[439.37, 451.59, 132530176, 1335, 53812, 308504, 6]]
+          }
+        ],
+        "end": "2026-12-30T13:20:40.671Z"
+      }
+    ],
+    "controls": [
+      {
+        "kind": "mismatched",
+        "exit": 5,
+        "ok": false,
+        "status": null,
+        "error": "DOWNLOAD_INTEGRITY_FAILED",
+        "saved": false,
+        "verified": false,
+        "trace": [
+          "file",
+          "revision-R1",
+          ["previews", 0, 100],
+          ["previews", 100, 100],
+          ["previews", 86, 1],
+          "image-87"
+        ]
+      },
+      {
+        "kind": "undecodable",
+        "exit": 5,
+        "ok": false,
+        "status": null,
+        "error": "PREVIEW_DECODE_FAILED",
+        "saved": false,
+        "verified": false,
+        "trace": [
+          "file",
+          "revision-R1",
+          ["previews", 0, 100],
+          ["previews", 100, 100],
+          ["previews", 86, 1],
+          "image-87"
+        ]
+      }
+    ],
+    "trace": [
+      "file",
+      "revision-R1",
+      ["previews", 0, 100],
+      ["previews", 100, 100],
+      ["previews", 86, 1],
+      "image-87"
+    ]
+  },
+  "jobs_probe": {
+    "submit": {
+      "n": 1,
+      "ms_p50_p95_p99_max": [540.24, 540.24, 540.24, 540.24],
+      "rssMax": 111017984,
+      "stdout_B": 393,
+      "requests": 4,
+      "reqBody_B": 289,
+      "respBody_B": 260,
+      "reqHTTP_B": 1581,
+      "respHTTP_B": 956,
+      "retries": 0,
+      "success": 1,
+      "receipt_B": 282
+    },
+    "progress": {
+      "n": 1,
+      "ms_p50_p95_p99_max": [212.24, 212.24, 212.24, 212.24],
+      "rssMax": 89686016,
+      "stdout_B": 217,
+      "requests": 1,
+      "reqBody_B": 0,
+      "respBody_B": 96,
+      "reqHTTP_B": 329,
+      "respHTTP_B": 270,
+      "retries": 0,
+      "success": 1,
+      "receipt_B": 0
+    },
+    "recover": {
+      "n": 1,
+      "ms_p50_p95_p99_max": [388.37, 388.37, 388.37, 388.37],
+      "rssMax": 88670208,
+      "stdout_B": 274,
+      "requests": 1,
+      "reqBody_B": 125,
+      "respBody_B": 174,
+      "reqHTTP_B": 469,
+      "respHTTP_B": 348,
+      "retries": 0,
+      "success": 1,
+      "receipt_B": 0
+    },
+    "result": {
+      "n": 1,
+      "ms_p50_p95_p99_max": [306.84, 306.84, 306.84, 306.84],
+      "rssMax": 87343104,
+      "stdout_B": 491,
+      "requests": 1,
+      "reqBody_B": 0,
+      "respBody_B": 268,
+      "reqHTTP_B": 329,
+      "respHTTP_B": 443,
+      "retries": 0,
+      "success": 1,
+      "receipt_B": 0
+    },
+    "firstProgressMs": [754.42, 754.42, 754.42, 754.42],
+    "resultMs": [1452.67, 1452.67, 1452.67, 1452.67]
+  },
+  "load_5_bursts": {
+    "1": {
+      "runs": 5,
+      "ok": 5,
+      "p50": 213.33,
+      "p95": 727.45,
+      "p99": 727.45,
+      "max": 727.45
+    },
+    "5": {
+      "runs": 25,
+      "ok": 25,
+      "p50": 448.05,
+      "p95": 872.14,
+      "p99": 877.93,
+      "max": 877.93
+    },
+    "20": {
+      "runs": 100,
+      "ok": 100,
+      "p50": 808.77,
+      "p95": 1524.86,
+      "p99": 1573.49,
+      "max": 1575.26
+    },
+    "requests": 130,
+    "wrong": 0
+  },
+  "page_probe": [
+    {
+      "bytes": 10000000,
+      "pages": 200,
+      "page": 87,
+      "sourceBytes": 4572,
+      "excerpt": "Overseas revenue: USD -1,230.45 million (*1).",
+      "trace": [
+        {
+          "p": "/files/report",
+          "page": null,
+          "bytes": 143
+        },
+        {
+          "p": "/files/report/revisions/r1/parsed",
+          "page": "87",
+          "bytes": 4880
+        }
+      ],
+      "stdoutBytes": 9836,
+      "missing": {
+        "exit": 2,
+        "code": "PARSE_UNAVAILABLE"
+      },
+      "successes": 5,
+      "p50": 358.76,
+      "p95": 409.6,
+      "p99": 409.6,
+      "times": [277.58, 409.6, 399.75, 251.72, 358.76]
+    },
+    {
+      "bytes": 300000000,
+      "pages": 200,
+      "page": 87,
+      "sourceBytes": 4572,
+      "excerpt": "Overseas revenue: USD -1,230.45 million (*1).",
+      "trace": [
+        {
+          "p": "/files/report",
+          "page": null,
+          "bytes": 144
+        },
+        {
+          "p": "/files/report/revisions/r1/parsed",
+          "page": "87",
+          "bytes": 4880
+        }
+      ],
+      "stdoutBytes": 9836,
+      "missing": {
+        "exit": 2,
+        "code": "PARSE_UNAVAILABLE"
+      },
+      "successes": 5,
+      "p50": 349.2,
+      "p95": 477.61,
+      "p99": 477.61,
+      "times": [349.2, 477.61, 252.44, 145.8, 360.96]
+    }
+  ],
+  "installed_full": ["Test Files  41 passed (41)", "Tests  656 passed (656)"]
+}

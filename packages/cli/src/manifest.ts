@@ -249,6 +249,7 @@ const enums: Record<string, string[]> = {
   "share.--ttl": ["3h", "24h", "48h"],
   "auth.login.--mode": ["token"],
   "search.--mode": ["lexical", "semantic", "hybrid"],
+  "batch.--receipt": ["full", "summary"],
   "ls.--sort": ["updatedAt"],
   "find.--sort": ["updatedAt"],
   "ls.--subset": [
@@ -266,6 +267,7 @@ const enums: Record<string, string[]> = {
   "app.convert.--to": ["pdf"],
 };
 const defaults: Record<string, string | number> = {
+  "batch.--receipt": "full",
   "--limit": 50,
   "--offset": 0,
   "share.--ttl": "24h",
@@ -336,6 +338,7 @@ function conflicts(id: string) {
     ],
     batch: [
       ["--plan", ...selection, ...batchActions],
+      ["--receipt", "--summary", "--details", "--dry-run"],
       [
         "--details",
         "--plan",
@@ -481,6 +484,9 @@ function optionInfo(id: string, o: Option, known: Set<string>) {
         ? { repeatable: true, max_occurrences: name === "--tag" ? 32 : 12 }
         : {}),
     ...(name === "--label" ? { min_length: 1, max_length: 64 } : {}),
+    ...(id === "ws.edit" && name === "--name"
+      ? { min_length: 1, max_length: 64, pattern: "\\S" }
+      : {}),
     ...(name === "--grid" ? { pattern: "^([1-9]|10)x([1-9]|10)$" } : {}),
     ...(budgetFlags.includes(name) ? { minimum: 1 } : {}),
     ...(name === "--limit" ? { minimum: 1, maximum: 100 } : {}),
@@ -511,7 +517,7 @@ function optionInfo(id: string, o: Option, known: Set<string>) {
       : {}),
     enum: o.argChoices ?? enums[key] ?? enums[name],
     default:
-      raw === undefined || (id === "cat" && name === "--limit")
+      raw === undefined || (["cat", "batch"].includes(id) && name === "--limit")
         ? undefined
         : type === "integer"
           ? Number(raw)
@@ -572,6 +578,12 @@ function rules(id: string, flags: Set<string>) {
       { if_any: ["--interval"], require: ["--start", "--end"] },
     ],
     batch: [
+      {
+        if_any: ["--receipt"],
+        require: ["--plan", "--yes"],
+        forbid: ["--summary", "--dry-run"],
+      },
+      { if_any: ["--limit", "--cursor"], require: ["--details", "--json"] },
       { if_any: ["--plan", "--details"], forbid: ["scope"] },
       { unless: ["--plan", "--details"], require_any: ["scope", ...selection] },
       { unless: ["--plan", "--details"], require_any: batchActions },
@@ -584,6 +596,29 @@ function rules(id: string, flags: Set<string>) {
       { if_any: ["--inside"], enum: { "--type": ["image", "table", "chart"] } },
     ],
     cat: [
+      {
+        if_multiple: "file",
+        allowed_formats: ["text", "markdown"],
+        forbid: [
+          "--revision",
+          "--outline",
+          "--cursor",
+          "--limit",
+          "--page",
+          "--pages",
+          "--line",
+          "--lines",
+          "--sheet",
+          "--range",
+          "--at",
+          "--start",
+          "--end",
+          "--path",
+          ...budgetFlags,
+        ],
+        pinned_references: false,
+        selections: false,
+      },
       { if_any: ["--limit", "--cursor"], require: ["--json"] },
       {
         if_equal: { "--format": "csv" },
@@ -611,6 +646,9 @@ function rules(id: string, flags: Set<string>) {
         max_items: 100,
       },
       { if_any: ["--job"], forbid: ["destination", "sources"] },
+    ],
+    "ws.edit": [
+      { if_present: ["--ws", "workspace"], equal: ["--ws", "workspace"] },
     ],
     "ws.rm": [
       { unless: ["--dry-run"], together: ["--confirm", "--yes"] },
@@ -726,6 +764,16 @@ const preflight = {
     unverified: array,
   },
 };
+const receiptFields = {
+  summary: bool,
+  completed: number,
+  remaining: number,
+  steps: obj,
+  reasons: obj,
+  failures: array,
+  details: array,
+  retry: array,
+};
 const batchResults = {
   ...array,
   items: {
@@ -774,8 +822,15 @@ function resultSchema(id: string) {
         ...listResult,
         properties: { ...listResult.properties, ...budgetFields },
       };
-    case "ls":
     case "find":
+      return {
+        ...listResult,
+        properties: {
+          ...listResult.properties,
+          discovery: { enum: ["paged", "legacy"] },
+        },
+      };
+    case "ls":
     case "version.ls":
     case "ws.ls":
     case "ws.members":
@@ -787,7 +842,9 @@ function resultSchema(id: string) {
           items: array,
           count: number,
           plan_id: string,
-          summary: bool,
+          ...receiptFields,
+          offset: number,
+          next_cursor: textOrNull,
           expires_at: string,
           impact: obj,
           selection: obj,
@@ -795,9 +852,6 @@ function resultSchema(id: string) {
           blocked: obj,
           conflicts: obj,
           omitted: number,
-          steps: obj,
-          reasons: obj,
-          details: array,
           expired: bool,
           saved_snapshot: bool,
           dry_run: { const: true },
@@ -810,6 +864,18 @@ function resultSchema(id: string) {
             properties: { submitted: { const: false } },
           },
           { required: ["batch", "plan_id", "count", "results"] },
+          {
+            required: [
+              "batch",
+              "plan_id",
+              "count",
+              "summary",
+              "completed",
+              "remaining",
+              "details",
+            ],
+            properties: { summary: { const: true } },
+          },
         ],
       };
     case "get":
@@ -1021,6 +1087,37 @@ function resultSchema(id: string) {
         properties: {
           text: string,
           text_chunks: array,
+          status: string,
+          source: string,
+          ref: textOrNull,
+          revision_id: textOrNull,
+          items: {
+            ...array,
+            items: {
+              ...obj,
+              properties: {
+                input: string,
+                file_id: string,
+                revision_id: textOrNull,
+                ref: textOrNull,
+                path: string,
+                status: string,
+                source: string,
+                coverage,
+                missing: array,
+                locations: array,
+                code: string,
+                span: {
+                  ...obj,
+                  properties: {
+                    start: number,
+                    end: number,
+                    unit: { const: "utf16" },
+                  },
+                },
+              },
+            },
+          },
           ...budgetFields,
           fragment: obj,
           errors: array,
@@ -1215,6 +1312,7 @@ function manifest(
                           batch: bool,
                           plan_id: string,
                           count: number,
+                          ...receiptFields,
                           results: batchResults,
                         }),
                       },

@@ -140,6 +140,8 @@ var routesMap = {
   "tag.remove": ["/spaces/:spaceId/tags/:tagId", "delete"],
   "tag.getFavorites": ["/spaces/:spaceId/tag-favorites", "get"],
   "tag.setFavorites": ["/spaces/:spaceId/tag-favorites", "put"],
+  "library.batchReview": ["/spaces/:spaceId/library/batch/review", "post"],
+  "library.batchApply": ["/spaces/:spaceId/library/batch/apply", "post"],
   "library.setStar": [
     "/spaces/:spaceId/library/:targetType/:targetId/star",
     "put"

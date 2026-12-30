@@ -8,6 +8,7 @@ import { budgetRead, budgetOptions } from "./content-budget.js";
 import { project, projectionOptions } from "./projection.js";
 import { registerManifest, unavailableCommand } from "./manifest.js";
 import { registerZip } from "./archive.js";
+import { exitCodes } from "./exit-status.js";
 import { confirmationId } from "./preflight.js";
 import {
   duplicate,
@@ -22,7 +23,12 @@ import {
   selectedMatches,
   validateGrepCursor,
 } from "./grep.js";
-import { advancedFind, discover, listingOptions } from "./discovery.js";
+import {
+  advancedFind,
+  discover,
+  listingOptions,
+  pagedFind,
+} from "./discovery.js";
 import { registerAsk } from "./ask.js";
 import {
   filterOptions,
@@ -393,6 +399,52 @@ export async function readRevision(
   if (input.ref) checkFormat(input.ref, detail.format);
   return detail;
 }
+
+function dottedExtension(value: unknown) {
+  return typeof value === "string" && /^\.?[^./\\\x00-\x1f]+$/u.test(value)
+    ? "." + value.replace(/^\./, "")
+    : "";
+}
+
+// A title is not necessarily a filename. In particular, the "text" format
+// can describe TXT, Markdown or other extensions. Never request the bytes.
+async function originalExtension(ctx: Context, row: ObjectRow) {
+  if (typeof row.extension === "string") return dottedExtension(row.extension);
+  if (!row.currentRevisionId) return "";
+  const detail = await readRevision(ctx, row, {
+    path: "id:" + row.id,
+    options: { revision: row.currentRevisionId },
+  });
+  return dottedExtension(detail?.extension);
+}
+
+async function renameDestination(ctx: Context, row: ObjectRow, path: string) {
+  const d = await destination(ctx, path, row.name);
+  if (d.target || row.kind !== "file") return d;
+  const before = extname(row.name),
+    after = extname(d.name);
+  if (before === after) return d;
+  // The service preserves the title's suffix. Accept an optional original
+  // extension on a suffixless title, but never silently change the type.
+  if (
+    before ||
+    !after ||
+    (await originalExtension(ctx, row)).toLowerCase() !== after.toLowerCase()
+  )
+    throw usage(t("不能修改文件后缀"));
+  const name = d.name.slice(0, -after.length);
+  if (!name.trim() || name === "." || name === ".." || extname(name))
+    throw usage(t("不能修改文件后缀"));
+  const canonicalPath = d.path.slice(0, -after.length);
+  // A colliding directory is a conflict, not a new destination directory.
+  return {
+    ...d,
+    name,
+    path: canonicalPath,
+    target: await maybe(ctx, canonicalPath),
+  };
+}
+
 export async function destination(ctx: Context, path: string, name: string) {
   remote(path);
   let target = await maybe(ctx, path);
@@ -535,7 +587,16 @@ async function* findRows(
     );
     const snapshot = createHash("sha256")
       .update(
-        JSON.stringify(children.map((x) => [x.kind, x.id, x.name, x.format])),
+        JSON.stringify(
+          children.map((x) => [
+            x.kind,
+            x.id,
+            x.name,
+            x.format,
+            x.currentRevisionId,
+            x.extension,
+          ]),
+        ),
       )
       .digest("base64url");
     const step = remaining[0];
@@ -682,26 +743,61 @@ export function locate(c: Command) {
   for (const k of locations) c.option("--" + k + " <value>");
   return c;
 }
-function displayLines(lines: string[], o: Options) {
+// Boundaries are the ends of the inputs before formatting. Map them while
+// formatting the concatenated lines, even when a line spans two inputs.
+function displayLines(lines: string[], o: Options, boundaries: number[] = []) {
   let n = 0,
-    blank = false;
+    blank = false,
+    index = 0,
+    consumed = 0,
+    written = 0;
+  const escapeTabs = (s: string) =>
+    o.showTabs || o.showAll ? s.replaceAll("\t", "^I") : s;
   return lines
     .map((line) => {
       const body = line.replace(/\r?\n$/, ""),
         ending = line.slice(body.length);
-      if (o.squeezeBlank && blank && !body) return "";
+      const omit = o.squeezeBlank && blank && !body;
       blank = !body;
-      const prefix = (o.numberNonblank ? !blank : o.number)
-        ? String(++n).padStart(6) + "\t"
-        : "";
-      return (
-        prefix +
-        (o.showTabs || o.showAll ? body.replaceAll("\t", "^I") : body) +
-        ((o.showEnds || o.showAll) && ending ? "$" : "") +
-        ending
-      );
+      const prefix =
+        !omit && (o.numberNonblank ? !blank : o.number)
+          ? String(++n).padStart(6) + "\t"
+          : "";
+      const marker = (o.showEnds || o.showAll) && ending ? "$" : "";
+      const result = omit ? "" : prefix + escapeTabs(body) + marker + ending;
+      while (
+        index < boundaries.length &&
+        boundaries[index] <= consumed + line.length
+      ) {
+        const relative = boundaries[index] - consumed;
+        boundaries[index++] =
+          written +
+          (!relative || omit
+            ? 0
+            : relative === line.length
+              ? result.length
+              : prefix.length +
+                escapeTabs(body.slice(0, relative)).length +
+                (relative > body.length
+                  ? marker.length + relative - body.length
+                  : 0));
+      }
+      consumed += line.length;
+      written += result.length;
+      return result;
     })
     .join("");
+}
+function joinedText(chunks: string[]) {
+  if (
+    chunks.reduce((n, v) => n + v.length, 0) >
+    bufferConstants.MAX_STRING_LENGTH - 1024 * 1024
+  )
+    fail(
+      "TEXT_SIZE_LIMIT",
+      t("文本超过单个 JSON 字符串的运行时大小限制；请使用普通文本输出或 get"),
+    );
+  return chunks.join("");
 }
 export function commands(root: Command, register: Register) {
   const isolated = new Command();
@@ -1087,6 +1183,104 @@ export function commands(root: Command, register: Register) {
       ...(o.scan && c.sha256 ? { verified_size: c.bytes } : {}),
     };
   }
+  async function readMany(
+    ctx: Context,
+    paths: string[],
+    inputs: ReadInput[],
+    plain: boolean,
+    transform: boolean,
+    o: Options,
+  ) {
+    const items: Record<string, unknown>[] = [];
+    const errors: { path: string; code: string }[] = [];
+    const chunks: string[] = [];
+    const boundaries: number[] = [];
+    let firstError: unknown;
+    let partial = false,
+      length = 0;
+    for (const [i, input] of paths.entries()) {
+      let entry: Awaited<ReturnType<typeof readText>>;
+      try {
+        // Only flush a complete, validated input. A later page may invalidate
+        // the snapshot even after earlier chunks have arrived.
+        entry = await readText(ctx, inputs[i], false);
+      } catch (error) {
+        if (!errors.length) firstError = error;
+        const code = error instanceof CliError ? error.code : "READ_FAILED";
+        const problem = { path: input, code };
+        errors.push(problem);
+        items.push({ input, status: "failed", code });
+        partial = true;
+        if (!ctx.opts.json)
+          process.stderr.write(JSON.stringify(problem) + "\n");
+        continue;
+      }
+      const { text_chunks: parts, ...meta } = entry;
+      if ("status" in meta && meta.status === "partial") partial = true;
+      if (plain) {
+        for (const chunk of parts ?? []) await writeChunk(chunk);
+        continue;
+      }
+      const item: Record<string, unknown> = { input, ...meta };
+      if (!ctx.opts.dryRun) {
+        let newlines = 0,
+          last = "";
+        for (const chunk of parts ?? []) {
+          chunks.push(chunk);
+          length += chunk.length;
+          if (meta.source === "original_text" && chunk) {
+            for (
+              let pos = chunk.indexOf("\n");
+              pos >= 0;
+              pos = chunk.indexOf("\n", pos + 1)
+            )
+              newlines++;
+            last = chunk.at(-1)!;
+          }
+        }
+        if (meta.source === "original_text") {
+          const total = newlines + Number(!!last && last !== "\n");
+          Object.assign(item, {
+            status: total ? "ready" : "empty",
+            coverage: { total, returned: total, offset: 0 },
+            missing: [],
+            next_cursor: null,
+          });
+        }
+        boundaries.push(length);
+      }
+      items.push(item);
+    }
+    if (errors.length === paths.length) {
+      if (firstError instanceof Error)
+        Object.assign(firstError, { operation: { errors, items } });
+      throw firstError;
+    }
+    if (partial) process.exitCode = exitCodes.partial_success;
+    if (plain) return { text_chunks: [] };
+    const meta = {
+      items,
+      errors,
+      status: partial ? "partial" : "ready",
+      partial,
+    };
+    if (ctx.opts.dryRun) return { ...meta, dry_run: true };
+    const raw = joinedText(chunks);
+    const text = transform
+      ? displayLines(raw.match(/[^\n]*\n|[^\n]+$/g) ?? [], o, boundaries)
+      : raw;
+    let j = 0;
+    for (const item of items) {
+      if (item.status === "failed") continue;
+      item.span = {
+        start: boundaries[j - 1] ?? 0,
+        end: boundaries[j],
+        unit: "utf16",
+      };
+      j++;
+    }
+    return { ...meta, text, content: text };
+  }
   add(
     root,
     "cat <file...>",
@@ -1103,7 +1297,11 @@ export function commands(root: Command, register: Register) {
             input.ref?.selectors || input.ref?.child || input.ref?.revisionId,
         )
       )
-        throw usage("cat <file...> --format text|markdown");
+        throw usage(
+          t(
+            "固定版本或选区须逐份读取，请对每个引用分别运行 deckflow cat REF --json。",
+          ),
+        );
       const format = o.format ?? "text";
       const paged = o.limit !== undefined || o.cursor !== undefined;
       if (!["text", "markdown", "json", "csv"].includes(format))
@@ -1119,7 +1317,11 @@ export function commands(root: Command, register: Register) {
           o.outline ||
           locations.some((k) => o[k] !== undefined))
       )
-        throw usage("cat <file...> --format text|markdown");
+        throw usage(
+          t(
+            "多文件只支持 text 或 markdown。版本、选区、大纲、分页和正文预算限单文件。部分成功退出 10。",
+          ),
+        );
       validateCat(o);
       if (o.line !== undefined && o.lines !== undefined)
         throw usage("--line / --lines");
@@ -1150,45 +1352,17 @@ export function commands(root: Command, register: Register) {
         !o.lines &&
         !o.path &&
         format !== "json";
-      const entries: Awaited<ReturnType<typeof readText>>[] = [];
-      const errors: { path: string; code: string }[] = [];
-      for (const [index, path] of paths.entries()) {
-        try {
-          const entry = await readText(ctx, inputs[index], plain);
-          if (plain) {
-            // Flush only verified inputs. A later failure cannot corrupt previous output.
-            for (const chunk of entry.text_chunks ?? [])
-              await writeChunk(chunk);
-          } else entries.push(entry);
-        } catch (e) {
-          if (paths.length === 1) throw e;
-          const code = e instanceof CliError ? e.code : "READ_FAILED";
-          errors.push({ path, code });
-          if (!ctx.opts.json)
-            process.stderr.write(JSON.stringify({ path, code }) + "\n");
-        }
+      if (paths.length > 1)
+        return readMany(ctx, paths, inputs, plain, !!transform, o);
+      const entry = await readText(ctx, inputs[0], plain);
+      if (plain) {
+        for (const chunk of entry.text_chunks ?? []) await writeChunk(chunk);
+        return { text_chunks: [] };
       }
-      if (errors.length) process.exitCode = 10;
-      if (plain) return { text_chunks: [] };
-      if (ctx.opts.dryRun)
-        return paths.length === 1
-          ? entries[0]
-          : { dry_run: true, items: entries, errors };
-      const chunks = entries.flatMap((e) => e.text_chunks ?? []);
-      const { text_chunks: _, ...meta } = entries[0] ?? {};
-      const metadata = paths.length === 1 ? meta : { errors };
-      if (
-        chunks.reduce((n, v) => n + v.length, 0) >
-        bufferConstants.MAX_STRING_LENGTH - 1024 * 1024
-      )
-        fail(
-          "TEXT_SIZE_LIMIT",
-          t(
-            "文本超过单个 JSON 字符串的运行时大小限制；请使用普通文本输出或 get",
-          ),
-        );
-      const raw = chunks.join("");
-      if (paths.length === 1 && meta.source !== "original_text") {
+      if (ctx.opts.dryRun) return entry;
+      const { text_chunks, ...meta } = entry;
+      const raw = joinedText(text_chunks ?? []);
+      if (meta.source !== "original_text") {
         const text = transform
           ? displayLines(raw.match(/[^\n]*\n|[^\n]+$/g) ?? [], o)
           : raw;
@@ -1240,17 +1414,13 @@ export function commands(root: Command, register: Register) {
         }
       }
       return {
-        ...metadata,
+        ...meta,
         text,
         content,
-        ...(paths.length === 1
-          ? {
-              next_cursor,
-              coverage: { total, returned: lines.length, offset },
-              missing: [],
-              status: total ? "ready" : "empty",
-            }
-          : {}),
+        next_cursor,
+        coverage: { total, returned: lines.length, offset },
+        missing: [],
+        status: total ? "ready" : "empty",
       };
     },
     (c) =>
@@ -1275,6 +1445,18 @@ export function commands(root: Command, register: Register) {
         .option("--limit <n>", t("每次返回 1 至 100 项，需配合 --json"))
         .option("--cursor <token>", t("继续游标"))
         .addHelpText("after", t("仅访问已有内容，不会创建转换或识别任务。"))
+        .addHelpText(
+          "after",
+          t(
+            "多文件只支持 text 或 markdown。版本、选区、大纲、分页和正文预算限单文件。部分成功退出 10。",
+          ),
+        )
+        .addHelpText(
+          "after",
+          t(
+            "固定版本或选区须逐份读取，请对每个引用分别运行 deckflow cat REF --json。",
+          ),
+        )
         .option("-n, --number")
         .option("-b, --number-nonblank")
         .option("-s, --squeeze-blank")
@@ -1532,7 +1714,7 @@ export function commands(root: Command, register: Register) {
       const row = await resolveObject(ctx, source);
       if (row.id === "root") throw usage(t("不能移动根目录"));
       guard(row, o);
-      const d = await destination(ctx, path, row.name);
+      const d = await renameDestination(ctx, row, path);
       if (d.target)
         fail(
           o.force ? "UNSUPPORTED_OPERATION" : "OBJECT_EXISTS",
@@ -1542,14 +1724,7 @@ export function commands(root: Command, register: Register) {
       if (row.kind === "directory" && d.path.startsWith(row.path + "/"))
         throw usage(t("不能移动到自身后代"));
       const parent = row.kind === "file" ? row.folderId : row.parentId;
-      const renamed = d.name !== row.name,
-        moved = (parent ?? null) !== d.parentId;
-      if (
-        row.kind === "file" &&
-        renamed &&
-        extname(row.name) !== extname(d.name)
-      )
-        throw usage(t("不能修改文件后缀"));
+      const moved = (parent ?? null) !== d.parentId;
       if (moved) return move(ctx, row, d, o);
       const plan = await localPlan(ctx, row, d, o);
       if (ctx.opts.dryRun) return plan;
@@ -2129,6 +2304,40 @@ export function commands(root: Command, register: Register) {
     async (ctx, [path = "/"], o) => {
       if (advancedFind(o)) return discover(ctx, path, o, true);
       const { limit } = pagination(o);
+      const folder = isContainerReference(path);
+      const input = await readInput(
+        ctx,
+        folder ? await containerPath(ctx, path) : path,
+        o,
+        "info",
+      );
+      if (
+        input.ref &&
+        (input.ref.child ||
+          input.ref.selectors ||
+          o.type ||
+          o.after ||
+          o.before ||
+          o.cursor)
+      )
+        throw unsupported(t("此命令的文档版本或选区引用"));
+      const lookup =
+        !input.ref && (o.type?.includes("/") || (o.name && !o.type));
+      if (lookup) {
+        const address = remote(input.path);
+        const result = await pagedFind(
+          ctx,
+          folder && address.startsWith("id:")
+            ? "folder:" + address.slice(3)
+            : address,
+          o,
+        );
+        if (result) return result;
+        if (!ctx.opts.json)
+          process.stderr.write(
+            t("旧服务未声明名称和 MIME 分页支持，正在按目录遍历。") + "\n",
+          );
+      }
       let resume: FindStep[] = [];
       if (o.cursor) {
         const { trail } = JSON.parse(
@@ -2149,23 +2358,6 @@ export function commands(root: Command, register: Register) {
         resume = trail;
       }
 
-      const folder = isContainerReference(path);
-      const input = await readInput(
-        ctx,
-        folder ? await containerPath(ctx, path) : path,
-        o,
-        "info",
-      );
-      if (
-        input.ref &&
-        (input.ref.child ||
-          input.ref.selectors ||
-          o.type ||
-          o.after ||
-          o.before ||
-          o.cursor)
-      )
-        throw unsupported(t("此命令的文档版本或选区引用"));
       const scope = await resolveObject(
         ctx,
         input.path,
@@ -2197,6 +2389,9 @@ export function commands(root: Command, register: Register) {
         o.before,
       ]);
       pagination(o, pageKey);
+      const titlePrefix = o.name?.split(/[?*]/, 1)[0] ?? "";
+      const fixedLength =
+        o.name && !o.name.includes("*") ? Array.from(o.name).length : undefined;
       const regex = o.name
         ? new RegExp(
             "^" +
@@ -2220,18 +2415,34 @@ export function commands(root: Command, register: Register) {
         before = o.before ? Date.parse(o.before) : undefined;
       for await (const { row: r, trail } of findRows(ctx, scope, resume)) {
         if (regex && !regex.test(r.name)) {
-          const extension =
-            r.kind === "file" &&
-            typeof r.format === "string" &&
-            !["text", "binary", "audio", "video"].includes(r.format)
-              ? "." + r.format
-              : "";
+          if (r.kind !== "file") continue;
+          // Adding a suffix cannot fix a mismatched literal prefix. Avoid a
+          // revision lookup (and a false permission warning) in that case.
+          const stem = r.name + ".";
+          if (!stem.startsWith(titlePrefix) && !titlePrefix.startsWith(stem))
+            continue;
           if (
-            !extension ||
-            r.name.toLowerCase().endsWith(extension.toLowerCase()) ||
-            !regex.test(r.name + extension)
+            fixedLength !== undefined &&
+            Array.from(stem).length >= fixedLength
           )
             continue;
+          const format = String(pinned?.format ?? r.format ?? "").toLowerCase();
+          const family = ["text", "binary", "audio", "video"].includes(format);
+          let extension = dottedExtension(pinned?.extension ?? r.extension);
+          if (!extension && !pinned && r.currentRevisionId) {
+            try {
+              extension = await originalExtension(ctx, r);
+            } catch (error) {
+              const status = (error as { status?: number }).status;
+              if (status !== 403 && status !== 404) throw error;
+              unavailable.push({ id: r.id, path: r.path, status });
+              continue;
+            }
+          }
+          if (extension) r.extension = extension;
+          else if (!family) extension = dottedExtension(format);
+          // Match file.discover even when a title already has a suffix.
+          if (!extension || !regex.test(r.name + extension)) continue;
         }
         if (after !== undefined || before !== undefined) {
           const created = Date.parse(String(r.createdAt));
@@ -2291,7 +2502,11 @@ export function commands(root: Command, register: Register) {
           ...(pinned && { revision_id: pinned.id, metadata_scope: "current" }),
         });
       }
-      const result = { items, next_cursor };
+      const result = {
+        items,
+        next_cursor,
+        ...(lookup && { discovery: "legacy" }),
+      };
       return unavailable.length
         ? { ...result, partial: true, unavailable_items: unavailable }
         : result;
@@ -2466,6 +2681,13 @@ export function commands(root: Command, register: Register) {
       action === "use" ? "use <workspace>" : `${action} [workspace]`,
       t("读取或管理工作空间"),
       async (ctx, [selector], o) => {
+        if (action === "edit") {
+          if (selector !== undefined) checkTarget(ctx, selector);
+          if (o.description !== undefined) throw unsupported(t("空间描述编辑"));
+          if (o.name === undefined) throw usage(t("需要 --name"));
+          if (!o.name.trim() || Array.from(o.name).length > 64)
+            throw usage(t("空间名称须为 1–64 个字符，不能全为空白"));
+        }
         if (action === "members") {
           pagination(o);
           if (selector !== undefined) checkTarget(ctx, selector);
@@ -2498,15 +2720,14 @@ export function commands(root: Command, register: Register) {
           return listing(items, o, JSON.stringify([id, "members"]));
         }
         if (action === "edit") {
-          if (o.description !== undefined) throw unsupported(t("空间描述编辑"));
-          if (!o.name) throw usage(t("需要 --name"));
+          const name = o.name!.trim();
           const action_id = await confirmationId(ctx, o.plan, "space.rename", {
             id,
-            name: o.name,
+            name,
           });
           return ctx.opts.dryRun
-            ? { dry_run: true, action_id, spaceId: id, name: o.name }
-            : api("space.rename", { id, name: o.name });
+            ? { dry_run: true, action_id, spaceId: id, name }
+            : api("space.rename", { id, name });
         }
         const b = await api("billing.detail", { spaceId: id });
         if (action === "balance")
@@ -2536,7 +2757,16 @@ export function commands(root: Command, register: Register) {
       },
       (c) =>
         action === "edit"
-          ? planned(c).option("--name <name>").option("--description <text>")
+          ? planned(c)
+              .option(
+                "--name <name>",
+                t("空间名称须为 1–64 个字符，不能全为空白"),
+              )
+              .option("--description <text>")
+              .addHelpText(
+                "after",
+                t("同时指定工作空间和 --ws 时，两者必须一致。"),
+              )
           : action === "members"
             ? paginate(c)
             : c,

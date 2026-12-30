@@ -2818,6 +2818,7 @@ type SdkType683 = undefined | "name" | "updatedAt";
 type SdkType684 = undefined | "<" | "<=" | "=" | ">" | ">=";
 
 type SdkType679 = {
+  lookupScope?: string;
   starred?: SdkType8;
   shared?: SdkType8;
   tags?: SdkType680;
@@ -2862,6 +2863,8 @@ type SdkType687 = {
 type SdkType686 = SdkType687[];
 
 type SdkType685 = {
+  batchVersion?: 1;
+  discoveryVersion?: 1;
   nextCursor: SdkType12;
   snapshot: string;
   sortBy?: SdkType683;
@@ -3902,6 +3905,177 @@ type SdkType887 = {
   expectedRowVersion?: SdkType18;
   expectedRevisionId?: SdkType7;
 };
+
+type BatchType896 = "move" | "star" | "tag" | "trash";
+
+type BatchType15 = "file" | "folder";
+
+type BatchType12 = null | string;
+
+type BatchType895 = {
+  planId: string;
+  approval: string;
+  idempotencyKey: string;
+  id: string;
+  kind: BatchType896;
+  targetType: BatchType15;
+  name: string;
+  path: string;
+  parentId: BatchType12;
+  revisionId: BatchType12;
+  rowVersion: number;
+};
+
+type BatchType899 = string[];
+
+type BatchType898 = undefined | BatchType899;
+
+type BatchType902 = { name: string; path: string; parentId: BatchType12 };
+
+type BatchType903 = {};
+
+type BatchType901 = BatchType902 & BatchType903;
+
+type BatchType900 = undefined | BatchType901;
+
+type BatchType897 = { create?: BatchType898; destination?: BatchType900 };
+
+type BatchType894 = BatchType895 & BatchType897;
+
+type BatchType893 = BatchType894[];
+
+type BatchType892 = {
+  confirmed: true;
+  items: BatchType893;
+  spaceId: string;
+  tags: BatchType899;
+  expiresAt: string;
+};
+
+type BatchType904 = {};
+
+type BatchType891 = BatchType892 & BatchType904;
+
+type BatchType8 = undefined | false | true;
+
+type BatchType681 = string[];
+
+type BatchType680 = undefined | BatchType681;
+
+type BatchType7 = undefined | string;
+
+type BatchType18 = undefined | number;
+
+type BatchType909 = {
+  starred?: BatchType8;
+  tagIds?: BatchType680;
+  changed?: BatchType8;
+  plan_id?: BatchType7;
+  target_id?: BatchType7;
+  row_version?: BatchType18;
+  entry_id?: BatchType7;
+};
+
+type BatchType908 = undefined | BatchType909;
+
+type BatchType910 =
+  | undefined
+  | "INVALID_ARGUMENT"
+  | "OBJECT_NOT_FOUND"
+  | "PERMISSION_DENIED"
+  | "PLAN_CHANGED"
+  | "SKIPPED";
+
+type BatchType907 = {
+  receipt?: BatchType908;
+  id: string;
+  kind: BatchType896;
+  reason?: BatchType910;
+};
+
+type BatchType906 = BatchType907[];
+
+type BatchType905 = { rows: BatchType906 };
+
+type BatchType915 = {
+  id: string;
+  kind: BatchType896;
+  targetType: BatchType15;
+  name: string;
+  path: string;
+  parentId: BatchType12;
+  revisionId: BatchType12;
+  rowVersion: number;
+};
+
+type BatchType916 = { destination?: BatchType900 };
+
+type BatchType914 = BatchType915 & BatchType916;
+
+type BatchType913 = BatchType914[];
+
+type BatchType912 = {
+  spaceId: string;
+  tags: BatchType899;
+  expiresAt: string;
+  items: BatchType913;
+};
+
+type BatchType917 = {};
+
+type BatchType911 = BatchType912 & BatchType917;
+
+type BatchType923 = undefined | false | true | BatchType681;
+
+type BatchType925 = string[];
+
+type BatchType924 = undefined | BatchType925;
+
+type BatchType928 = {
+  gained: number;
+  lost: number;
+  upgraded: number;
+  downgraded: number;
+};
+
+type BatchType931 = "complete" | "restricted";
+
+type BatchType930 = { coverage: BatchType931; hiddenMembers: number };
+
+type BatchType929 = undefined | BatchType930;
+
+type BatchType927 = {
+  files: number;
+  folders: number;
+  requires_confirmation: boolean;
+  access: BatchType928;
+  access_details?: BatchType929;
+};
+
+type BatchType926 = undefined | BatchType927;
+
+type BatchType922 = {
+  plan_id: string;
+  approval: string;
+  changed: boolean;
+  before?: BatchType923;
+  create?: BatchType924;
+  reuse?: BatchType924;
+  impact?: BatchType926;
+};
+
+type BatchType921 = undefined | BatchType922;
+
+type BatchType920 = {
+  id: string;
+  kind: BatchType896;
+  reason?: BatchType910;
+  check?: BatchType921;
+};
+
+type BatchType919 = BatchType920[];
+
+type BatchType918 = { rows: BatchType919 };
 
 type SdkType885 = SdkType886 & SdkType887;
 
@@ -5893,6 +6067,7 @@ type SdkType1376 = {
 type SdkType1380 = { maxDurationS: number };
 
 type SdkType1253 = {
+  discoveryVersion?: 1;
   enabled: boolean;
   queryLength: SdkType1254;
   filters: SdkType1255;
@@ -10141,6 +10316,8 @@ export type DeckflowApi = {
   "library.archivePreview": { params: SdkType873; result: SdkType876 };
   "library.compress": { params: SdkType877; result: SdkType880 };
   "library.listMarked": { params: SdkType881; result: SdkType884 };
+  "library.batchApply": { params: BatchType891; result: BatchType905 };
+  "library.batchReview": { params: BatchType911; result: BatchType918 };
   "library.setStar": { params: SdkType885; result: SdkType888 };
   "library.updateTags": { params: SdkType889; result: SdkType900 };
   "lifecycle.apply": { params: SdkType901; result: SdkType905 };
@@ -10191,7 +10368,18 @@ export type DeckflowApi = {
   "search.evidence": { params: SdkType1392; result: SdkType1399 };
   "search.find": { params: SdkType1409; result: SdkType1415 };
   "search.largest": { params: SdkType1444; result: SdkType1448 };
-  "search.query": { params: SdkType1451; result: SdkType1415 };
+  "search.query": {
+    params: SdkType1451;
+    result: SdkType1415 & {
+      searchFiles?: {
+        id: string;
+        spaceId: string;
+        currentRevisionId: string | null;
+        path: string | null;
+        format: string | null;
+      }[];
+    };
+  };
   "search.sections": { params: SdkType1455; result: SdkType1458 };
   "search.segment": { params: SdkType1462; result: SdkType1465 };
   "search.transcript": { params: SdkType1466; result: SdkType1469 };

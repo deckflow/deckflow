@@ -11,7 +11,10 @@ const hit = {
   location: { page: 18, imagePage: 16, segmentKind: "slide" },
   evidence: { snippet: "正例" },
 };
-async function fixture(uri: string, answered = true) {
+async function fixture(
+  uri: string | ((api: string) => string),
+  answered = true,
+) {
   cli = await objectCLI(({ route }) => {
     if (route === "/files/f")
       return {
@@ -27,7 +30,9 @@ async function fixture(uri: string, answered = true) {
       eligibleFiles: 1,
       searchedFiles: 1,
     };
-    const hits = [{ ...hit, ref: uri }];
+    const hits = [
+      { ...hit, ref: typeof uri === "string" ? uri : uri(cli.api) },
+    ];
     if (route === "/search/find") return { hits, coverage };
     if (route === "/search/query")
       return {
@@ -60,6 +65,32 @@ afterEach(async () => {
   await cli?.close();
 });
 describe("server evidence references", () => {
+  it.each(["grep", "search", "ask"])(
+    "keeps a bound historical slide in both %s projections",
+    async (command) => {
+      const bound = (api: string) =>
+        ref + "?instance=" + encodeURIComponent(api);
+      await fixture(bound);
+      for (const flags of [["--compact"], ["--fields", "snippet"]]) {
+        const data = await cli.data(
+          command,
+          "正例",
+          ...(command === "ask" ? [ref] : []),
+          ...flags,
+        );
+        const [item] = data.evidence ?? data.items;
+        expect(item).toMatchObject({
+          ref: bound(cli.api),
+          revision_id: "R1",
+          ref_status: "pinned",
+          ref_precision: "page",
+          location: { page: 18, imagePage: 16 },
+        });
+        const reopened = await cli.data("info", item.ref, ...flags);
+        expect(reopened).toMatchObject({ ref: item.ref, revision_id: "R1" });
+      }
+    },
+  );
   it.each(["grep", "search", "ask"])(
     "preserves the same server URI through %s",
     async (command) => {

@@ -24,6 +24,7 @@ const identity = [
   "fragment",
 ];
 const signals = [
+  "discovery",
   "scope",
   "workspace_id",
   "filters",
@@ -114,10 +115,12 @@ function pick(v: Row, keys: Iterable<string>) {
   for (const k of keys) if (Object.hasOwn(v, k)) selected[k] = v[k];
   return selected;
 }
-function localRef(r: unknown) {
-  return typeof r === "string" && r.startsWith("deckflow://")
-    ? r.replace(/\?instance=[^#]*/, "")
-    : r;
+// A listing repeats the API base for every item. The v1 SDK accepts literal
+// ':' and '/' in its query value. Leave all other escapes and selectors alone.
+function compactListingRef(ref: string) {
+  return ref.replace(/\?instance=[^#&]+/, (value) =>
+    value.replaceAll("%3A", ":").replaceAll("%2F", "/"),
+  );
 }
 export function project(command: string, o: Options, json: boolean) {
   if (!commands.has(command) || (!o.compact && o.fields === undefined)) return;
@@ -149,7 +152,8 @@ export function project(command: string, o: Options, json: boolean) {
       "billing_status",
       "requires_confirmation",
     ]);
-    if ("ref" in x) x.ref = localRef(x.ref);
+    if ((command === "ls" || command === "find") && typeof x.ref === "string")
+      x.ref = compactListingRef(x.ref);
     if (!x.ref && v.currentRevisionId)
       x.currentRevisionId = v.currentRevisionId;
     if (row(v.hit))

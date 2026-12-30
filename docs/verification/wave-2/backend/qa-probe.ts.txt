@@ -1,0 +1,115 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { TestDomain, Fixture } from "../../support/domain";
+
+export const old = process.env.QA_SLOT === "old";
+export const say = (event: object) =>
+  process.stdout.write(JSON.stringify(event) + "\n");
+export async function start(d: TestDomain) {
+  const api = await d.server.listen({ host: "127.0.0.1", port: 0 });
+  d.deps.Assets.storageConfigs.local!.publicRoot = api + "/objects";
+  const profile = await mkdtemp(join(tmpdir(), "probe-"));
+  let measured: Record<string, number> = {},
+    down = 0,
+    stamps: number[] = [],
+    parsed: string[] = [];
+
+  d.server.server.on("request", (req, res) => {
+    const route = new URL(req.url!, api);
+    const kind = route.pathname.startsWith("/objects/")
+      ? "objects"
+      : route.pathname.endsWith("parsed")
+        ? "parsed"
+        : route.pathname.endsWith("/discovery")
+          ? "discovery"
+          : route.pathname.endsWith("/folders")
+            ? "folders"
+            : route.pathname.endsWith("/files")
+              ? "files"
+              : route.pathname.endsWith("/query")
+                ? "query"
+                : route.pathname.endsWith("/capabilities")
+                  ? "capabilities"
+                  : route.pathname.includes("/revisions/")
+                    ? "revision"
+                    : "detail";
+    if (kind === "parsed")
+      parsed.push(
+        "offset=" +
+          (route.searchParams.get("cursor")?.split(".").at(-1) ?? 0) +
+          ",limit=" +
+          (route.searchParams.get("limit") ?? "default"),
+      );
+    measured[kind] = (measured[kind] ?? 0) + 1;
+    const then = performance.now();
+    const previous = [res.write, res.end];
+    for (const [i, method] of (["write", "end"] as const).entries()) {
+      (res as any)[method] = function (...args: unknown[]) {
+        const b = args[0];
+        if (typeof b === "string" || b instanceof Uint8Array)
+          down += Buffer.byteLength(b);
+        return Reflect.apply(previous[i], this, args);
+      };
+    }
+    res.on("finish", () => {
+      stamps.push(performance.now() - then);
+    });
+  });
+  return async function probe(
+    f: Fixture,
+    stage: string,
+    args: string[],
+    timeout = 20000,
+    expected: number[] = [0],
+  ) {
+    measured = {};
+    down = 0;
+    stamps = [];
+    parsed = [];
+    const t = performance.now();
+    const { stdout, exit } = await promisify(execFile)(
+      process.execPath,
+      [process.env.DECKFLOW_TEST_BINARY!, ...args, "--json", "--no-input"],
+      {
+        cwd: profile,
+        env: {
+          HOME: profile,
+          USERPROFILE: profile,
+          XDG_CONFIG_HOME: profile,
+          DECKFLOW_API_URL: api,
+          DECKFLOW_WORKSPACE: f.space.id,
+          DECKFLOW_TOKEN: f.token,
+          DECKFLOW_LANG: "en",
+        },
+        timeout,
+        maxBuffer: 16 * 1024 * 1024,
+      },
+    )
+      .then((r) => ({ stdout: r.stdout, exit: 0 }))
+      .catch((e) => ({ stdout: e.stdout, exit: e.killed ? -1 : e.code }));
+    const ms = +(performance.now() - t).toFixed(2);
+    const response = JSON.parse(stdout || "{}");
+    const data = response.data ?? {};
+    const record = {
+      stage,
+      exit,
+      ms,
+      code: response.error?.code,
+      items: data.items?.length,
+      partial: data.partial,
+      requests: Object.values(measured).reduce((x, y) => x + y, 0),
+      measured,
+      httpBodyBytes: down,
+      stdoutBytes: Buffer.byteLength(stdout ?? ""),
+      serverMs: +stamps.reduce((x, y) => x + y, 0).toFixed(2),
+      parsed: parsed.length ? parsed : undefined,
+    };
+    say(record);
+    expect(expected).toContain(exit);
+    expect(measured.objects).toBeUndefined();
+    return { data, record, response };
+  };
+}

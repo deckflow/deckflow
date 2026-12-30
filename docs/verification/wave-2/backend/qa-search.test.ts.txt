@@ -1,0 +1,142 @@
+import { bootDomain } from "../../support/domain";
+import { start, old, say } from "./qa-probe";
+import { PDFDocument } from "pdf-lib";
+import { createHash } from "node:crypto";
+import { searchArtifacts } from "../../adapter/artifacts";
+
+it("matches and resumes a 200-page PDF in order", async () => {
+  const d = await bootDomain();
+  try {
+    const f = await d.fixture(),
+      probe = await start(d);
+    const pdf = await PDFDocument.create();
+    const pages = Array.from({ length: 200 }, (_, i) => ({ index: i + 1 }));
+    const elements = pages.map(({ index: page }) => ({
+      page,
+      order: 1,
+      type: "text",
+      text:
+        "section😸 " +
+        page +
+        " " +
+        (page % 2 ? "evidence" : "other") +
+        " " +
+        (page === 199 ? "tailword " : "") +
+        "x".repeat(3600),
+    }));
+    for (const e of elements)
+      pdf.addPage([600, 400]).drawText("Section " + e.page);
+    const bytes = Buffer.from(await pdf.save()),
+      file = await d.createFile(f, "chapters.pdf", bytes);
+    const data = Buffer.from(
+      JSON.stringify({
+        format: "pdf",
+        schemaVersion: "result.v3",
+        source: {
+          sha256: createHash("sha256").update(bytes).digest("hex"),
+          bytes: bytes.length,
+        },
+        pages: 200,
+        document: { pages, elements },
+        resources: [],
+      }),
+    );
+    await searchArtifacts(d.deps).record(
+      {
+        spaceId: f.space.id,
+        fileId: file.id,
+        revisionId: file.currentRevisionId,
+      },
+      "extractedContent",
+      "slave:result.v3",
+      { name: "extractedContent", data, mediaType: "application/json" },
+      "replace",
+    );
+    const grep = (term: string) => [
+      "grep",
+      term,
+      "id:" + file.id,
+      "--revision",
+      file.currentRevisionId,
+      "--literal",
+      "--limit",
+      "10",
+    ];
+    for (let round = 0; round < 5; round++) {
+      let cursor: string | undefined;
+      for (let page = 0; page < 3; page++) {
+        const { data, record } = await probe(f, "grep-" + round + "-" + page, [
+          ...grep("evidence"),
+          ...(cursor ? ["--cursor", cursor] : []),
+        ]);
+        expect(data.items.map((r: any) => r.location.page)).toEqual(
+          Array.from({ length: 10 }, (_, k) => 1 + 2 * (10 * page + k)),
+        );
+        expect(
+          data.items.every(
+            (r: any) =>
+              r.revision_id === file.currentRevisionId &&
+              r.file_id === file.id &&
+              r.matched_text === "evidence",
+          ),
+        ).toBe(true);
+        expect(data.next_cursor).toBeTruthy();
+        cursor = data.next_cursor;
+        if (!old) expect(record.measured.parsed).toBeLessThanOrEqual(2);
+      }
+    }
+    for (const term of ["tailword", "neverpresent"]) {
+      const { data } = await probe(f, "grep-" + term, grep(term));
+      expect(data.items.map((r: any) => r.location.page)).toEqual(
+        term === "tailword" ? [199] : [],
+      );
+    }
+  } finally {
+    await d.close();
+  }
+}, 90000);
+it("ranks 10 documents with authoritative paths and current versions", async () => {
+  const d = await bootDomain();
+  try {
+    const f = await d.fixture(),
+      probe = await start(d);
+    await d.request(f.token, "PUT", f.base + "/search/settings", {
+      switches: { text: true },
+    });
+    const files = [];
+    for (let i = 0; i < 10; i++)
+      files.push(
+        await d.createFile(
+          f,
+          "doc-" + i + ".txt",
+          "quarterly zebra report " + i + " sales.",
+        ),
+      );
+    await d.settle();
+    for (let i = 0; i < 5; i++) {
+      const { data, record } = await probe(f, "rank-" + i, [
+        "search",
+        "quarterly",
+        "/",
+        "--mode",
+        "lexical",
+        "--limit",
+        "10",
+      ]);
+      expect(data.items.map((r: any) => r.file_id).sort()).toEqual(
+        files.map((x) => x.id).sort(),
+      );
+      for (const row of data.items) {
+        const k = files.findIndex((x) => x.id === row.file_id);
+        expect(row).toMatchObject({
+          revision_status: "current",
+          current_revision_id: files[k].currentRevisionId,
+          path: "/doc-" + k,
+        });
+      }
+      if (!old) expect(record.requests).toBeLessThanOrEqual(2);
+    }
+  } finally {
+    await d.close();
+  }
+}, 90000);

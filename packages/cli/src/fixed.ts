@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Command } from "commander";
 import lockfile from "proper-lockfile";
 import { CliError, type Context, readJson, saveJson, usage } from "./core.js";
-import { discover } from "./discovery.js";
+import { batchVersion, discover } from "./discovery.js";
 import { t } from "./i18n.mjs";
 import {
   containerPath,
@@ -160,6 +160,7 @@ export async function select(
   scope: string | undefined,
   o: Options,
   download = false,
+  onPage?: (available: boolean) => void,
 ) {
   const items = new Map<string, Picked>();
   const add = (row: Picked) => {
@@ -192,6 +193,7 @@ export async function select(
         ("subset" in page && page.subset !== "children")
       )
         stale();
+      onPage?.(batchVersion in page && page[batchVersion] === 1);
       if (frozen && frozen !== page.snapshot) stale();
       frozen = page.snapshot;
       for (const row of page.items) add(snapshot(row as ObjectRow));

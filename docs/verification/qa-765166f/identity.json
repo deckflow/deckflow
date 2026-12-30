@@ -1,0 +1,615 @@
+[
+  {
+    "label": "unconfigured",
+    "args": ["ls", "/"],
+    "envKeys": [],
+    "exit": 3,
+    "ok": false,
+    "code": "UNAUTHENTICATED",
+    "meta": null,
+    "request": []
+  },
+  {
+    "label": "login-exchange",
+    "args": ["auth", "login", "--no-browser"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "account": "A",
+    "environmentActive": false,
+    "request": [
+      "POST /api/cli/authorizations",
+      "POST /api/cli/authorizations/exchange"
+    ]
+  },
+  {
+    "label": "saved-A",
+    "args": ["config", "get", "space"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "value": "alpha",
+    "request": []
+  },
+  {
+    "label": "login-old-server",
+    "args": ["auth", "login", "--no-browser"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "account": "B",
+    "environmentActive": false,
+    "request": [
+      "POST /api/cli/authorizations",
+      "POST /api/cli/authorizations/exchange",
+      "GET /api/user"
+    ]
+  },
+  {
+    "label": "saved-B",
+    "args": ["config", "get", "space"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "value": "beta",
+    "request": []
+  },
+  {
+    "label": "switch-preview",
+    "args": ["auth", "switch", "--user", "A", "--dry-run"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "verified": ["arguments"],
+    "omitted": ["authorization_at_execution"],
+    "request": []
+  },
+  {
+    "label": "switch-unchanged",
+    "args": ["config", "get", "space"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "value": "beta",
+    "request": []
+  },
+  {
+    "label": "switch-A",
+    "args": ["auth", "switch", "--user", "A"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "account": "A",
+    "request": []
+  },
+  {
+    "label": "fallback-A",
+    "args": ["ls", "/"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "request": ["GET /api/spaces/alpha", "POST /api/spaces/alpha/discovery"]
+  },
+  {
+    "label": "override-env",
+    "args": ["ls", "/"],
+    "envKeys": ["DECKFLOW_WORKSPACE"],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "request": ["POST /api/spaces/beta/discovery"]
+  },
+  {
+    "label": "override-flag",
+    "args": ["--ws", "alpha", "ls", "/"],
+    "envKeys": ["DECKFLOW_WORKSPACE"],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "request": ["POST /api/spaces/alpha/discovery"]
+  },
+  {
+    "label": "original-saved",
+    "args": ["config", "get", "space"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "value": "alpha",
+    "request": []
+  },
+  {
+    "label": "env-owner",
+    "args": ["ls", "/"],
+    "envKeys": ["DECKFLOW_TOKEN"],
+    "exit": 2,
+    "ok": false,
+    "code": "WORKSPACE_REQUIRED",
+    "meta": null,
+    "request": ["GET /api/my/spaces"]
+  },
+  {
+    "label": "revoked-list",
+    "args": ["ls", "/"],
+    "envKeys": [],
+    "exit": 3,
+    "ok": false,
+    "code": "WORKSPACE_UNAVAILABLE",
+    "meta": null,
+    "request": ["GET /api/spaces/alpha"]
+  },
+  {
+    "label": "revoked-mkdir",
+    "args": ["mkdir", "/Demo"],
+    "envKeys": [],
+    "exit": 3,
+    "ok": false,
+    "code": "WORKSPACE_UNAVAILABLE",
+    "meta": null,
+    "request": ["GET /api/spaces/alpha"]
+  },
+  {
+    "label": "login-null",
+    "args": ["auth", "login", "--no-browser"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "account": "A",
+    "environmentActive": false,
+    "request": [
+      "POST /api/cli/authorizations",
+      "POST /api/cli/authorizations/exchange"
+    ]
+  },
+  {
+    "label": "saved-null",
+    "args": ["config", "get", "space"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "value": "alpha",
+    "request": []
+  },
+  {
+    "label": "positional-members",
+    "args": ["--ws", "alpha", "ws", "members", "beta"],
+    "envKeys": [],
+    "exit": 2,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "meta": null,
+    "request": []
+  },
+  {
+    "label": "positional-rm",
+    "args": ["--ws", "alpha", "ws", "rm", "beta", "--dry-run"],
+    "envKeys": [],
+    "exit": 2,
+    "ok": false,
+    "code": "INVALID_ARGUMENT",
+    "meta": null,
+    "request": []
+  },
+  {
+    "label": "positional-info",
+    "args": ["--ws", "alpha", "ws", "info", "beta"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "target": "beta",
+    "name": "Alternative",
+    "request": ["GET /api/spaces/beta"]
+  },
+  {
+    "label": "positional-preview",
+    "args": [
+      "--ws",
+      "alpha",
+      "ws",
+      "edit",
+      "beta",
+      "--name",
+      "Renamed",
+      "--dry-run"
+    ],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "workspace": "beta",
+    "target": "beta",
+    "name": "Renamed",
+    "verified": ["arguments"],
+    "omitted": ["authorization_at_execution"],
+    "request": []
+  },
+  {
+    "label": "positional-edit",
+    "args": ["--ws", "alpha", "ws", "edit", "beta", "--name", "Renamed"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "target": "beta",
+    "name": "Renamed",
+    "request": ["PUT /api/spaces/beta/name"],
+    "updated": {
+      "alpha": "Primary",
+      "beta": "Renamed"
+    }
+  },
+  {
+    "label": "verify-edited",
+    "args": ["ws", "info", "beta"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "target": "beta",
+    "name": "Renamed",
+    "request": ["GET /api/spaces/beta"]
+  },
+  {
+    "label": "positional-use",
+    "args": ["--ws", "alpha", "ws", "use", "beta"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "workspace": "beta",
+    "request": ["GET /api/spaces/beta"]
+  },
+  {
+    "label": "saved-after-use",
+    "args": ["config", "get", "space"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "value": "beta",
+    "request": []
+  },
+  {
+    "label": "next-default",
+    "args": ["ls", "/"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "request": ["GET /api/spaces/beta", "POST /api/spaces/beta/discovery"]
+  },
+  {
+    "label": "navigate-via-env",
+    "args": ["ws", "use", "alpha"],
+    "envKeys": ["DECKFLOW_WORKSPACE"],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "workspace": "alpha",
+    "request": ["GET /api/spaces/alpha"]
+  },
+  {
+    "label": "next-via-env",
+    "args": ["ls", "/"],
+    "envKeys": ["DECKFLOW_WORKSPACE"],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "request": ["POST /api/spaces/beta/discovery"]
+  },
+  {
+    "label": "config-via-env",
+    "args": ["config", "get", "space"],
+    "envKeys": ["DECKFLOW_WORKSPACE"],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "value": "alpha",
+    "request": []
+  },
+  {
+    "label": "mismatch-env",
+    "args": ["--ws", "alpha", "ws", "edit", "--name", "Primary"],
+    "envKeys": ["DECKFLOW_WORKSPACE"],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "target": "alpha",
+    "name": "Primary",
+    "request": ["PUT /api/spaces/alpha/name"]
+  },
+  {
+    "label": "explicit-alpha-plan",
+    "args": ["ws", "edit", "alpha", "--name", "After", "--dry-run"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "workspace": "alpha",
+    "target": "alpha",
+    "name": "After",
+    "verified": ["arguments"],
+    "omitted": ["authorization_at_execution"],
+    "request": []
+  },
+  {
+    "label": "wrong-plan",
+    "args": [
+      "--ws",
+      "alpha",
+      "ws",
+      "edit",
+      "beta",
+      "--name",
+      "After",
+      "--plan",
+      "[preflight]"
+    ],
+    "envKeys": [],
+    "exit": 4,
+    "ok": false,
+    "code": "PLAN_CHANGED",
+    "meta": null,
+    "request": []
+  },
+  {
+    "label": "positional-edit-trailing",
+    "args": ["ws", "edit", "beta", "--name", "Trailing", "--ws", "alpha"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "target": "beta",
+    "name": "Trailing",
+    "request": ["PUT /api/spaces/beta/name"],
+    "updated": {
+      "alpha": "Primary",
+      "beta": "Trailing"
+    }
+  },
+  {
+    "label": "verify-trailing",
+    "args": ["ws", "info", "beta"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "target": "beta",
+    "name": "Trailing",
+    "request": ["GET /api/spaces/beta"]
+  },
+  {
+    "label": "blank-preview",
+    "args": ["ws", "edit", "alpha", "--name", "   ", "--dry-run"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "workspace": "alpha",
+    "target": "alpha",
+    "name": "   ",
+    "verified": ["arguments"],
+    "omitted": ["authorization_at_execution"],
+    "request": []
+  },
+  {
+    "label": "blank-actual",
+    "args": ["ws", "edit", "alpha", "--name", "   "],
+    "envKeys": [],
+    "exit": 2,
+    "ok": false,
+    "code": "INVALID_PARAMETER",
+    "meta": null,
+    "request": ["PUT /api/spaces/alpha/name"]
+  },
+  {
+    "label": "oversize-preview",
+    "args": [
+      "ws",
+      "edit",
+      "alpha",
+      "--name",
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "--dry-run"
+    ],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "workspace": "alpha",
+    "target": "alpha",
+    "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "verified": ["arguments"],
+    "omitted": ["authorization_at_execution"],
+    "request": []
+  },
+  {
+    "label": "oversize-actual",
+    "args": [
+      "ws",
+      "edit",
+      "alpha",
+      "--name",
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    ],
+    "envKeys": [],
+    "exit": 2,
+    "ok": false,
+    "code": "INVALID_PARAMETER",
+    "meta": null,
+    "request": ["PUT /api/spaces/alpha/name"]
+  },
+  {
+    "label": "saved-before-disabled",
+    "args": ["config", "get", "space"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "value": "alpha",
+    "request": []
+  },
+  {
+    "label": "disabled-404-use",
+    "args": ["ws", "use", "beta"],
+    "envKeys": [],
+    "exit": 4,
+    "ok": false,
+    "code": "OBJECT_NOT_FOUND",
+    "meta": null,
+    "request": ["GET /api/spaces/beta"]
+  },
+  {
+    "label": "disabled-404-config",
+    "args": ["config", "set", "space", "beta"],
+    "envKeys": [],
+    "exit": 4,
+    "ok": false,
+    "code": "OBJECT_NOT_FOUND",
+    "meta": null,
+    "request": ["GET /api/spaces/beta"]
+  },
+  {
+    "label": "saved-after-404",
+    "args": ["config", "get", "space"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "value": "alpha",
+    "request": []
+  },
+  {
+    "label": "disabled-use",
+    "args": ["ws", "use", "beta"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "workspace": "beta",
+    "request": ["GET /api/spaces/beta"]
+  },
+  {
+    "label": "saved-after-disabled",
+    "args": ["config", "get", "space"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "value": "beta",
+    "request": []
+  },
+  {
+    "label": "next-disabled",
+    "args": ["ls", "/"],
+    "envKeys": [],
+    "exit": 3,
+    "ok": false,
+    "code": "WORKSPACE_UNAVAILABLE",
+    "meta": null,
+    "request": ["GET /api/spaces/beta"]
+  },
+  {
+    "label": "restore-active",
+    "args": ["ws", "use", "alpha"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "alpha",
+    "workspace": "alpha",
+    "request": ["GET /api/spaces/alpha"]
+  },
+  {
+    "label": "disabled-config",
+    "args": ["config", "set", "space", "beta"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "value": "beta",
+    "request": ["GET /api/spaces/beta"]
+  },
+  {
+    "label": "next-config-disabled",
+    "args": ["ls", "/"],
+    "envKeys": [],
+    "exit": 3,
+    "ok": false,
+    "code": "WORKSPACE_UNAVAILABLE",
+    "meta": null,
+    "request": ["GET /api/spaces/beta"]
+  },
+  {
+    "label": "disabled-explicit",
+    "args": ["ls", "/", "--ws", "beta"],
+    "envKeys": [],
+    "exit": 0,
+    "ok": true,
+    "meta": "beta",
+    "request": ["POST /api/spaces/beta/discovery"]
+  },
+  {
+    "label": "env-revoke-preview",
+    "args": ["auth", "logout", "--revoke", "--dry-run"],
+    "envKeys": ["DECKFLOW_TOKEN"],
+    "exit": 0,
+    "ok": true,
+    "meta": null,
+    "verified": ["arguments"],
+    "omitted": ["authorization_at_execution"],
+    "request": []
+  },
+  {
+    "label": "env-revoke",
+    "args": ["auth", "logout", "--revoke"],
+    "envKeys": ["DECKFLOW_TOKEN"],
+    "exit": 2,
+    "ok": false,
+    "code": "AUTH_ENV_OVERRIDE",
+    "meta": null,
+    "request": []
+  },
+  {
+    "label": "env-logout-preview",
+    "args": ["auth", "logout", "--dry-run"],
+    "envKeys": ["DECKFLOW_TOKEN"],
+    "exit": 0,
+    "ok": true,
+    "meta": null,
+    "verified": ["arguments"],
+    "omitted": ["authorization_at_execution"],
+    "request": []
+  },
+  {
+    "label": "env-logout",
+    "args": ["auth", "logout"],
+    "envKeys": ["DECKFLOW_TOKEN"],
+    "exit": 0,
+    "ok": true,
+    "meta": null,
+    "removed": true,
+    "environmentActive": true,
+    "request": []
+  },
+  {
+    "label": "after-env-logout",
+    "args": ["ls", "/"],
+    "envKeys": [],
+    "exit": 3,
+    "ok": false,
+    "code": "UNAUTHENTICATED",
+    "meta": null,
+    "request": []
+  }
+]

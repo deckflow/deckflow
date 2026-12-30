@@ -1,4 +1,20 @@
 export default {
+  "执行回执为 full 或 summary，默认 full":
+    "Return a full or summary execution receipt (default full)",
+  "旧服务未声明名称和 MIME 分页支持，正在按目录遍历。":
+    "This service does not advertise paged name and MIME search. Traversing directories.",
+  "按名称和 MIME 分页查找": "Paged name and MIME search",
+  预览图片无法解码: "Cannot decode the preview image",
+  "空间名称须为 1–64 个字符，不能全为空白":
+    "Workspace names must have 1–64 characters and include a non-whitespace character",
+  "同时指定工作空间和 --ws 时，两者必须一致。":
+    "If both a workspace and --ws are supplied, they must match.",
+  解析结果的覆盖范围与返回内容不一致:
+    "Parsed coverage does not match the returned content",
+  "固定版本或选区须逐份读取，请对每个引用分别运行 deckflow cat REF --json。":
+    "Read pinned revisions or selections separately. Run deckflow cat REF --json for each reference.",
+  "多文件只支持 text 或 markdown。版本、选区、大纲、分页和正文预算限单文件。部分成功退出 10。":
+    "Multiple files support text or markdown only. Use a single input for revisions, selections, outlines, pagination and content budgets. Partial success exits 10.",
   读取条件写入的对象版本令牌:
     "Read the object version token for conditional writes",
   "仅预检摘要，显示冲突、阻塞、权限影响及到期时间":

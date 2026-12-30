@@ -9,7 +9,14 @@ import { CliError, type Context, integer, usage } from "./core.js";
 import { evidenceReference } from "./evidence.js";
 import { t } from "./i18n.mjs";
 import { referenceBinding } from "./references.js";
-import { file, paginate, type Add, type ObjectRow } from "./runtime.js";
+import { file, paginate, type Add } from "./runtime.js";
+
+type SearchFile = {
+  currentRevisionId?: string | null;
+  format?: unknown;
+  path: string | null;
+  path_status?: string;
+};
 
 type Scope =
   | { type: "space" }
@@ -156,7 +163,34 @@ export function registerSearch(root: Command, add: Add, scopeOf: ScopeOf) {
           { mode, coverage, sources },
         );
       const binding = await referenceBinding(ctx);
-      const objects = new Map<string, ObjectRow | null>();
+      const objects = new Map<string, SearchFile | null>();
+      const { searchFiles, ...provenance } = raw;
+      if (searchFiles !== undefined) {
+        const ids = new Set((raw.hits ?? []).map((hit) => hit.fileId));
+        const mismatch = () =>
+          new CliError(
+            "REFERENCE_MISMATCH",
+            t("引用无效、不受支持或不属于当前实例和工作区"),
+            6,
+          );
+        if (!Array.isArray(searchFiles)) throw mismatch();
+        for (const entry of searchFiles) {
+          if (
+            !entry ||
+            entry.spaceId !== spaceId ||
+            !ids.delete(entry.id) ||
+            (entry.path !== null &&
+              (typeof entry.path !== "string" ||
+                !entry.path.startsWith("/"))) ||
+            (entry.currentRevisionId !== null &&
+              typeof entry.currentRevisionId !== "string") ||
+            (entry.format !== null && typeof entry.format !== "string")
+          )
+            throw mismatch();
+          objects.set(entry.id, entry);
+        }
+        if (ids.size) throw mismatch();
+      }
       const items = [];
       for (const hit of raw.hits ?? []) {
         let object = objects.get(hit.fileId);
@@ -172,7 +206,10 @@ export function registerSearch(root: Command, add: Add, scopeOf: ScopeOf) {
           objects.set(hit.fileId, object);
         }
         const current = object?.currentRevisionId;
-        const pathAvailable = object && object.path_status !== "unavailable";
+        const pathAvailable =
+          object &&
+          object.path !== null &&
+          object.path_status !== "unavailable";
         const state =
           !current || !hit.revisionId
             ? "unknown"
@@ -218,7 +255,7 @@ export function registerSearch(root: Command, add: Add, scopeOf: ScopeOf) {
             : coverage
               ? "complete"
               : "unknown",
-        provenance: raw,
+        provenance,
       };
     },
     (c) =>

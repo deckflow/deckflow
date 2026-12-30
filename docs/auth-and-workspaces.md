@@ -24,6 +24,8 @@ deckflow ls /
 
 `--ws` 是可选参数。也可运行 `deckflow ws use WORKSPACE_ID` 保存默认值，后续可直接运行 `deckflow ls /`、`deckflow put ./file.txt /file.txt` 等命令。只有需要临时切换空间时才传 `--ws`；显式参数不会修改已保存的默认值。没有任何选择时先登录。只有一个可用空间时，CLI 只在本次调用中使用它。零个、多个候选或列表不完整时返回 `WORKSPACE_REQUIRED`。默认空间失权时返回 `WORKSPACE_UNAVAILABLE`，在写入前停止。 可从 `error.details.candidates` 核对空间 ID、名称和角色，再用 `--ws` 指定。
 
+`ws edit WORKSPACE_ID --name NAME` 的位置参数与各次显式 `--ws` 必须一致，空间 ID 最多 25 个字符。名称长度为 1–64 个 Unicode 码点，至少含一个非空白字符，首尾空白按主站规则去除。预检与执行都在本地检查，预检的 `unverified` 列出仍待确认的权限、目标状态和费用。`auth logout --revoke --dry-run` 同样检查环境身份、活动凭据和凭据类型，不会撤销凭据。
+
 优先级：`--ws` → `DECKFLOW_WORKSPACE` → 用户默认空间。旧 `--space`、`DECKFLOW_SPACE`、`.deckflow.json` 和 `space use --local` 已移除。显示名称不作为 slug；当前接口以稳定空间 ID 使用。
 
 ## 登录、账号与迁移

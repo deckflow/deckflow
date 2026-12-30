@@ -133,7 +133,7 @@ beforeEach(async () => {
           status: "ready",
           snapshot: "fixture-v1",
           items: dryRun ? [] : [slide],
-          coverage: { total: 1, returned: dryRun ? 0 : 1, offset: 0 },
+          coverage: { total: 1, returned: 1, offset: 0 },
           missing: [],
           nextCursor: null,
           ...response,

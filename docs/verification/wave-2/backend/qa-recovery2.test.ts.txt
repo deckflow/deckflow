@@ -1,0 +1,273 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { bootDomain } from "../../support/domain";
+const say = (event: object) =>
+  process.stdout.write(JSON.stringify(event) + "\n");
+it("pins a 103-file tag/move under concurrent rename, replacement, addition and revoked access; recovers only incomplete targets", async () => {
+  const d = await bootDomain();
+  try {
+    const api = await d.server.listen({ host: "127.0.0.1", port: 0 });
+    d.deps.Assets.storageConfigs.local!.publicRoot = api + "/objects";
+    const f = await d.fixture();
+    const actor = await d.user();
+    await d.join(f, actor.user, "restricted");
+    const folder = (name: string) =>
+      d.request(
+        f.token,
+        "POST",
+        f.base + "/folders",
+        { name, parentId: null },
+        201,
+      );
+    const src = await folder("候选");
+    const dest = await folder("归档");
+    const grant = (resourceType: string, resourceId: string, role: string) =>
+      d.request(
+        f.token,
+        "POST",
+        f.base + "/access-grants",
+        { resourceType, resourceId, userId: actor.user.id, role },
+        201,
+      );
+    await grant("folder", src.id, "manager");
+    await grant("folder", dest.id, "editor");
+    const tag = await d.request(f.token, "POST", f.base + "/tags", {
+      name: "Finance",
+      color: "red",
+    });
+    const make = async (index: number, text = "original") => {
+      const obj = await d.createFile(
+        f,
+        "report-" + index + ".txt",
+        text + "-" + index,
+      );
+      const move = {
+        operation: "move",
+        targetType: "file",
+        targetId: obj.id,
+        parentId: src.id,
+        name: "report-" + index,
+        expectedRowVersion: obj.rowVersion,
+      };
+      const review = await d.request(
+        f.token,
+        "POST",
+        f.base + "/lifecycle/review",
+        move,
+      );
+      await d.request(f.token, "POST", f.base + "/lifecycle/apply", {
+        ...move,
+        planId: review.planId,
+        confirmed: true,
+      });
+      return await d.request(f.token, "GET", f.base + "/files/" + obj.id);
+    };
+    const profile = await mkdtemp(join(tmpdir(), "qa-retry-"));
+    let requests = 0;
+    const writes: Record<string, number> = {};
+    const realWrite = d.deps.Assets.write.bind(d.deps.Assets);
+    (d.deps.Assets as any).write = async (...args: any[]) => {
+      const result = await Reflect.apply(realWrite, d.deps.Assets, args);
+      if (args[2] === "library.batchApply")
+        writes[args[1].kind] = (writes[args[1].kind] ?? 0) + 1;
+      return result;
+    };
+    d.server.server.on("request", (req) => {
+      requests++;
+      const route = req.url?.split("?")[0] ?? "";
+      if (route.endsWith("/tags") && req.method === "PUT")
+        writes.tag = (writes.tag ?? 0) + 1;
+      if (route.endsWith("/lifecycle/apply") && req.method === "POST")
+        writes.move = (writes.move ?? 0) + 1;
+    });
+    const invoke = async (stage: string, token: string, ...args: string[]) => {
+      requests = 0;
+      writes.tag = writes.move = 0;
+      const start = performance.now();
+      const { stdout, exit } = await promisify(execFile)(
+        process.execPath,
+        [process.env.DECKFLOW_TEST_BINARY!, ...args, "--json", "--no-input"],
+        {
+          cwd: profile,
+          env: {
+            HOME: profile,
+            USERPROFILE: profile,
+            XDG_CONFIG_HOME: profile,
+            DECKFLOW_API_URL: api,
+            DECKFLOW_WORKSPACE: f.space.id,
+            DECKFLOW_TOKEN: token,
+            DECKFLOW_LANG: "en",
+          },
+          maxBuffer: 8 * 1024 * 1024,
+          timeout: 145000,
+        },
+      )
+        .then((r) => ({ stdout: r.stdout, exit: 0 }))
+        .catch((e) => ({ stdout: e.stdout || e.stderr || "", exit: e.code }));
+      const ms = Math.round(performance.now() - start);
+      const msg = JSON.parse(stdout || "{}"),
+        data = msg.data ?? msg.error?.details ?? {};
+      const failures =
+        data.failures ?? (data.results ?? []).filter((r: any) => !r.ok);
+      const badSteps = failures
+        .slice(0, 3)
+        .map(
+          (r: any) =>
+            r.steps?.map((s: any) => [s.kind, s.state, s.reason]) ?? r.code,
+        );
+      say({
+        stage,
+        exit,
+        ms,
+        requests,
+        writes,
+        bytes: Buffer.byteLength(stdout),
+        code: msg.error?.code,
+        count: data.count,
+        steps: data.steps,
+        completed: data.completed,
+        remaining: data.remaining,
+        blocked: data.blocked,
+        reasons: data.reasons,
+        failures: failures.length,
+        badSteps,
+      });
+      return { data, exit, failures, writes: { ...writes } };
+    };
+    const docs = [];
+    const n = 103;
+    for (let i = 0; i < n; i++) docs.push(await make(i));
+    const prep = await invoke(
+      "preview",
+      actor.token,
+      "batch",
+      "id:" + src.id,
+      "--name",
+      "report-*",
+      "--tag",
+      "id:" + tag.id,
+      "--move",
+      "id:" + dest.id,
+      "--summary",
+    );
+    expect(prep.exit).toBe(0);
+    expect(prep.data.count).toBe(n);
+    expect(prep.data.steps["tag.pending"]).toBe(n);
+    expect(prep.data.steps["move.pending"]).toBe(n);
+    const rename = await invoke(
+      "rename",
+      f.token,
+      "mv",
+      "id:" + docs[0].id,
+      "/候选/revised-0",
+      "--yes",
+    );
+    expect(rename.exit).toBe(0);
+    const replacement = await make(0, "replacement");
+    const late = await make(n, "extra");
+    const deny = await grant("file", docs[1].id, "none");
+    const detail = (doc: any, token = f.token, status = 200) =>
+      d.request(token, "GET", f.base + "/files/" + doc.id, undefined, status);
+    await detail(docs[1], actor.token, 404);
+    const run1 = await invoke(
+      "execute",
+      actor.token,
+      "batch",
+      "--plan",
+      prep.data.plan_id,
+      "--yes",
+      "--receipt",
+      "summary",
+    );
+    const targets = [...docs, replacement, late];
+    async function verify(stage: string) {
+      const counts = {
+        goodMoved: 0,
+        goodTagged: 0,
+        deniedMoved: false,
+        deniedTagged: false,
+        renamedMoved: false,
+        renamedTagged: false,
+        replacedUntouched: true,
+        extraUntouched: true,
+      };
+      for (let i = 0; i < targets.length; i++) {
+        const r = await detail(targets[i]);
+        const moved = r.folderId === dest.id,
+          tagged = r.tagIds.includes(tag.id);
+        if (i === 0) {
+          counts.renamedMoved = moved;
+          counts.renamedTagged = tagged;
+        } else if (i === 1) {
+          counts.deniedMoved = moved;
+          counts.deniedTagged = tagged;
+        } else if (i === n)
+          counts.replacedUntouched = r.folderId === src.id && !tagged;
+        else if (i === n + 1)
+          counts.extraUntouched = r.folderId === src.id && !tagged;
+        else {
+          counts.goodMoved += Number(moved);
+          counts.goodTagged += Number(tagged);
+        }
+      }
+      say({ stage, counts });
+      return counts;
+    }
+    const initialState = await verify("stateAfterFirst");
+    await d.request(
+      f.token,
+      "DELETE",
+      f.base + "/access-grants/" + deny.id,
+      { expectedRowVersion: deny.rowVersion },
+      204,
+    );
+    const retry = await invoke(
+      "rereview",
+      actor.token,
+      "batch",
+      "--plan",
+      prep.data.plan_id,
+      "--summary",
+    );
+    expect(retry.data.plan_id).toBeTruthy();
+    const run2 = await invoke(
+      "retry",
+      actor.token,
+      "batch",
+      "--plan",
+      retry.data.plan_id,
+      "--yes",
+      "--receipt",
+      "summary",
+    );
+    const finalState = await verify("stateAfterRetry");
+    expect(run1.exit).toBe(10);
+    expect(run1.writes).toEqual({ tag: n - 2, move: n - 2 });
+    expect(run2.writes).toEqual({ tag: 1, move: 1 });
+    expect(run1.data).toMatchObject({ completed: 101, remaining: 2 });
+    expect(run2.data).toMatchObject({ completed: 102, remaining: 1 });
+    expect(run1.failures.length).toBe(2);
+    expect(initialState).toEqual({
+      goodMoved: n - 2,
+      goodTagged: n - 2,
+      deniedMoved: false,
+      deniedTagged: false,
+      renamedMoved: false,
+      renamedTagged: false,
+      replacedUntouched: true,
+      extraUntouched: true,
+    });
+    expect(run2.exit).toBe(10);
+    expect(run2.failures.length).toBe(1);
+    expect(finalState).toEqual({
+      ...initialState,
+      deniedMoved: true,
+      deniedTagged: true,
+    });
+  } finally {
+    await d.close();
+  }
+}, 320000);

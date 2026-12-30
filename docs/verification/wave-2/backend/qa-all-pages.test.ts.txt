@@ -1,0 +1,60 @@
+import { bootDomain } from "../../support/domain";
+import { start, old, say } from "./qa-probe";
+async function seed(
+  d: any,
+  f: any,
+  start: number,
+  end: number,
+  folder?: string,
+): Promise<void> {
+  await d.deps.sequelize.db.query(
+    `INSERT INTO "file" ("id","spaceId","folderId","name","nameScope","normalizedName","activeName","creatorId","createdAt","updatedAt","extra")
+     SELECT 'sample_'||n,$1,$2::varchar,name,COALESCE($2::varchar,'root'),name,name,$3,now(),now(),json_build_object('note',repeat('x',256))
+     FROM generate_series($4::int,$5::int) n, LATERAL (SELECT 'sample-'||lpad(n::text,6,'0') AS name) v`,
+    { bind: [f.space.id, folder ?? null, f.user.id, start, end] },
+  );
+}
+it("lists every matching file across 50 successive pages, without gaps or duplicates", async () => {
+  const d = await bootDomain();
+  try {
+    const f = await d.fixture(),
+      probe = await start(d);
+    await seed(d, f, 1, 1000);
+    await d.deps.sequelize.db.query('ANALYZE "file"');
+    const args = ["find", "/", "--name", "sample-*", "--limit", "20"];
+    let cursor: string | undefined,
+      total = 0,
+      requests = 0,
+      bytes = 0;
+    const seen: string[] = [];
+    for (let i = 0; i < 50; i++) {
+      const { data, record } = await probe(f, "full-" + i, [
+        ...args,
+        ...(cursor ? ["--cursor", cursor] : []),
+      ]);
+      expect(data.items).toHaveLength(20);
+      expect(data.partial).not.toBe(true);
+      seen.push(...data.items.map((r: any) => r.id));
+      cursor = data.next_cursor;
+      if (i < 49) expect(cursor).toBeTruthy();
+      if (!old) expect(record.requests).toBeLessThanOrEqual(i === 0 ? 2 : 1);
+      requests += record.requests;
+      total += record.ms;
+      bytes += record.httpBodyBytes;
+    }
+    expect(cursor).toBeFalsy();
+    expect(seen).toEqual(
+      Array.from({ length: 1000 }, (_, k) => "sample_" + (k + 1)),
+    );
+    say({
+      stage: "complete-list",
+      count: seen.length,
+      pages: 50,
+      requests,
+      ms: +total.toFixed(2),
+      httpBodyBytes: bytes,
+    });
+  } finally {
+    await d.close();
+  }
+}, 180000);

@@ -1,0 +1,625 @@
+{
+  "date": "2026-12-30",
+  "environment": "macOS arm64, Node 24.14.1, pnpm 11.21.0, temporary HOME, synthetic local services",
+  "versions": {
+    "deckflow": "0.6.1",
+    "@deckflow/sdk": "0.5.2"
+  },
+  "baseline": "181b73181482abfa06910b4f0a3d3c9cec0ec1f5d7cad54972f56c233496d9da",
+  "candidate": "dcc6092790d25cd561fdd188221114e333652dbae3e46d66f89a4bab6ec1cb50",
+  "archives": {
+    "@deckflow/deckflow-cli": "a3ee75494834f5f9ff52e51d2b64689d53e8fd3e48a8131adc53775633e9dd03",
+    "deckflow": "9fc24b0d6ff6b4cd9ca58d0225229a37927f5bc2985f830f87efe96f9fa8445c",
+    "@deckflow/sdk": "d6c129b1e8fd15cac76a0d79ea0c187f86e9ac6b659f3aab9e5d1fd9c419c5d9"
+  },
+  "source": "765166ffc37132608feb455f45d8b98370d37657",
+  "uncommitted": true,
+  "ci": [
+    "Document and container reference vectors passed with ESM and CommonJS.",
+    "Workspace list and error handling passed with an offline transport.",
+    "All matched files use Prettier code style!",
+    "Test Files  38 passed (38)",
+    "Tests  626 passed (626)",
+    "Test Files  7 passed (7)",
+    "Tests  56 passed (56)",
+    "Test Files  17 passed (17)",
+    "Tests  271 passed | 201 skipped (472)",
+    "Installed bin, help, version and SDK request passed.",
+    "Test Files  7 passed (7)",
+    "Tests  56 passed (56)",
+    "Test Files  17 passed (17)",
+    "Tests  271 passed | 201 skipped (472)",
+    "Installed bin, help, version and SDK request passed."
+  ],
+  "baseline_expected_failures": {
+    "cat-multi.test.ts": [
+      "keeps ordered, independently attributable coverage in text",
+      "keeps ordered, independently attributable coverage in markdown",
+      "retains empty and repeated inputs, including after global line formatting",
+      "identifies a missing page on stderr while retaining literal concatenation",
+      "reports known gaps on preflight without returning body text",
+      "preserves unsuccessful input positions and fails if none succeeded",
+      "does not accept unaccounted gaps or emit that file's bytes",
+      "validates counts and continuation on preflight even without bodies",
+      "rejects inconsistent PDF page identities for duplicate",
+      "rejects inconsistent PDF page identities for reverse",
+      "rejects inconsistent PDF page identities for overlap",
+      "rejects inconsistent PDF page identities for repeatedMissing",
+      "rejects inconsistent PDF page identities for split",
+      "explains pinned inputs without suggesting an incompatible format"
+    ],
+    "original-extension.test.ts": [
+      "retains all txt objects when a matching filter is removed",
+      "retains all md objects when a matching filter is removed",
+      "retains all pdf objects when a matching filter is removed",
+      "respects the original suffix and title in *.PDF",
+      "respects the original suffix and title in *.txt.txt",
+      "uses the exact version, never substitutes txt for the text family",
+      "previews and commits the actual title, keeping the original extension",
+      "rejects changed extensions and conflicts at both supplied and normalized destinations",
+      "marks unavailable extension metadata partial and rejects mismatched revision identities"
+    ],
+    "projection.test.ts": [
+      "measures the whole response, preserves selection metadata and emits each snippet once",
+      "keeps a listed file bound across output modes when another instance has identical IDs"
+    ],
+    "view.test.ts": [
+      "rejects a damaged WebP even when its stored SHA-256 and dimensions match",
+      "reports the damaged page, preserves completed pages and never publishes an invalid grid"
+    ],
+    "workspace-edit.test.ts": [
+      "rejects conflicting --ws occurrences and oversized workspace IDs before requests (preview true)",
+      "rejects conflicting --ws occurrences and oversized workspace IDs before requests (preview false)",
+      "rejects conflicting targets, unusable names and an environment revoke before IO (preview true)",
+      "rejects conflicting targets, unusable names and an environment revoke before IO (preview false)",
+      "keeps valid titles and same-target plans, including Unicode code points"
+    ]
+  },
+  "read": [
+    {
+      "first": "f1",
+      "second": "f2",
+      "format": "text",
+      "exit": 10,
+      "reportsMissing": true,
+      "reportsPartial": true,
+      "keptText": true
+    },
+    {
+      "first": "f2",
+      "second": "f1",
+      "format": "text",
+      "exit": 10,
+      "reportsMissing": true,
+      "reportsPartial": true,
+      "keptText": true
+    },
+    {
+      "first": "f1",
+      "second": "f2",
+      "format": "markdown",
+      "exit": 10,
+      "reportsMissing": true,
+      "reportsPartial": true,
+      "keptText": true
+    }
+  ],
+  "origin": [
+    {
+      "flags": [],
+      "same": "Doc000.txt",
+      "other": null,
+      "exit": 2,
+      "error": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0,
+      "refused": true
+    },
+    {
+      "flags": ["--compact"],
+      "same": "Doc000.txt",
+      "other": null,
+      "exit": 2,
+      "error": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0,
+      "refused": true
+    },
+    {
+      "flags": ["--fields", "name"],
+      "same": "Doc000.txt",
+      "other": null,
+      "exit": 2,
+      "error": "REFERENCE_INSTANCE_MISMATCH",
+      "requests": 0,
+      "refused": true
+    }
+  ],
+  "matching_except_ms": ["v18.17.1", "v22.17.0", "v24.14.1"],
+  "contract": [
+    ["single-partial", 3, 0, null, 2],
+    ["multi-partial", 3, 10, null, 4],
+    ["multi-complete", 3, 0, null, 4],
+    ["multi-all-missing", 3, 4, "OBJECT_NOT_FOUND", 2],
+    ["multi-ref", 3, 2, "INVALID_ARGUMENT", 0],
+    ["multi-ref-budget", 3, 2, "INVALID_ARGUMENT", 0],
+    ["multi-id-dry", 3, 10, null, 4],
+    ["page-87", 3, 0, null, 2],
+    ["inconsistent-coverage", 3, 4, "PARSE_COVERAGE_MISMATCH", 2],
+    ["grep-negative", 3, 0, null, 2],
+    ["bad-date", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-limit", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-limit-folder", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-cursor", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-page", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-view", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-flag", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-sort", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-filter", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-size", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-ask", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-range", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-workspace", 3, 2, "INVALID_ARGUMENT", 0],
+    ["bad-offset", 3, 2, "INVALID_ARGUMENT", 0],
+    ["unsupported", 3, 2, "NOT_IMPLEMENTED", 0],
+    ["auto-choose", 7, 0, null, 3],
+    ["empty-env", 7, 2, "INVALID_REFERENCE", 0],
+    ["directory-name-0", 10, 0, null, 2],
+    ["directory-name-type-0", 10, 0, null, 1],
+    ["directory-name-0", 1000, 0, null, 11],
+    ["directory-name-1", 1000, 0, null, 11],
+    ["directory-name-2", 1000, 0, null, 11],
+    ["directory-name-type-0", 1000, 0, null, 1],
+    ["directory-name-type-1", 1000, 0, null, 1],
+    ["directory-name-type-2", 1000, 0, null, 1],
+    ["directory-name-0", 20000, 0, null, 201],
+    ["directory-name-1", 20000, 0, null, 201],
+    ["directory-name-2", 20000, 0, null, 201],
+    ["directory-name-type-0", 20000, 0, null, 1],
+    ["directory-name-type-1", 20000, 0, null, 1],
+    ["directory-name-type-2", 20000, 0, null, 1],
+    ["directory-name-0", 100000, 0, null, 1001],
+    ["directory-name-1", 100000, 0, null, 1001],
+    ["directory-name-2", 100000, 0, null, 1001],
+    ["directory-name-type-0", 100000, 0, null, 1],
+    ["directory-name-type-1", 100000, 0, null, 1],
+    ["directory-name-type-2", 100000, 0, null, 1]
+  ],
+  "contract_columns": ["label", "size", "exit", "error", "requests"],
+  "identity_columns": ["label", "exit", "error", "requests"],
+  "identity": [
+    ["unconfigured", 3, "UNAUTHENTICATED", 0],
+    ["login-exchange", 0, null, 2],
+    ["saved-A", 0, null, 0],
+    ["login-old-server", 0, null, 3],
+    ["saved-B", 0, null, 0],
+    ["switch-preview", 0, null, 0],
+    ["switch-unchanged", 0, null, 0],
+    ["switch-A", 0, null, 0],
+    ["fallback-A", 0, null, 2],
+    ["override-env", 0, null, 1],
+    ["override-flag", 0, null, 1],
+    ["original-saved", 0, null, 0],
+    ["env-owner", 2, "WORKSPACE_REQUIRED", 1],
+    ["revoked-list", 3, "WORKSPACE_UNAVAILABLE", 1],
+    ["revoked-mkdir", 3, "WORKSPACE_UNAVAILABLE", 1],
+    ["login-null", 0, null, 2],
+    ["saved-null", 0, null, 0],
+    ["positional-members", 2, "INVALID_ARGUMENT", 0],
+    ["positional-rm", 2, "INVALID_ARGUMENT", 0],
+    ["positional-info", 0, null, 1],
+    ["positional-preview", 2, "INVALID_ARGUMENT", 0],
+    ["positional-edit", 2, "INVALID_ARGUMENT", 0],
+    ["verify-edited", 0, null, 1],
+    ["positional-use", 0, null, 1],
+    ["saved-after-use", 0, null, 0],
+    ["next-default", 0, null, 2],
+    ["navigate-via-env", 0, null, 1],
+    ["next-via-env", 0, null, 1],
+    ["config-via-env", 0, null, 0],
+    ["mismatch-env", 0, null, 1],
+    ["explicit-alpha-plan", 0, null, 0],
+    ["wrong-plan", 2, "INVALID_ARGUMENT", 0],
+    ["positional-edit-trailing", 2, "INVALID_ARGUMENT", 0],
+    ["verify-trailing", 0, null, 1],
+    ["blank-preview", 2, "INVALID_ARGUMENT", 0],
+    ["blank-actual", 2, "INVALID_ARGUMENT", 0],
+    ["oversize-preview", 2, "INVALID_ARGUMENT", 0],
+    ["oversize-actual", 2, "INVALID_ARGUMENT", 0],
+    ["saved-before-disabled", 0, null, 0],
+    ["disabled-404-use", 4, "OBJECT_NOT_FOUND", 1],
+    ["disabled-404-config", 4, "OBJECT_NOT_FOUND", 1],
+    ["saved-after-404", 0, null, 0],
+    ["disabled-use", 0, null, 1],
+    ["saved-after-disabled", 0, null, 0],
+    ["next-disabled", 3, "WORKSPACE_UNAVAILABLE", 1],
+    ["restore-active", 0, null, 1],
+    ["disabled-config", 0, null, 1],
+    ["next-config-disabled", 3, "WORKSPACE_UNAVAILABLE", 1],
+    ["disabled-explicit", 0, null, 1],
+    ["env-revoke-preview", 2, "AUTH_ENV_OVERRIDE", 0],
+    ["env-revoke", 2, "AUTH_ENV_OVERRIDE", 0],
+    ["env-logout-preview", 0, null, 0],
+    ["env-logout", 0, null, 0],
+    ["after-env-logout", 3, "UNAUTHENTICATED", 0]
+  ],
+  "scan": {
+    "skill-": {
+      "0": 2,
+      "3": 1
+    },
+    "sparse-": {
+      "1001": 10
+    },
+    "all-name": {
+      "11": 50
+    },
+    "all-typed": {
+      "1": 50
+    }
+  },
+  "daily_probe": {
+    "info": [3],
+    "ls": [1],
+    "find": [4],
+    "recent": [1],
+    "grep": [12],
+    "open": [2]
+  },
+  "cursor_probe": {
+    "grep": [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]
+  },
+  "ranked_probe": {
+    "rank": [11]
+  },
+  "jobs_probe": {
+    "submit": {
+      "n": 1,
+      "ms_p50_p95_p99_max": [160.77, 160.77, 160.77, 160.77],
+      "rssMax": 110002176,
+      "stdout_B": 393,
+      "requests": 4,
+      "reqBody_B": 289,
+      "respBody_B": 260,
+      "reqHTTP_B": 1581,
+      "respHTTP_B": 956,
+      "retries": 0,
+      "success": 1,
+      "receipt_B": 282
+    },
+    "progress": {
+      "n": 1,
+      "ms_p50_p95_p99_max": [124.74, 124.74, 124.74, 124.74],
+      "rssMax": 88653824,
+      "stdout_B": 217,
+      "requests": 1,
+      "reqBody_B": 0,
+      "respBody_B": 96,
+      "reqHTTP_B": 329,
+      "respHTTP_B": 270,
+      "retries": 0,
+      "success": 1,
+      "receipt_B": 0
+    },
+    "recover": {
+      "n": 1,
+      "ms_p50_p95_p99_max": [126.1, 126.1, 126.1, 126.1],
+      "rssMax": 89128960,
+      "stdout_B": 274,
+      "requests": 1,
+      "reqBody_B": 125,
+      "respBody_B": 174,
+      "reqHTTP_B": 469,
+      "respHTTP_B": 348,
+      "retries": 0,
+      "success": 1,
+      "receipt_B": 0
+    },
+    "result": {
+      "n": 1,
+      "ms_p50_p95_p99_max": [127.83, 127.83, 127.83, 127.83],
+      "rssMax": 89292800,
+      "stdout_B": 491,
+      "requests": 1,
+      "reqBody_B": 0,
+      "respBody_B": 268,
+      "reqHTTP_B": 329,
+      "respHTTP_B": 443,
+      "retries": 0,
+      "success": 1,
+      "receipt_B": 0
+    },
+    "firstProgressMs": [286.13, 286.13, 286.13, 286.13],
+    "resultMs": [540.5, 540.5, 540.5, 540.5]
+  },
+  "load_5_bursts": {
+    "1": {
+      "runs": 5,
+      "ok": 5,
+      "p50": 132.73,
+      "p95": 142.25,
+      "p99": 142.25,
+      "max": 142.25
+    },
+    "5": {
+      "runs": 25,
+      "ok": 25,
+      "p50": 135.68,
+      "p95": 142,
+      "p99": 143.86,
+      "max": 143.86
+    },
+    "20": {
+      "runs": 100,
+      "ok": 100,
+      "p50": 317.02,
+      "p95": 344.11,
+      "p99": 352.77,
+      "max": 355.38
+    },
+    "requests": 130,
+    "wrong": 0
+  },
+  "view": {
+    "fixture": {
+      "codecVersion": "1.5.0",
+      "width": 1280,
+      "height": 720,
+      "page": 87,
+      "webpBytes": 308504,
+      "webpSHA256": "a98d042c5b6b7908e3faf74d4b30f2f733bf38b653cb248a34bf5358d9e914e1",
+      "rgbaSHA256": "ac9072a41209d7b8e8d897ce0f680e5ac30e0113c998ae5d128e76f4a0282f39"
+    },
+    "request_trace": [
+      "file",
+      "revision-R1",
+      ["previews", 0, 100],
+      ["previews", 100, 100],
+      ["previews", 86, 1],
+      "image-87"
+    ],
+    "controls": {
+      "DOWNLOAD_INTEGRITY_FAILED": 5,
+      "PREVIEW_DECODE_FAILED": 5
+    },
+    "verified_ms": {
+      "10000000": {
+        "n": 201,
+        "p50": 155.96,
+        "p95": 217.48,
+        "p99": 263.44,
+        "max_rss": 135413760
+      },
+      "300000000": {
+        "n": 201,
+        "p50": 157.17,
+        "p95": 185.44,
+        "p99": 202.95,
+        "max_rss": 133939200
+      }
+    }
+  },
+  "page": [
+    {
+      "bytes": 10000000,
+      "pages": 200,
+      "page": 87,
+      "sourceBytes": 4572,
+      "excerpt": "Overseas revenue: USD -1,230.45 million (*1).",
+      "trace": [
+        {
+          "p": "/files/report",
+          "page": null,
+          "bytes": 143
+        },
+        {
+          "p": "/files/report/revisions/r1/parsed",
+          "page": "87",
+          "bytes": 4880
+        }
+      ],
+      "stdoutBytes": 9836,
+      "missing": {
+        "exit": 2,
+        "code": "PARSE_UNAVAILABLE"
+      },
+      "successes": 201,
+      "p50": 111.69,
+      "p95": 137.91,
+      "p99": 153.36
+    },
+    {
+      "bytes": 300000000,
+      "pages": 200,
+      "page": 87,
+      "sourceBytes": 4572,
+      "excerpt": "Overseas revenue: USD -1,230.45 million (*1).",
+      "trace": [
+        {
+          "p": "/files/report",
+          "page": null,
+          "bytes": 144
+        },
+        {
+          "p": "/files/report/revisions/r1/parsed",
+          "page": "87",
+          "bytes": 4880
+        }
+      ],
+      "stdoutBytes": 9836,
+      "missing": {
+        "exit": 2,
+        "code": "PARSE_UNAVAILABLE"
+      },
+      "successes": 201,
+      "p50": 102.49,
+      "p95": 107.96,
+      "p99": 110.78
+    }
+  ],
+  "page-repeat": [
+    {
+      "bytes": 10000000,
+      "pages": 200,
+      "page": 87,
+      "sourceBytes": 4572,
+      "excerpt": "Overseas revenue: USD -1,230.45 million (*1).",
+      "trace": [
+        {
+          "p": "/files/report",
+          "page": null,
+          "bytes": 143
+        },
+        {
+          "p": "/files/report/revisions/r1/parsed",
+          "page": "87",
+          "bytes": 4880
+        }
+      ],
+      "stdoutBytes": 9836,
+      "missing": {
+        "exit": 2,
+        "code": "PARSE_UNAVAILABLE"
+      },
+      "successes": 201,
+      "p50": 97.42,
+      "p95": 105.85,
+      "p99": 109.23
+    },
+    {
+      "bytes": 300000000,
+      "pages": 200,
+      "page": 87,
+      "sourceBytes": 4572,
+      "excerpt": "Overseas revenue: USD -1,230.45 million (*1).",
+      "trace": [
+        {
+          "p": "/files/report",
+          "page": null,
+          "bytes": 144
+        },
+        {
+          "p": "/files/report/revisions/r1/parsed",
+          "page": "87",
+          "bytes": 4880
+        }
+      ],
+      "stdoutBytes": 9836,
+      "missing": {
+        "exit": 2,
+        "code": "PARSE_UNAVAILABLE"
+      },
+      "successes": 201,
+      "p50": 98.11,
+      "p95": 106.76,
+      "p99": 112.63
+    }
+  ],
+  "page-base": [
+    {
+      "bytes": 10000000,
+      "pages": 200,
+      "page": 87,
+      "sourceBytes": 4572,
+      "excerpt": "Overseas revenue: USD -1,230.45 million (*1).",
+      "trace": [
+        {
+          "p": "/files/report",
+          "page": null,
+          "bytes": 143
+        },
+        {
+          "p": "/files/report/revisions/r1/parsed",
+          "page": "87",
+          "bytes": 4880
+        }
+      ],
+      "stdoutBytes": 9836,
+      "missing": {
+        "exit": 2,
+        "code": "PARSE_UNAVAILABLE"
+      },
+      "successes": 201,
+      "p50": 100.08,
+      "p95": 105.95,
+      "p99": 108.48
+    },
+    {
+      "bytes": 300000000,
+      "pages": 200,
+      "page": 87,
+      "sourceBytes": 4572,
+      "excerpt": "Overseas revenue: USD -1,230.45 million (*1).",
+      "trace": [
+        {
+          "p": "/files/report",
+          "page": null,
+          "bytes": 144
+        },
+        {
+          "p": "/files/report/revisions/r1/parsed",
+          "page": "87",
+          "bytes": 4880
+        }
+      ],
+      "stdoutBytes": 9836,
+      "missing": {
+        "exit": 2,
+        "code": "PARSE_UNAVAILABLE"
+      },
+      "successes": 201,
+      "p50": 99.65,
+      "p95": 107.03,
+      "p99": 109.06
+    }
+  ],
+  "blind": {
+    "results": [
+      {
+        "targetVersion": true,
+        "page": 18,
+        "sha256": "806cd98e944ac25a14f7cae3d8ab052a1de1263a4e8eb7c813829f717cf5509f",
+        "browser": true,
+        "unchanged": true,
+        "quadrant": "lower left",
+        "commands": [
+          ["--help", 0, true],
+          ["find", 0, true],
+          ["cat", 0, true],
+          ["view", 0, true],
+          ["open", 0, true],
+          ["find", 5, false],
+          ["find", 0, false],
+          ["cat", 2, false],
+          ["cat", 2, false],
+          ["find", 0, false],
+          ["cat", 0, false],
+          ["cat", 0, false],
+          ["view", 0, false],
+          ["open", 0, false]
+        ]
+      },
+      {
+        "targetVersion": true,
+        "page": 18,
+        "sha256": "ee658dbc4b481e9b110267f77576e1b043222eb758f1dc42959758c54e91a8c1",
+        "browser": true,
+        "unchanged": true,
+        "quadrant": "upper right",
+        "commands": [
+          ["--help", 0, true],
+          ["find", 0, true],
+          ["grep", 0, true],
+          ["view", 0, true],
+          ["open", 0, true],
+          ["find", 5, false],
+          ["find", 0, false],
+          ["find", 0, false],
+          ["grep", 0, false],
+          ["view", 0, false],
+          ["open", 0, false]
+        ]
+      }
+    ],
+    "images": 2,
+    "forbidden": []
+  }
+}

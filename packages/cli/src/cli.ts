@@ -287,6 +287,7 @@ let commandName: string | undefined;
 let workspaceId: string | undefined;
 const requestId = randomUUID();
 const root = rootCommand(__VERSION__);
+const explicitWorkspaces = new Set<string>();
 
 commands(root, (cmd, run) => {
   cmd.action(async (...values: unknown[]) => {
@@ -318,6 +319,19 @@ commands(root, (cmd, run) => {
       await ctx.serviceAddress("web");
     }
     workspaceId = (await ctx.spaceInfo()).id;
+    if (cmd.parent?.name() === "ws" && cmd.name() === "edit") {
+      if (explicitWorkspaces.size > 1)
+        throw new CliError("INVALID_ARGUMENT", t("确认值必须与空间 ID 一致"));
+      const target = command.processedArgs[0] ?? workspaceId;
+      if (
+        target !== undefined &&
+        (!target.trim() || Array.from(target).length > 25)
+      )
+        throw new CliError("INVALID_ARGUMENT", t("无效对象 ID"), 2, {
+          parameter: "workspace",
+          max_length: 25,
+        });
+    }
     if (cmd.name() !== "capabilities" && cmd.parent?.name() !== "config")
       await ctx.initialize();
     const raw = await run(ctx, values.slice(0, -2) as string[], options);
@@ -337,6 +351,7 @@ commands(root, (cmd, run) => {
       const batch = result as {
         batch: true;
         baseSucceeded?: boolean;
+        receiptSummary?: Record<string, unknown>;
         results: ({ ok: true } | { ok: false; error: unknown })[];
       };
       const results = batch.results.map((item) => {
@@ -344,6 +359,7 @@ commands(root, (cmd, run) => {
         const error = failure(item.error);
         return { ...item, error: error.body, exitCode: error.exit };
       });
+      const output = batch.receiptSummary ?? { ...result, results };
       const first = results.find((item) => !item.ok);
       if (first && "exitCode" in first) {
         const exit =
@@ -356,10 +372,10 @@ commands(root, (cmd, run) => {
             ? t("批量操作部分成功")
             : t("批量操作失败"),
           exit,
-          { ...result, results },
+          output,
         );
       }
-      display({ ...result, results }, Boolean(global.json));
+      display(output, Boolean(global.json));
     } else display(result, Boolean(global.json));
   });
 });
@@ -395,6 +411,9 @@ try {
   const globals = [...root.options];
   function inheritOptions(command: Command) {
     command.enablePositionalOptions();
+    // Commander keeps only the last value, including for flags inherited by
+    // subcommands. Remember each parsed --ws without changing read precedence.
+    command.on("option:ws", (id: string) => explicitWorkspaces.add(id));
     if (command !== root)
       for (const option of globals) {
         if (command.options.some((existing) => existing.long === option.long))

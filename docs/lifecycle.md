@@ -23,6 +23,8 @@ deckflow trash restore id:folder_123 --plan "$RESTORE_ACTION_ID" --yes --no-inpu
 
 同空间移动和改名保留 ID、历史版本、直接授权、标签和个人星标。继承权限随实际位置变化。跨目录移动可以同时改名，命名冲突或无权时整个操作失败。文件后缀保持不变。覆盖和跨空间移动或复制均不支持。
 
+无后缀标题的文件可以只改标题。若目标附带已核实的原件后缀，CLI 会去掉该后缀再提交标题。例如标题为 `notes`、原件为 TXT，目标 `/new-notes.txt` 会在预检中显示为 `/new-notes`。输入目标和实际标题任一冲突时拒绝。不会通过后缀自动补全源路径。
+
 旧客户端直接调用 `file.move`、`folder.move` 或 `trash.restore` 时，如果其他成员将获得访问或权限提升，服务端返回 HTTP 409，保留原状态。自动化集成可使用 `lifecycle.review` 核对影响，取得确认后再用同一计划调用 `lifecycle.apply`。
 
 ## 两种复制

@@ -85,6 +85,16 @@ async function listing(rows = [file], status = 200) {
     if (path === "/folders") return send({ rows: [], count: 0 });
     if (path === "/search/capabilities")
       return send({ enabled: false, filters: { collection: [] } });
+    const revision = rows.find(
+      (r) => path === `/files/${r.id}/revisions/${r.currentRevisionId}`,
+    );
+    if (revision)
+      return send({
+        id: revision.currentRevisionId,
+        fileId: revision.id,
+        format: revision.format,
+        extension: "." + revision.format,
+      });
     if (path === "/files")
       return status === 200
         ? send({ rows, count: rows.length })
@@ -232,7 +242,7 @@ async function location(overrides = {}, status = 200) {
         status: "ready",
         snapshot: "s1",
         items: dry ? [] : [{ page: 18, text }],
-        coverage: { total: 1, returned: dry ? 0 : 1, offset: 0 },
+        coverage: { total: 1, returned: 1, offset: 0 },
         missing: [],
         nextCursor: null,
         ...overrides,
