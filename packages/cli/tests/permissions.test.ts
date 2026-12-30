@@ -163,12 +163,13 @@ describe("grant and revoke on the packaged CLI", () => {
     ];
     const plan = await cli.data(...args, "--dry-run");
     expect(plan).toMatchObject({
-      action_id: planId,
+      action_id: expect.stringMatching(/^[a-f0-9]{64}$/),
       operation: "grant",
       dry_run: true,
       after: { direct_role: "editor" },
     });
     expect((await cli.run(...args, "--plan", "b".repeat(64))).code).not.toBe(0);
+    expect((await cli.run(...args, "--plan", planId)).code).not.toBe(0);
     expect(cli.calls.every((c) => c.method === "GET")).toBe(true);
     const granted = await cli.data(...args, "--plan", plan.action_id);
     expect(granted.dry_run).toBe(false);

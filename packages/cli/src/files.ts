@@ -536,6 +536,7 @@ export async function upload(
         dryRun: true,
         operationId: opts.resume,
         fileId: state.fileId,
+        name: state.name ?? basename(state.path),
         path: state.path,
         spaceId,
       };
@@ -616,6 +617,7 @@ export async function upload(
     fileId,
     folderId,
     targetFolder: opts.folder,
+    name: opts.name ?? basename(root),
     files: paths,
     relativeFolders: subfolders,
     createFolders: !!opts.createFolders,

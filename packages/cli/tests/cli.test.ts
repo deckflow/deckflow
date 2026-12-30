@@ -4808,8 +4808,18 @@ describe("document sharing", () => {
     expect(result(await cli([...off, "--json"]))).toMatchObject({
       deleted_count: 0,
     });
+    const all = result(await cli([...off, "--all", "--dry-run", "--json"]));
     expect(
-      result(await cli([...off, "--all", "--yes", "--plan", planId, "--json"])),
+      result(
+        await cli([
+          ...off,
+          "--all",
+          "--yes",
+          "--plan",
+          all.action_id,
+          "--json",
+        ]),
+      ),
     ).toMatchObject({ scope: "all", deleted_count: 1 });
     expect(rows).toHaveLength(0);
     expect(requests.some((r) => r.path.endsWith("/disable"))).toBe(false);
@@ -6131,6 +6141,101 @@ it("issue 159 rejects invalid pagination and dates before any request", async ()
     }
   }
   expect(requests).toHaveLength(0);
+});
+
+it("issue 194 scopes invitations and app uploads before submitting anything", async () => {
+  const env = { DECKFLOW_API_URL: base + "/a/", DECKFLOW_WORKSPACE: "ws_B" };
+  for (const args of [
+    ["ws", "invite", "bob@example.invalid", "--role", "teammate"],
+    ["app", "create", "compress-docs", "missing.pptx"],
+  ]) {
+    const plan = result(await cli([...args, "--dry-run", "--json"], env));
+    expect(plan).toMatchObject({
+      instance: base + "/a",
+      workspace_id: "ws_B",
+      submitted: false,
+      target:
+        args[0] === "ws"
+          ? { workspace_id: "ws_B", email: "bob@example.invalid" }
+          : "missing.pptx",
+      action_id: expect.stringMatching(/^[a-f0-9]{64}$/),
+      cost: { status: args[0] === "ws" ? "free" : "unknown" },
+      unverified: expect.arrayContaining(["authorization_at_execution"]),
+    });
+    const same = [...args, "--plan", plan.action_id, "--json"];
+    expect(result(await cli([...same, "--dry-run"], env)).action_id).toBe(
+      plan.action_id,
+    );
+    for (const other of [
+      { DECKFLOW_API_URL: base + "/b" },
+      { DECKFLOW_TOKEN: "dbk_other" },
+      { DECKFLOW_WORKSPACE: "ws_C" },
+    ]) {
+      expect(
+        result(await cli([...same, "--yes"], { ...env, ...other }), 4).code,
+      ).toBe("PLAN_CHANGED");
+    }
+  }
+  const run = await cli(
+    ["ws", "edit", "selected", "--name", "new", "--dry-run", "--json"],
+    {
+      ...env,
+      DECKFLOW_API_URL: base + "/token/dbk_secret",
+    },
+  );
+  expect(run.stdout).not.toContain("dbk_secret");
+  expect(result(run)).toMatchObject({
+    instance: base + "/[REDACTED]",
+    workspace_id: "selected",
+    target: { name: "new", workspace_id: "selected" },
+  });
+  expect(JSON.parse(run.stdout).meta.workspace_id).toBe("selected");
+  expect(requests).toEqual([]);
+});
+
+it("issue 194 rejects reused service plan IDs on another instance or account", async () => {
+  const serviceId = "a".repeat(64);
+  handler = (req, res, path, body) => {
+    if (path.endsWith("/files/f1")) return json(res, sampleFile);
+    if (path.endsWith("/folders/f1")) return json(res, {}, 404);
+    if (path.includes("/access-grants/")) {
+      const fields =
+        req.method === "GET"
+          ? Object.fromEntries(new URL(path, base).searchParams)
+          : JSON.parse(body.toString());
+      return json(res, {
+        ...fields,
+        planId: serviceId,
+        userId: "bob",
+        spaceId: "ws",
+        rowVersion: 8,
+        action: "grant",
+        before: { directRole: null, sources: [] },
+        after: { directRole: "reader", sources: [] },
+        changed: true,
+      });
+    }
+  };
+  const args = [
+    "grant",
+    "id:f1",
+    "--user",
+    "bob",
+    "--role",
+    "reader",
+    "--json",
+  ];
+  const plan = result(await cli([...args, "--dry-run"]));
+  expect(plan.action_id).not.toBe(serviceId);
+  const confirmed = [...args, "--plan", plan.action_id];
+  for (const env of [
+    { DECKFLOW_API_URL: base + "/other" },
+    { DECKFLOW_TOKEN: "other" },
+  ])
+    expect(result(await cli(confirmed, env), 4).code).toBe("PLAN_CHANGED");
+  expect(requests.every((r) => r.method === "GET")).toBe(true);
+  expect(result(await cli(confirmed)).action_id).toBe(plan.action_id);
+  expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
 });
 
 it("issue 195 rejects invalid pages and compression arguments before any request", async () => {

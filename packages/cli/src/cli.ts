@@ -315,8 +315,13 @@ commands(root, (cmd, run) => {
     if (cmd.name() !== "capabilities" && cmd.parent?.name() !== "config")
       await ctx.initialize();
     const raw = await run(ctx, values.slice(0, -2) as string[], options);
-    const result = global.dryRun ? preflight(cmd, raw, workspaceId) : raw;
     workspaceId = (await ctx.spaceInfo()).id;
+    const result =
+      global.dryRun ||
+      cmd.name() === "batch" ||
+      (cmd.parent?.name() === "ws" && cmd.name() === "rm")
+        ? await preflight(ctx, cmd, raw, workspaceId)
+        : raw;
     if (
       result &&
       typeof result === "object" &&

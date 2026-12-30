@@ -86,7 +86,7 @@ it("requires explicit consent for expanded access and commits a move and rename 
   const args = ["mv", "/final.pptx", "/Reports/2026 年报.pptx"];
   const plan = await cli.data(...args, "--dry-run");
   expect(plan).toMatchObject({
-    action_id: planId,
+    action_id: expect.stringMatching(/^[a-f0-9]{64}$/),
     operation: "move",
     requires_confirmation: true,
     impact: {
@@ -101,7 +101,8 @@ it("requires explicit consent for expanded access and commits a move and rename 
       .stdout,
   ).toContain("PLAN_CHANGED");
   expect(applies()).toHaveLength(0);
-  const moved = await cli.data(...args, "--yes", "--plan", planId);
+  expect(plan.action_id).not.toBe(planId);
+  const moved = await cli.data(...args, "--yes", "--plan", plan.action_id);
   expect(moved).not.toHaveProperty("avatar");
   expect(moved).not.toHaveProperty("canEdit");
   expect(moved).toMatchObject({

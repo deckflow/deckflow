@@ -1,5 +1,6 @@
 import type { Params, Result } from "@deckflow/sdk";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { confirmationId } from "./preflight.js";
 import { dirname, posix } from "node:path";
 import { CliError, usage, type Context } from "./core.js";
 import { destinationPolicy } from "./copy-policy.js";
@@ -87,11 +88,11 @@ const keepPolicy = {
   personal_stars: "preserved",
 };
 
-function preview(review: Review, path: string) {
+function preview(review: Review, path: string, action_id: string) {
   const copy = review.operation === "duplicate";
   return {
     dry_run: true,
-    action_id: review.planId,
+    action_id,
     operation: review.operation,
     workspace_id: review.spaceId,
     target: {
@@ -187,10 +188,16 @@ export async function move(
   o: Options,
 ) {
   const { request, review } = await reviewMove(ctx, row, d);
-  checkPlan(o, review.planId);
+  const action_id = await confirmationId(
+    ctx,
+    o.plan,
+    "lifecycle",
+    request,
+    review.planId,
+  );
   if (ctx.opts.dryRun)
     return {
-      ...preview(review, row.path),
+      ...preview(review, row.path, action_id),
       source: row.path,
       destination: d.path,
     };
@@ -209,7 +216,7 @@ export async function move(
     ...(row.kind === "file"
       ? { folderId: d.parentId }
       : { parentId: d.parentId }),
-    action_id: receipt.planId,
+    action_id,
     access: receipt.access,
   };
 }
@@ -223,10 +230,16 @@ export async function restore(ctx: Context, entry: Entry, o: Options) {
     expectedRowVersion: entry.rowVersion,
     operation: "restore",
   });
-  checkPlan(o, review.planId);
+  const action_id = await confirmationId(
+    ctx,
+    o.plan,
+    "lifecycle",
+    request,
+    review.planId,
+  );
   if (ctx.opts.dryRun)
     return {
-      ...preview(review, entry.originalPath),
+      ...preview(review, entry.originalPath, action_id),
       action: "restore",
       items: [entry],
     };
@@ -235,9 +248,19 @@ export async function restore(ctx: Context, entry: Entry, o: Options) {
 
 export async function trashWithPlan(ctx: Context, row: ObjectRow, o: Options) {
   const { request, review } = await reviewTrash(ctx, row);
-  checkPlan(o, review.planId);
+  const action_id = await confirmationId(
+    ctx,
+    o.plan,
+    "lifecycle",
+    request,
+    review.planId,
+  );
   if (ctx.opts.dryRun)
-    return { ...preview(review, row.path), id: row.id, path: row.path };
+    return {
+      ...preview(review, row.path, action_id),
+      id: row.id,
+      path: row.path,
+    };
   return applyTrash(ctx, request, review);
 }
 
@@ -253,11 +276,17 @@ export async function duplicate(ctx: Context, row: ObjectRow, o: Options) {
     ...source(row),
     operation: "duplicate",
   });
-  checkPlan(o, review.planId);
+  const action_id = await confirmationId(
+    ctx,
+    o.plan,
+    "lifecycle",
+    request,
+    review.planId,
+  );
   const key = o.idempotencyKey ?? randomUUID();
   if (ctx.opts.dryRun)
     return {
-      ...preview(review, row.path),
+      ...preview(review, row.path, action_id),
       destination: "automatic_sibling",
       idempotency_key: key,
     };
@@ -275,7 +304,7 @@ export async function duplicate(ctx: Context, row: ObjectRow, o: Options) {
     path: posix.join(dirname(row.path), receipt.name),
     source_id: row.id,
     source_revision_id: receipt.revisionId ?? null,
-    action_id: receipt.planId,
+    action_id,
     idempotency_key: key,
     files: receipt.fileCount,
     folders: receipt.folderCount,
@@ -318,45 +347,39 @@ export async function namedCopyPlan(
       6,
       { unverified: ["destination_inheritance"] },
     );
-  return localPlan(row, d, o, {
+  return localPlan(ctx, row, d, o, {
     entries,
-    instance: await ctx.apiUrl(),
-    caller: await ctx.credentialScope(),
     policy,
   });
 }
 
-export function localPlan(
+export async function localPlan(
+  ctx: Context,
   row: ObjectRow,
   d: Destination,
   o: Options,
   copy?: {
     entries: ObjectRow[];
-    instance: string;
-    caller: string;
     policy: Awaited<ReturnType<typeof destinationPolicy>>;
   },
 ) {
   const operation = copy ? "copy" : "rename";
   const items = [row, ...(copy?.entries ?? [])];
-  const action_id = createHash("sha256")
-    .update(
-      JSON.stringify([
-        operation,
-        row.workspace_id,
-        d.parentId,
-        d.name,
-        items.map((r) => [
-          r.id,
-          r.rowVersion,
-          r.currentRevisionId,
-          ...(copy ? [r.kind, r.path, r.folderId ?? r.parentId] : []),
-        ]),
-        ...(copy ? [copy.instance, copy.caller, d.path, copy.policy] : []),
-      ]),
-    )
-    .digest("hex");
-  checkPlan(o, action_id);
+  const action_id = await confirmationId(ctx, o.plan, operation, [
+    row.workspace_id,
+    d.parentId,
+    d.name,
+    items.map((r) => [
+      r.id,
+      r.rowVersion,
+      r.currentRevisionId,
+      r.kind,
+      r.path,
+      r.folderId ?? r.parentId,
+    ]),
+    d.path,
+    copy?.policy,
+  ]);
   return {
     dry_run: true,
     action_id,
@@ -381,7 +404,8 @@ export function localPlan(
     verified: [
       "source_version",
       "destination_path",
-      ...(copy ? ["instance", "caller"] : []),
+      "instance",
+      "caller",
       ...(copy?.policy ? ["destination_inheritance"] : []),
     ],
     unverified: [

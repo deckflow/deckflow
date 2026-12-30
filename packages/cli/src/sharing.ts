@@ -1,6 +1,7 @@
 import type { Command } from "commander";
 import type { Params, Result } from "@deckflow/sdk";
 import { checkPlan, singleOption } from "./permissions.js";
+import { confirmationId } from "./preflight.js";
 import { createInterface } from "node:readline/promises";
 import { CliError, type Context, usage } from "./core.js";
 import { file } from "./runtime.js";
@@ -228,17 +229,20 @@ export async function shareDocument(
   };
   const api = await ctx.client();
   const review = await api("temporaryLink.review", request);
-  verify(
-    request,
-    review,
+  verify(request, review);
+  const action_id = await confirmationId(
+    ctx,
     typeof options.plan === "string" ? options.plan : undefined,
+    "temporaryLink",
+    request,
+    review.planId,
   );
   const base = {
     operation: "temporaryLink." + request.operation,
     workspace_id: request.spaceId,
     doc_id: request.fileId,
     scope: request.scope,
-    action_id: review.planId,
+    action_id,
   };
   if (request.operation === "list")
     return {

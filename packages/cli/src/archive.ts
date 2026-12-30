@@ -3,6 +3,7 @@ import { basename, dirname } from "node:path/posix";
 import type { Command } from "commander";
 import type { Params, Result } from "@deckflow/sdk";
 import { exactBytes } from "./byte-size.js";
+import { confirmationId } from "./preflight.js";
 import { CliError, type Context, poll, usage } from "./core.js";
 import { t } from "./i18n.mjs";
 import {
@@ -125,15 +126,16 @@ async function submit(ctx: Context, request: Request, o: Options) {
     typeof preview.ready !== "boolean"
   )
     throw new CliError("ARCHIVE_UNAVAILABLE", t("服务无法验证工作区任务"), 4);
-  if (o.plan !== undefined && o.plan !== preview.planId)
-    throw new CliError(
-      "PLAN_CHANGED",
-      t("预检结果已变化，请重新执行 --dry-run"),
-      6,
-    );
+  const action_id = await confirmationId(
+    ctx,
+    o.plan,
+    "library.archive",
+    request,
+    preview.planId,
+  );
   const report = {
     ...preview,
-    action_id: preview.planId,
+    action_id,
     target: {
       folder_id: preview.folderId,
       name: preview.name,

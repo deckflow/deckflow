@@ -13,6 +13,8 @@ deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --lim
 
 注入 `DECKFLOW_API_URL`、`DECKFLOW_TOKEN`、`DECKFLOW_WORKSPACE`，并使用 `--no-input --json`。并行 Agent 推荐显式使用 `--ws`。
 
+远程写入前，用 `--dry-run --json` 核对 `data.instance`、`workspace_id`、`target`、`impact`、`cost` 和 `unverified`。支持 `--plan` 的单项命令使用本次预检返回的 `action_id`。切换实例、凭据或目标后请重新预检，旧版本返回的服务端计划 ID 也需更新。批量操作继续使用 `batch` 返回的 `plan_id`。应用预检仅核对文件路径与参数，执行时才会读取并上传本地文件。
+
 JSON 结果写入 stdout 并以换行结尾。唯一例外是 `share --json` 失败，此时错误对象写入 stderr，stdout 为空。诊断也写入 stderr，解析该流时请关闭 `--verbose`。
 
 用 `data.operation` 区分 `temporaryLink.list`、`temporaryLink.create` 和 `temporaryLink.disable`。查询返回 `items`。创建返回 `id`、`doc_id`、`url`、`expires_at`、`label`、`allow_download` 和 `allow_feedback`。相同有效名称和策略可重试，原链接不续期。撤销返回 `scope` 和 `deleted_count`，重试单条时按 `--id` 精确选择。多条请核对[预检范围](sharing.md)，再带上 `--plan` 和 `--yes`。

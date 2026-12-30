@@ -2,6 +2,7 @@ import type { Params, Result } from "@deckflow/sdk";
 import type { Command } from "commander";
 import { CliError, usage, type Context } from "./core.js";
 import { t } from "./i18n.mjs";
+import { confirmationId } from "./preflight.js";
 import {
   containerPath,
   isContainerReference,
@@ -262,7 +263,14 @@ async function change(
   };
   const plan = await api("accessGrant.review", request);
   verify(plan, row, request);
-  checkPlan(o, plan.planId);
+  checkPlan({}, plan.planId);
+  const action_id = await confirmationId(
+    ctx,
+    o.plan,
+    action,
+    { ...request, userId: plan.userId },
+    plan.planId,
+  );
   if (!plan.before || !plan.after || plan.after.directRole !== (o.role ?? null))
     throw new CliError(
       "PERMISSION_MISMATCH",
@@ -293,7 +301,7 @@ async function change(
     ...details(row, result),
     dry_run: !!ctx.opts.dryRun,
     operation: action,
-    action_id: result.planId,
+    action_id,
     changed: result.changed,
     before: state(result.before),
     after: state(result.after),

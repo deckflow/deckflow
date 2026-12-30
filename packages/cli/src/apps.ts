@@ -13,6 +13,7 @@ import {
   usage,
 } from "./core.js";
 import { t, type MessageKey } from "./i18n.mjs";
+import { confirmationId } from "./preflight.js";
 
 export const apps = {
   extract: "解包 ZIP 到工作区目录",
@@ -162,7 +163,7 @@ export async function submitApp(
   action: "create" | "batch",
   toolId: string,
   targets: string[],
-  options: { input?: string; idempotencyKey?: string },
+  options: { input?: string; idempotencyKey?: string; plan?: string },
 ) {
   const spaceId = await ctx.space();
   const input = await inputJson(options.input);
@@ -172,6 +173,7 @@ export async function submitApp(
       ctx,
       { method: "tool.batch", ...batch },
       options.idempotencyKey,
+      options.plan,
     );
   }
   if (!targets.length || targets.some((target) => !target.trim()))
@@ -187,6 +189,7 @@ export async function submitApp(
       paths: params.input_mode === "url" ? [] : targets,
     },
     options.idempotencyKey,
+    options.plan,
   );
 }
 
@@ -195,13 +198,21 @@ export async function runTask(
   ctx: Context,
   request: TaskRequest,
   idempotencyKey?: string,
+  plan?: string,
 ) {
   const { method, params } = request;
   const api = await ctx.client();
   const creating =
     request.method === "tool.create" || request.method === "tool.batch";
   if (method !== "tool.detail") {
-    const preview = await ctx.confirm(method, taskPreview(request), creating);
+    const action_id = creating
+      ? await confirmationId(ctx, plan, method, request)
+      : undefined;
+    const preview = await ctx.confirm(
+      method,
+      { ...taskPreview(request), action_id },
+      creating,
+    );
     if (preview) return preview;
   }
   const scope = createHash("sha256")

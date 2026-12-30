@@ -600,7 +600,6 @@ function rules(id: string, flags: Set<string>) {
           "--target-size",
           "--quality",
           "--name",
-          "--plan",
           "--wait",
         ],
       },

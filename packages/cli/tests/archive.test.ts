@@ -69,7 +69,7 @@ describe("workspace archive jobs", () => {
       "--dry-run",
     );
     expect(result).toMatchObject({
-      action_id: "stable",
+      action_id: expect.stringMatching(/^[a-f0-9]{64}$/),
       dry_run: true,
       target: { folder_id: "root", name: "bundle.zip" },
       cost: { status: "free" },

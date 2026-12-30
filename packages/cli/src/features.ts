@@ -39,6 +39,11 @@ export function featureCommands(root: Command, register: Register) {
       if (action === "capabilities") command.option("--input-format <format>");
       if (action === "list") options.push("cursor");
       if (action === "create") workspaceOptions(command);
+      if (action === "batch")
+        command.option(
+          "--plan <id>",
+          t("执行前核对 --dry-run 返回的 action_id"),
+        );
       if (action === "create")
         command.addHelpText(
           "after",
@@ -63,7 +68,15 @@ export function featureCommands(root: Command, register: Register) {
     write = false,
   ) => {
     if (write) {
-      const preview = await ctx.confirm(method, params);
+      // Page item payloads may contain arbitrary user-supplied JSON.
+      const { spaceId, id, itemId, fileId, rowVersion } = params;
+      const preview = await ctx.confirm(method, {
+        spaceId,
+        id,
+        itemId: typeof itemId === "string" ? itemId : undefined,
+        fileId: typeof fileId === "string" ? fileId : undefined,
+        rowVersion,
+      });
       if (preview) return preview;
     }
     return (await ctx.client())(method, params as Params<typeof method>);
@@ -243,7 +256,6 @@ export function featureCommands(root: Command, register: Register) {
             "quality",
             "name",
             "wait",
-            "plan",
           ].some((k) => options[k] !== undefined))
       )
         throw usage("app create <app-id> <file-or-url...>");

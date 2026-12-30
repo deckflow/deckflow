@@ -426,12 +426,13 @@ function preflight(
   request: Check,
   query: string,
   account: string,
+  instance: string,
 ) {
   return {
     dry_run: true,
     action: "search.answer",
     action_id: createHash("sha256")
-      .update(JSON.stringify([account, request, query]))
+      .update(JSON.stringify([instance, account, request, query]))
       .digest("base64url"),
     target: {
       space_id: request.spaceId,
@@ -516,11 +517,13 @@ export function registerAsk(root: Command, add: Add) {
           request,
           query,
           await ctx.credentialScope(),
+          await ctx.apiUrl(),
         );
         if (ctx.opts.dryRun)
           return ctx.opts.json
             ? report
             : {
+                ...report,
                 text:
                   [
                     t("问答预检"),

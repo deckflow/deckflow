@@ -11,6 +11,8 @@ deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --lim
 
 Supply `DECKFLOW_API_URL`, `DECKFLOW_TOKEN`, `DECKFLOW_WORKSPACE` and use `--no-input --json`. Parallel agents should specify `--ws`. Set `DECKFLOW_LANG=en` or pass `--lang en` for deterministic English diagnostics.
 
+Before remote writes, run `--dry-run --json` and review `data.instance`, `workspace_id`, `target`, `impact`, `cost` and `unverified`. For single operations supporting `--plan`, pass the preview’s `action_id`. Preview again after changing the instance, credential or target, or when upgrading from a CLI that returned raw server plan IDs. Use `plan_id` for the `batch` command. App upload previews check paths and parameters. The CLI reads and uploads local files only when you execute the job.
+
 JSON results go to stdout with a trailing newline. The exception is a failed `share --json`, which writes its error object to stderr and leaves stdout empty. Diagnostics also go to stderr. Avoid `--verbose` when parsing that stream.
 
 Use `data.operation` to distinguish `temporaryLink.list`, `temporaryLink.create` and `temporaryLink.disable`. Lists return `items`. Creation returns `id`, `doc_id`, `url`, `expires_at`, `label`, `allow_download` and `allow_feedback`. Retry with the same active label and policy to recover the original link without extending it. Revocation returns `scope` and `deleted_count`. Prefer `--id` for an exact retry. For multiple links, inspect the [preview](sharing.en.md) and pass `--plan` and `--yes`.

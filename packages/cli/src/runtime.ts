@@ -1,5 +1,6 @@
 import { registerManifest, unavailableCommand } from "./manifest.js";
 import { registerZip } from "./archive.js";
+import { confirmationId } from "./preflight.js";
 import {
   duplicate,
   localPlan,
@@ -1495,7 +1496,7 @@ export function commands(root: Command, register: Register) {
       )
         throw usage(t("不能修改文件后缀"));
       if (moved) return move(ctx, row, d, o);
-      const plan = localPlan(row, d, o);
+      const plan = await localPlan(ctx, row, d, o);
       if (ctx.opts.dryRun) return plan;
       const api = await ctx.client(),
         spaceId = await ctx.space();
@@ -2334,6 +2335,8 @@ export function commands(root: Command, register: Register) {
   );
   registerSearch(root, add, scopeOf);
   const ws = root.command("ws").description(t("工作空间"));
+  const planned = (c: Command) =>
+    c.option("--plan <id>", t("执行前核对 --dry-run 返回的 action_id"));
   add(
     ws,
     "ls",
@@ -2402,8 +2405,12 @@ export function commands(root: Command, register: Register) {
         if (action === "edit") {
           if (o.description !== undefined) throw unsupported(t("空间描述编辑"));
           if (!o.name) throw usage(t("需要 --name"));
+          const action_id = await confirmationId(ctx, o.plan, "space.rename", {
+            id,
+            name: o.name,
+          });
           return ctx.opts.dryRun
-            ? { dry_run: true }
+            ? { dry_run: true, action_id, spaceId: id, name: o.name }
             : api("space.rename", { id, name: o.name });
         }
         const b = await api("billing.detail", { spaceId: id });
@@ -2434,7 +2441,7 @@ export function commands(root: Command, register: Register) {
       },
       (c) =>
         action === "edit"
-          ? c.option("--name <name>").option("--description <text>")
+          ? planned(c).option("--name <name>").option("--description <text>")
           : action === "members"
             ? paginate(c)
             : c,
@@ -2453,21 +2460,18 @@ export function commands(root: Command, register: Register) {
       const role = (o.role ?? "teammate") as "manager" | "teammate";
       if (!["teammate", "manager"].includes(role))
         throw usage("--role manager|teammate");
+      const request = { spaceId: await ctx.space(), ...recipient, role };
+      const action_id = await confirmationId(
+        ctx,
+        o.plan,
+        "space.addInvite",
+        request,
+      );
       return ctx.opts.dryRun
-        ? {
-            dry_run: true,
-            operation: "ws invite",
-            spaceId: await ctx.space(),
-            ...recipient,
-            role,
-          }
-        : (await ctx.client())("space.addInvite", {
-            spaceId: await ctx.space(),
-            ...recipient,
-            role,
-          });
+        ? { dry_run: true, operation: "ws invite", action_id, ...request }
+        : (await ctx.client())("space.addInvite", request);
     },
-    (c) => c.option("--role <role>"),
+    (c) => planned(c).option("--role <role>"),
   );
   for (const action of ["remove", "role"]) {
     add(
@@ -2480,16 +2484,24 @@ export function commands(root: Command, register: Register) {
           throw usage("--set manager|teammate");
         const api = await ctx.client(),
           spaceId = await ctx.space();
+        const request = {
+          spaceId,
+          userId,
+          ...(action === "role" && { role: o.set }),
+        };
+        const action_id = await confirmationId(
+          ctx,
+          o.plan,
+          "ws." + action,
+          request,
+        );
         if (ctx.opts.dryRun)
-          return action === "role"
-            ? {
-                dry_run: true,
-                operation: "ws role",
-                spaceId,
-                userId,
-                role: o.set,
-              }
-            : { dry_run: true, userId };
+          return {
+            dry_run: true,
+            operation: "ws " + action,
+            action_id,
+            ...request,
+          };
         return action === "remove"
           ? api("spaceUser.remove", { spaceId, userId })
           : api("spaceUser.changeRole", {
@@ -2498,7 +2510,10 @@ export function commands(root: Command, register: Register) {
               role: o.set as "manager" | "teammate",
             });
       },
-      (c) => (action === "role" ? c.requiredOption("--set <role>") : c),
+      (c) =>
+        action === "role"
+          ? planned(c).requiredOption("--set <role>")
+          : planned(c),
     );
   }
   stub(ws, "new <slug>", (c) => c.option("--name <name>"));
@@ -2516,11 +2531,21 @@ export function commands(root: Command, register: Register) {
         throw usage(t("确认值必须与空间 ID 一致"));
       if (!ctx.opts.dryRun && Boolean(o.confirm) !== Boolean(ctx.opts.yes))
         throw usage("ws rm <workspace> --confirm <workspace> --yes");
+      ctx.opts.ws = spaceId;
+      const action_id = await confirmationId(
+        ctx,
+        o.plan,
+        "space.requestDeletion",
+        { spaceId, waiveUnits: o.waiveUnits, waivePlanEnd: o.waivePlanEnd },
+      );
       const api = await ctx.client();
       if (!o.confirm || ctx.opts.dryRun) {
         const check = await api("space.deletionPreflight", { spaceId });
         return {
           ...check,
+          spaceId,
+          dry_run: true,
+          action_id,
           can_delete:
             check.state === "active" &&
             Array.isArray(check.blockers) &&
@@ -2552,7 +2577,7 @@ export function commands(root: Command, register: Register) {
       return request;
     },
     (c) =>
-      c
+      planned(c)
         .option(
           "--confirm <workspace-id>",
           "ws rm <workspace-id> --confirm <workspace-id> --yes",
@@ -2574,14 +2599,22 @@ export function commands(root: Command, register: Register) {
     ws,
     "cancel-deletion <workspace> <request-id>",
     t("撤销空间删除申请"),
-    async (ctx, [spaceId, requestId]) => {
+    async (ctx, [spaceId, requestId], o) => {
       checkTarget(ctx, spaceId);
       if (!requestId.trim())
         throw usage("ws cancel-deletion <workspace> <request-id>");
+      ctx.opts.ws = spaceId;
+      const action_id = await confirmationId(
+        ctx,
+        o.plan,
+        "space.cancelDeletion",
+        { spaceId, requestId },
+      );
       return ctx.opts.dryRun
-        ? { spaceId, requestId, dry_run: true }
+        ? { spaceId, requestId, dry_run: true, action_id }
         : (await ctx.client())("space.cancelDeletion", { spaceId, requestId });
     },
+    planned,
   );
   stub(ws, "stats [workspace]");
   const app = root.commands.find((c) => c.name() === "app")!;
@@ -2628,7 +2661,14 @@ export function commands(root: Command, register: Register) {
         )
           fail("UNSUPPORTED_FORMAT", t("不支持的输出格式"));
         if (o.pages) throw unsupported(t("渲染页范围"));
-        if (ctx.opts.dryRun) return { dry_run: true, file_id: row.id };
+        if (ctx.opts.dryRun)
+          return {
+            dry_run: true,
+            file_id: row.id,
+            revisionId: row.currentRevisionId,
+            path: target?.path ?? outputDir?.path,
+            folderId: target ? target.parentId : outputDir?.id,
+          };
         const p = {
           spaceId: await ctx.space(),
           fileId: row.id,
