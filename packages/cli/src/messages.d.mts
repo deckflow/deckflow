@@ -1,4 +1,7 @@
 declare const messages: {
+  "updatedAt 按更新时间倒序仅列文件，同一时刻按 ID 升序": string;
+  "--sort updatedAt 仅适用于空间或目录中的文件": string;
+  按更新时间排序: string;
   "仅本次使用的 API 基础地址": string;
   "仅本次使用的 Web 地址": string;
   "工作空间已不可用，请用 ws ls 重新选择工作空间": string;

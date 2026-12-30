@@ -2811,7 +2811,7 @@ type SdkType682 =
   | "red"
   | "yellow";
 
-type SdkType683 = undefined | "name";
+type SdkType683 = undefined | "name" | "updatedAt";
 
 type SdkType684 = undefined | "<" | "<=" | "=" | ">" | ">=";
 

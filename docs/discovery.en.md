@@ -17,6 +17,18 @@ deckflow grep 'Q[1-4]' id:file1 --revision R1 --page 18 --regex --json
 deckflow search 'cash flow' /Reports --mode hybrid --tag Finance --shared --json
 ```
 
+## Five most recently updated files
+
+```sh
+deckflow find / --sort updatedAt --limit 5 --json
+deckflow find /Reports --sort updatedAt --limit 5 --json
+deckflow ls /Reports --sort updatedAt --limit 5 --json
+```
+
+With a configured default workspace, the first command sends a single request. Verify the actual workspace in `meta.workspace_id`. Use `--ws` to select a different workspace. Only accessible files are included. Results sort by `updatedAt` descending and then file ID ascending. Metadata changes such as renaming a file can affect this order.
+
+`find` includes descendants. `ls` searches direct children unless you add `--recursive`. You can add file filters such as a name pattern. Keep the workspace, scope, sort and filters unchanged when continuing a page. Older servers that lack this ordering report an unsupported operation.
+
 ## Page through a directory
 
 ```sh

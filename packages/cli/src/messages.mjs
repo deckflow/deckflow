@@ -167,6 +167,11 @@ export default {
     "Find charts, tables or images inside a document",
   "按文件大小过滤，例如 >100MB 或 <=5MiB":
     "Filter by size, e.g. >100MB or <=5MiB",
+  "updatedAt 按更新时间倒序仅列文件，同一时刻按 ID 升序":
+    "updatedAt lists files only, newest first, then ascending ID for ties",
+  "--sort updatedAt 仅适用于空间或目录中的文件":
+    "--sort updatedAt applies only to files in a workspace or folder",
+  按更新时间排序: "Sort by update time",
   "修改时间下限，包含该时刻": "Modified at or after this time",
   "修改时间上限，不包含该时刻": "Modified before this time",
   "文件格式、类别、MIME 类型或内部对象类型":
