@@ -104,14 +104,19 @@ async function status(
     throw new CliError("JOB_MISMATCH", t("任务类型不匹配"), 6);
   return present(ctx, job, action);
 }
-async function submit(ctx: Context, request: Request, o: Options) {
-  const idempotencyKey = o.idempotencyKey ?? randomUUID();
+function validateSubmission(o: Options) {
+  if (o.plan !== undefined && !o.plan.trim()) throw usage("--plan <id>");
+  const idempotencyKey = o.idempotencyKey;
+  if (idempotencyKey === undefined) return;
   if (
     !idempotencyKey.trim() ||
     idempotencyKey.length < 8 ||
     idempotencyKey.length > 128
   )
     throw usage("--idempotency-key <8-128>");
+}
+async function submit(ctx: Context, request: Request, o: Options) {
+  const idempotencyKey = o.idempotencyKey ?? randomUUID();
   const api = await ctx.client();
   const preview = await api("library.archivePreview", request);
   if (
@@ -224,6 +229,7 @@ export function registerZip(root: Command, add: Add) {
         paths.length > 100
       )
         throw usage("zip /output.zip <source...> [-r]");
+      validateSubmission(o);
       const parent = await directory(ctx, dirname(dest));
       const sources: Request["sources"] = [];
       for (const path of paths)
@@ -328,6 +334,10 @@ export async function workspaceApp(
     quality !== "small"
   )
     throw usage("--quality detail | balanced | small");
+  validateSubmission(o);
+  const size = targetBytes(o.targetSize);
+  if (o.name !== undefined && (!o.name.trim() || /[\\/\x00-\x1f]/.test(o.name)))
+    throw usage("--name <name>");
   const folderId =
     o.destination === undefined
       ? undefined
@@ -342,7 +352,7 @@ export async function workspaceApp(
       folderId,
       ...(action === "compress"
         ? {
-            targetBytes: targetBytes(o.targetSize),
+            targetBytes: size,
             quality: quality ?? "balanced",
             name: o.name,
           }

@@ -9,6 +9,7 @@ import {
 } from "./references.js";
 import {
   guard,
+  objectPage,
   pagination,
   resolveObject,
   type Add,
@@ -192,6 +193,7 @@ export async function permissionInfo(ctx: Context, path: string, o: Options) {
   const inspect = !!(who.user || who.subjectRole);
   if (inspect && (o.limit !== undefined || o.cursor !== undefined))
     throw usage(t("查询单个授权对象时不能分页"));
+  const snapshot = await objectPage(ctx, path, o, "permissions");
   const row = await wholeObject(ctx, path, o);
   const key = JSON.stringify([
     "permissions",
@@ -201,14 +203,6 @@ export async function permissionInfo(ctx: Context, path: string, o: Options) {
     row.id,
   ]);
   const { limit, offset } = pagination(o, key);
-  const snapshot = o.cursor
-    ? JSON.parse(Buffer.from(o.cursor, "base64url").toString()).snapshot
-    : undefined;
-  if (
-    o.cursor &&
-    (typeof snapshot !== "string" || !/^[a-f0-9]{64}$/.test(snapshot))
-  )
-    throw usage(t("无效或范围不符的 cursor"));
   const request = {
     ...resource(row),
     ...who,

@@ -431,6 +431,48 @@ export function pagination(o: Options, key?: string) {
   }
   return { limit, offset };
 }
+// Validate the cursor envelope and the parts of its scope that do not
+// require resolving a path. The resolved row is checked again below.
+export async function objectPage(
+  ctx: Context,
+  path: string,
+  o: Options,
+  type: "permissions" | "versions",
+) {
+  pagination(o);
+  if (!o.cursor) return;
+  const url = await ctx.apiUrl(),
+    space = await ctx.space();
+  try {
+    const { key, snapshot } = JSON.parse(
+      Buffer.from(o.cursor, "base64url").toString(),
+    );
+    const parts = JSON.parse(key);
+    if (!Array.isArray(parts)) throw Error();
+    const id = type === "permissions" ? parts[4] : parts[2];
+    if (
+      typeof id !== "string" ||
+      !id ||
+      (path.startsWith("id:") && path.slice(3) !== id)
+    )
+      throw Error();
+    if (
+      type === "permissions" &&
+      (!["directory", "file"].includes(parts[3]) ||
+        typeof snapshot !== "string" ||
+        !/^[a-f0-9]{64}$/.test(snapshot))
+    )
+      throw Error();
+    const expected =
+      type === "permissions"
+        ? [type, url, space, parts[3], id]
+        : [url, space, id, type];
+    if (JSON.stringify(expected) !== key) throw Error();
+    return type === "permissions" ? (snapshot as string) : undefined;
+  } catch {
+    throw usage(t("无效或范围不符的 cursor"));
+  }
+}
 export function listing(items: unknown[], o: Options, key: string) {
   const { limit, offset } = pagination(o, key);
   return {
@@ -2313,6 +2355,14 @@ export function commands(root: Command, register: Register) {
       action === "use" ? "use <workspace>" : `${action} [workspace]`,
       t("读取或管理工作空间"),
       async (ctx, [selector], o) => {
+        if (action === "members") {
+          pagination(o);
+          if (selector !== undefined) checkTarget(ctx, selector);
+          pagination(
+            o,
+            JSON.stringify([selector ?? (await ctx.space()), "members"]),
+          );
+        }
         const id = selector ?? (await ctx.space()),
           api = await ctx.client();
         ctx.opts.ws = id;
@@ -2851,6 +2901,7 @@ export function commands(root: Command, register: Register) {
     "ls <file>",
     t("列出历史版本"),
     async (ctx, [path], o) => {
+      await objectPage(ctx, path, o, "versions");
       const row = await file(ctx, path);
       const key = JSON.stringify([
         await ctx.apiUrl(),

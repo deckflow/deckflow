@@ -6133,6 +6133,52 @@ it("issue 159 rejects invalid pagination and dates before any request", async ()
   expect(requests).toHaveLength(0);
 });
 
+it("issue 195 rejects invalid pages and compression arguments before any request", async () => {
+  handler = (_, res) => json(res, {}, 429);
+  const ref =
+    "deckflow://ws/f1/r1?instance=" + encodeURIComponent(base + "/api");
+  const compress = [
+    "app",
+    "create",
+    "compress",
+    "--source-ref",
+    ref,
+    "--destination",
+    "/dest",
+    "--dry-run",
+  ];
+  const badKey = Buffer.from(
+    JSON.stringify({ key: "bogus", offset: 1, snapshot: "a".repeat(64) }),
+  ).toString("base64url");
+  const cases = [
+    ["ws", "members", "other", "--ws", "ws"],
+    ["info", "id:f1", "--permissions", "--user", "x", "--limit", "2"],
+    [...compress, "--target-size", "bad"],
+    [...compress, "--target-size", "0.1B"],
+    [...compress, "--input", "-"],
+    [...compress, "--idempotency-key", "tiny"],
+    [...compress, "--quality", "invalid"],
+  ];
+  for (const cmd of [
+    ["ws", "members"],
+    ["version", "ls", "id:f1"],
+    ["info", "id:f1", "--permissions"],
+  ])
+    for (const flags of [
+      ["--limit", "0"],
+      ["--limit", "101"],
+      ["--cursor", "bad"],
+      ["--cursor", badKey],
+    ])
+      cases.push([...cmd, ...flags]);
+  for (const args of cases) {
+    expect(result(await cli([...args, "--json"]), 2).code).toBe(
+      "INVALID_ARGUMENT",
+    );
+    expect(requests, args.join(" ")).toEqual([]);
+  }
+});
+
 it("issue 160 stops at lookahead and skips consumed subtrees during sparse find", async () => {
   let sparse = false;
   handler = (_, res, path) => {
