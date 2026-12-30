@@ -319,6 +319,18 @@ declare const messages: {
   "请通过 --with-token 从标准输入提供有效 Token 或 API Key": string;
 
   "deckflow 云端文件命令行客户端": string;
+  "用 deckflow 查找、阅读和管理云端工作空间中的文件。": string;
+  "API 实例  {0}": string;
+  "工作空间  {0}": string;
+  未设置: string;
+  "已检测到环境变量中的凭据，尚未验证。": string;
+  "已检测到本地保存的凭据，尚未验证。": string;
+  "未检测到登录凭据。": string;
+  "请向管理员确认服务地址，设置 DECKFLOW_API_URL 和 DECKFLOW_WEB_URL 后再登录。": string;
+  "登录后即可列出可访问的工作空间。": string;
+  "请先设置 DECKFLOW_WEB_URL 或使用已有的 API Key 登录。": string;
+  "列出可访问的工作空间，再用 deckflow ws use 选择默认空间。": string;
+  "验证当前身份或查看工作空间根目录。": string;
   管理本地配置: string;
   列出用户配置: string;
   读取配置: string;

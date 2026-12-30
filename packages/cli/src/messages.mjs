@@ -462,6 +462,25 @@ export default {
     "Provide a valid token or API key on standard input with --with-token",
 
   "deckflow 云端文件命令行客户端": "deckflow cloud file command line client",
+  "用 deckflow 查找、阅读和管理云端工作空间中的文件。":
+    "Use deckflow to find, read and manage files in cloud workspaces.",
+  "API 实例  {0}": "API instance  {0}",
+  "工作空间  {0}": "Workspace     {0}",
+  未设置: "Not set",
+  "已检测到环境变量中的凭据，尚未验证。":
+    "Environment credentials found. Sign-in has not been verified.",
+  "已检测到本地保存的凭据，尚未验证。":
+    "Saved credentials found. Sign-in has not been verified.",
+  "未检测到登录凭据。": "No credentials found.",
+  "请向管理员确认服务地址，设置 DECKFLOW_API_URL 和 DECKFLOW_WEB_URL 后再登录。":
+    "Confirm the service addresses with your administrator. Set DECKFLOW_API_URL and DECKFLOW_WEB_URL before signing in.",
+  "登录后即可列出可访问的工作空间。": "Sign in to list your workspaces.",
+  "请先设置 DECKFLOW_WEB_URL 或使用已有的 API Key 登录。":
+    "Set DECKFLOW_WEB_URL or sign in with an existing API key.",
+  "列出可访问的工作空间，再用 deckflow ws use 选择默认空间。":
+    "List your workspaces, then select a default with deckflow ws use.",
+  "验证当前身份或查看工作空间根目录。":
+    "Verify your identity or list files at the workspace root.",
   管理本地配置: "Manage local configuration",
   列出用户配置: "List user configuration",
   读取配置: "Read configuration",

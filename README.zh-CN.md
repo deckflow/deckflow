@@ -21,6 +21,8 @@ deckflow --no-input --json config get lang
 
 最后一条命令应返回 `ok: true`，且 `data.key` 为 `lang`。源码与公共 npm 的版本可能不同。请用 `deckflow --help` 核对当前版本支持的命令。若同名命令已被旧包占用，参阅[迁移说明](https://github.com/deckflow/deckflow/blob/main/docs/migration-v03.md)。
 
+直接运行 `deckflow` 可查看 API 实例、当前工作空间和建议的下一步命令。脚本可从 `deckflow --json` 读取 `data.status` 和 `data.next_commands`。入口只读取本地配置。需要向服务端验证凭据时，请运行 `deckflow auth status --json`。
+
 ### 只读查询
 
 按[认证指南](https://github.com/deckflow/deckflow/blob/main/docs/auth-and-workspaces.md)登录。自动化环境通过受保护的环境变量提供 `DECKFLOW_API_URL` 和 `DECKFLOW_TOKEN`。先列出工作空间，再用获授权的 ID 设置 `DECKFLOW_WORKSPACE`，执行第二条命令。

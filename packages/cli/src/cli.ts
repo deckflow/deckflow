@@ -12,6 +12,7 @@ import {
 import { Command, CommanderError, Help, Option } from "commander";
 import { inspect } from "node:util";
 import { commands, rootCommand } from "./runtime.js";
+import { welcome } from "./welcome.js";
 import { randomUUID } from "node:crypto";
 import { CliError, Context, redactCredentials, type Globals } from "./core.js";
 
@@ -495,6 +496,14 @@ try {
       t("seek 已移除，请使用 deckflow search <query> [scope] --mode semantic"),
     );
   if (commandName) checkMigration(commandName, firstOperand);
+  // Keep Commander's own unknown-command diagnostics for named commands.
+  if (commandName === undefined)
+    root.action(async () => {
+      const opts = root.opts<Globals>();
+      const result = await welcome(new Context(opts));
+      workspaceId = result.data.workspace_id ?? undefined;
+      display(opts.json ? result.data : { text: result.text }, !!opts.json);
+    });
   await root.parseAsync();
 } catch (e) {
   if (e instanceof CommanderError && e.exitCode === 0) process.exitCode = 0;

@@ -21,6 +21,8 @@ deckflow --no-input --json config get lang
 
 Expect `ok: true` and `data.key` equal to `lang`. Source and registry versions can differ. Consult `deckflow --help` for installed commands. If another package owns the command, follow the [migration guide](https://github.com/deckflow/deckflow/blob/main/docs/migration-v03.en.md).
 
+Run `deckflow` on its own to see the API instance, selected workspace and suggested next commands. Scripts can read `data.status` and `data.next_commands` from `deckflow --json`. This reads local settings only. Run `deckflow auth status --json` to verify your credentials with the service.
+
 ### Find a file without making changes
 
 Follow the [sign-in guide](https://github.com/deckflow/deckflow/blob/main/docs/auth-and-workspaces.en.md). In automation, supply `DECKFLOW_API_URL` and `DECKFLOW_TOKEN` through the runner's protected environment. Run the first command, then set `DECKFLOW_WORKSPACE` to an authorized ID before the second.
