@@ -2,7 +2,9 @@ import { posix } from "node:path";
 import { type Context, CliError, usage } from "./core.js";
 import {
   array,
+  expired,
   filtered,
+  filters,
   localPlan,
   type Picked,
   repeated,
@@ -33,7 +35,13 @@ type Check = {
   impact?: {
     files: number;
     folders: number;
-    access: unknown;
+    access: {
+      gained: number;
+      lost: number;
+      upgraded: number;
+      downgraded: number;
+    };
+    access_details?: { coverage: string; hiddenMembers: number };
     requires_confirmation: boolean;
   };
 };
@@ -51,7 +59,17 @@ type Target = {
   destination?: Destination;
   covered_by?: string;
 };
-type Plan = { targets: Target[]; tags: string[] };
+type Plan = {
+  targets: Target[];
+  tags: string[];
+  expires_at?: string;
+  selection?: {
+    scope: string | null;
+    conditions: Options;
+    included: number;
+    move?: string;
+  };
+};
 const completed = (step: Action) => step.state === "done";
 const structural = (kind: Step) => kind === "move" || kind === "trash";
 const reason = (error: unknown) => {
@@ -119,6 +137,14 @@ async function inspect(
         files: review.fileCount,
         folders: review.folderCount,
         access: review.access,
+        ...(review.accessDetails
+          ? {
+              access_details: {
+                coverage: review.accessDetails.coverage,
+                hiddenMembers: review.accessDetails.hiddenMembers,
+              },
+            }
+          : {}),
         requires_confirmation: review.requiresConfirmation,
       },
     },
@@ -154,7 +180,95 @@ function matches(before: Check | undefined, now: Check, kind: Step) {
   );
 }
 
-async function reviewed(ctx: Context, plan: Plan, retry = false) {
+function summary(plan: Plan) {
+  const reasons: Record<string, number> = Object.create(null);
+  const blocked: Record<string, number> = {};
+  const steps: Record<string, number> = {};
+  const access = { gained: 0, lost: 0, upgraded: 0, downgraded: 0 };
+  const impact = {
+    files: 0,
+    folders: 0,
+    access,
+    hidden_member_occurrences: 0,
+    restricted_steps: 0,
+    unknown_steps: 0,
+    requires_confirmation: 0,
+  };
+  const conflicts = { renamed: 0, blocked: 0 };
+  const sample = [];
+  for (const { object, steps: actions, destination } of plan.targets) {
+    if (destination && destination.name !== object.name) conflicts.renamed++;
+    if (sample.length < 3)
+      sample.push({ id: object.id, path: object.path, to: destination?.path });
+    for (const step of actions) {
+      const k = step.kind + "." + step.state;
+      steps[k] = (steps[k] ?? 0) + 1;
+      if (step.state === "blocked") {
+        blocked[step.kind] = (blocked[step.kind] ?? 0) + 1;
+        const why = step.reason ?? "UNAVAILABLE";
+        reasons[why] = (reasons[why] ?? 0) + 1;
+        if (/CONFLICT|EXISTS|PLAN_CHANGED/.test(why)) conflicts.blocked++;
+        if (structural(step.kind)) impact.unknown_steps++;
+        continue;
+      }
+      if (step.state !== "pending" || !structural(step.kind)) continue;
+      const review = step.check?.impact;
+      if (!review) {
+        impact.unknown_steps++;
+        continue;
+      }
+      impact.files += review.files;
+      impact.folders += review.folders;
+      if (review.requires_confirmation) impact.requires_confirmation++;
+      for (const key of Object.keys(access) as (keyof typeof access)[])
+        access[key] += review.access[key];
+      if (!review.access_details) impact.unknown_steps++;
+      else {
+        if (review.access_details.coverage !== "complete")
+          impact.restricted_steps++;
+        impact.hidden_member_occurrences += review.access_details.hiddenMembers;
+      }
+    }
+  }
+  return {
+    summary: true,
+    steps,
+    blocked,
+    reasons,
+    impact,
+    conflicts,
+    sample,
+    omitted: plan.targets.length - sample.length,
+  };
+}
+
+function preview(plan: Plan, id?: string, brief = false) {
+  return {
+    dry_run: true,
+    ...(id ? { plan_id: id } : {}),
+    count: plan.targets.length,
+    selection: plan.selection,
+    expires_at: plan.expires_at,
+    ...(brief
+      ? {
+          ...summary(plan),
+          ...(id ? { details: ["batch", "--details", id, "--json"] } : {}),
+        }
+      : { items: plan.targets }),
+    tags: plan.tags,
+    cost: { status: "free" },
+    requires_confirmation: true,
+    verified: ["selection", "versions", "action_preconditions"],
+    unverified: ["authorization_at_execution"],
+  };
+}
+
+async function reviewed(
+  ctx: Context,
+  plan: Plan,
+  brief: boolean,
+  retry = false,
+) {
   for (const target of plan.targets) {
     const steps = target.steps.filter(
       (step) =>
@@ -199,18 +313,14 @@ async function reviewed(ctx: Context, plan: Plan, retry = false) {
     }
   }
   const store = await localPlan<Plan>(ctx, "batches");
-  if (plan.targets.length) await store.save(plan);
+  const save = plan.targets.length > 0 && !ctx.opts.dryRun;
+  plan.expires_at = save
+    ? new Date(Date.now() + 30 * 60 * 1000).toISOString()
+    : undefined;
+  if (save) await store.save(plan);
   return {
-    dry_run: true,
-    ...(!ctx.opts.dryRun && plan.targets.length ? { plan_id: store.id } : {}),
+    ...preview(plan, save ? store.id : undefined, brief),
     workspace_id: await ctx.space(),
-    count: plan.targets.length,
-    items: plan.targets,
-    tags: plan.tags,
-    cost: { status: "free" },
-    requires_confirmation: true,
-    verified: ["selection", "versions", "action_preconditions"],
-    unverified: ["authorization_at_execution"],
   };
 }
 
@@ -292,7 +402,18 @@ async function prepare(
     });
   }
   targets.sort((a, b) => Number(!!b.covered_by) - Number(!!a.covered_by));
-  return { targets, tags };
+  return {
+    targets,
+    tags,
+    selection: {
+      scope: scope ?? (filtered(o) ? "/" : null),
+      included: array(o.include).length,
+      conditions: Object.fromEntries(
+        filters.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]),
+      ),
+      move: o.move,
+    },
+  };
 }
 
 function actionError(step: Action) {
@@ -407,8 +528,12 @@ export function registerBatch(root: Command, add: Add) {
     t("预检或执行一组固定对象上的操作"),
     async (ctx, [scope], o) => {
       await ctx.bindReadContext();
-      if (o.plan !== undefined) {
+      if (o.summary && ctx.opts.yes && !ctx.opts.dryRun)
+        throw usage("batch --summary");
+      if (o.plan !== undefined || o.details !== undefined) {
         if (
+          (o.details !== undefined &&
+            (o.plan !== undefined || ctx.opts.yes || o.summary)) ||
           scope !== undefined ||
           filtered(o) ||
           o.include !== undefined ||
@@ -418,17 +543,38 @@ export function registerBatch(root: Command, add: Add) {
           o.trash
         )
           throw usage("batch --plan ID [--yes]");
-        const store = await localPlan<Plan>(ctx, "batches", o.plan);
+        const store = await localPlan<Plan>(
+          ctx,
+          "batches",
+          o.plan ?? o.details,
+        );
+        if (o.details !== undefined)
+          return store.run(async (plan) => ({
+            ...preview(plan, store.id),
+            workspace_id: await ctx.space(),
+            saved_snapshot: true,
+            verified: ["local_manifest"],
+            unverified: ["current_permissions", "current_versions"],
+            expired: expired(plan.expires_at),
+          }));
         if (ctx.opts.dryRun || !ctx.opts.yes)
-          return store.run((plan) => reviewed(ctx, plan, true));
-        return store.run((plan) => execute(ctx, plan, store.id, store.save));
+          return store.run((plan) => reviewed(ctx, plan, !!o.summary, true));
+        return store.run((plan) => {
+          if (expired(plan.expires_at)) stale();
+          return execute(ctx, plan, store.id, store.save);
+        });
       }
       if (ctx.opts.yes && !ctx.opts.dryRun)
         throw usage(t("必须先预检并指定批量计划 ID"));
-      return reviewed(ctx, await prepare(ctx, scope, o));
+      return reviewed(ctx, await prepare(ctx, scope, o), !!o.summary);
     },
     (c) =>
       selectionOptions(c)
+        .option(
+          "--summary",
+          t("仅预检摘要，显示冲突、阻塞、权限影响及到期时间"),
+        )
+        .option("--details <id>", t("只读本机保存的完整清单，不重新选择或执行"))
         .option("--plan <id>", t("使用已预检清单，确认执行时加 --yes"))
         .option("--tag <name>", t("给所选对象加标签，可重复"), repeated)
         .option("--star", t("给所选对象标星"))

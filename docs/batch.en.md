@@ -32,3 +32,14 @@ deckflow batch --plan "$REVIEWED_PLAN_ID" --yes --json
 ```
 
 If selected objects or subtrees have changed, select and confirm the scope again. New descendants cannot silently enter an approved operation. Local plans and receipts under `deckflow/batches/` in the configuration directory are bound to the server, credentials and workspace. Keep paths and permission summaries private.
+
+## Review a summary and inspect the saved selection
+
+```sh
+deckflow batch / --name '*.pptx' --star --summary --json
+deckflow batch --details "$PLAN_ID" --json
+```
+
+The summary includes scope, filters, explicit additions, count, the first three examples, omitted count, renamed conflicts, blocked steps and reasons, access impact and expiry. Changes from moves and trash operations count occurrences across actions. A member can appear more than once. Check `unknown_steps` for missing detail or blocked reviews and `restricted_steps` and hidden member occurrences for limited visibility. Details read the local snapshot bound to the current service, workspace and credential. They neither refresh authorization nor select or modify remote objects.
+
+Confirm within 30 minutes of review. For expired or undated legacy plans, run `batch --plan "$PLAN_ID" --summary --json`, review again and confirm the new ID. Reserve `--yes` for execution without summary or detail switches. A root selection requires filters.

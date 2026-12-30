@@ -85,6 +85,7 @@ export async function loopback(handler: (req: Mock) => void) {
   const address = server.address();
   if (!address || typeof address === "string") throw Error("No loopback port");
   base = "http://127.0.0.1:" + address.port;
+  const outputs: string[] = [];
   async function run(args: string[], status = 0, token = "fixture") {
     const r = await new Promise<{
       code: number | string;
@@ -114,6 +115,7 @@ export async function loopback(handler: (req: Mock) => void) {
     });
     expect(r.code, r.stdout.slice(0, 1300) + r.stderr).toBe(status);
     expect(r.stdout).not.toContain("fixture");
+    outputs.push(r.stdout);
     const result = JSON.parse(r.stdout);
     return status ? result.error : result.data;
   }
@@ -122,5 +124,5 @@ export async function loopback(handler: (req: Mock) => void) {
     await rm(home, { recursive: true, force: true });
     expect(errors).toEqual([]);
   }
-  return { home, run, close };
+  return { home, run, close, outputs };
 }

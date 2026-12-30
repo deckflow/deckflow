@@ -1,4 +1,6 @@
 declare const messages: {
+  "仅预检摘要，显示冲突、阻塞、权限影响及到期时间": string;
+  "只读本机保存的完整清单，不重新选择或执行": string;
   "限制 JSON 正文或证据的 Unicode 码点数": string;
   "限制 JSON 正文或证据的 UTF-8 字节数": string;
   "限制正文或证据的估算 token 数，每个 UTF-8 字节计 1": string;

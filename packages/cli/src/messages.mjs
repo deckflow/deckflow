@@ -1,4 +1,8 @@
 export default {
+  "仅预检摘要，显示冲突、阻塞、权限影响及到期时间":
+    "Summarize conflicts, blocked steps, access impact and expiry before confirmation",
+  "只读本机保存的完整清单，不重新选择或执行":
+    "Read a saved local plan in full without selecting again or executing",
   "限制 JSON 正文或证据的 Unicode 码点数":
     "Bound JSON content or evidence by Unicode code points",
   "限制 JSON 正文或证据的 UTF-8 字节数":

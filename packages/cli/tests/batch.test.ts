@@ -1,3 +1,5 @@
+import { expired } from "../src/fixed.js";
+import { getEncoding } from "js-tiktoken";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -55,10 +57,11 @@ beforeEach(async () => {
       const selected = rows.filter(
         (item) => item.name.endsWith(".pptx") && body.name === "*.pptx",
       );
-      const offset = body.cursor ? 100 : 0;
+      const offset = Number(body.cursor ?? 0);
       return send({
         snapshot: "selected",
-        nextCursor: selected.length > 100 && !offset ? "next" : null,
+        nextCursor:
+          selected.length > offset + 100 ? String(offset + 100) : null,
         items: selected
           .slice(offset, offset + 100)
           .map((row) => ({ ...row, path: pathOf(row) })),
@@ -120,6 +123,15 @@ beforeEach(async () => {
         rowVersion: target.rowVersion,
         requiresConfirmation: true,
         access: { gained: 0, lost: 0, upgraded: 0, downgraded: 0 },
+        ...(target.id === "file2"
+          ? {
+              accessDetails: {
+                coverage: "restricted",
+                hiddenMembers: 2,
+                members: [],
+              },
+            }
+          : {}),
         fileCount: 1,
         folderCount: 0,
         name: body.name ?? target.name,
@@ -149,7 +161,25 @@ afterEach(async () => mock.close());
 describe("issue 187: fixed batch plans", () => {
   it("pins all 103 matches across pages, resolves duplicate names and retries only one denied move", async () => {
     denied.add("file7");
-    const plan = await mock.run([...move, "--include", "id:file2"]);
+    const brief = await mock.run([
+      ...move,
+      "--include",
+      "id:file2",
+      "--summary",
+    ]);
+    expect(brief).toMatchObject({
+      summary: true,
+      conflicts: { renamed: 1 },
+      blocked: { move: 1 },
+      impact: {
+        unknown_steps: 102,
+        restricted_steps: 1,
+        hidden_member_occurrences: 2,
+      },
+      omitted: 100,
+    });
+    expect(brief.items).toBeUndefined();
+    const plan = await mock.run(["batch", "--details", brief.plan_id]);
     expect(plan.count).toBe(103);
     expect(pages).toBe(2);
     expect(writes).toEqual([]);
@@ -292,4 +322,65 @@ describe("issue 187: fixed batch plans", () => {
     );
     expect(writes).toEqual([]);
   });
+});
+it("keeps two complete JSON reviews of 1000 pinned targets within 2000 tokens", async () => {
+  rows.push(
+    ...Array.from({ length: 897 }, (_, i) =>
+      resource("extra" + i, i + "x.pptx"),
+    ),
+  );
+  const plan = await mock.run([
+    "batch",
+    "/",
+    "--name",
+    "*.pptx",
+    "--star",
+    "--summary",
+  ]);
+  expect(plan).toMatchObject({
+    count: 1000,
+    omitted: 997,
+    selection: { scope: "/", conditions: { name: "*.pptx" } },
+    steps: { "star.pending": 1000 },
+  });
+  expect(Date.parse(plan.expires_at)).toBeGreaterThan(Date.now());
+  expect(pages).toBe(10);
+  rows.push(resource("new", "latest.pptx"));
+  const review = await mock.run(["batch", "--plan", plan.plan_id, "--summary"]);
+  expect(review.count).toEqual(1000);
+  const encoder = getEncoding("o200k_base");
+  const tokens = mock.outputs.reduce((n, x) => n + encoder.encode(x).length, 0);
+  console.log("1000 objects, two envelopes", tokens);
+  expect(tokens).toBeLessThanOrEqual(2000);
+  const details = await mock.run(["batch", "--details", review.plan_id]);
+  expect(details.items).toHaveLength(1000);
+  expect(details.saved_snapshot).toEqual(true);
+  expect(pages).toBe(10);
+  expect(writes).toEqual([]);
+}, 60000);
+it("never applies a saved snapshot through the detail or summary switch", async () => {
+  const preview = await mock.run([
+    "batch",
+    "id:file1",
+    "--star",
+    "--summary",
+    "--dry-run",
+  ]);
+  expect(preview.plan_id).toBeUndefined();
+  const p = await mock.run(["batch", "id:file1", "--star", "--summary"]);
+  for (const a of [
+    ["--details", p.plan_id, "--yes"],
+    ["--plan", p.plan_id, "--summary", "--yes"],
+    ["/", "--star", "--summary"],
+  ])
+    await mock.run(["batch", ...a], 2);
+  await mock.run(["batch", "--details", p.plan_id], 2, "foreign");
+  expect(writes).toEqual([]);
+});
+it("requires fresh confirmation at expiry or for older undated plans", () => {
+  const date = "2026-12-30T06:00:00Z";
+  expect(expired(date, Date.parse(date) - 1)).toBe(false);
+  expect(expired(date, Date.parse(date))).toBe(true);
+  expect(expired("malformed")).toBe(true);
+  expect(expired()).toBe(true);
 });

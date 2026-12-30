@@ -38,7 +38,7 @@ export function selectionOptions(c: Command) {
     .option("--starred", t("仅匹配本人已加星标的对象"))
     .option("--shared", t("仅匹配有权查看的有效临时链接"));
 }
-const filters = [
+export const filters = [
   "name",
   "type",
   "format",
@@ -51,6 +51,10 @@ const filters = [
   "shared",
 ];
 export const filtered = (o: Options) => filters.some((k) => o[k] !== undefined);
+
+export function expired(expiresAt?: string, now = Date.now()) {
+  return !expiresAt || !(Date.parse(expiresAt) > now);
+}
 
 type Purpose = "downloads" | "batches";
 type Manifest<T> = { data: T; mac: string };
