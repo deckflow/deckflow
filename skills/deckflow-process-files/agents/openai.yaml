@@ -1,0 +1,4 @@
+interface:
+  display_name: "DeckFlow File Processing"
+  short_description: "Check processing costs, locations and job recovery"
+  default_prompt: "Use $deckflow-process-files to preview shrinking a workspace PPTX to 10 MB and check the costs."

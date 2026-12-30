@@ -1,0 +1,4 @@
+interface:
+  display_name: "DeckFlow Slide Check (Draft)"
+  short_description: "Check a saved slide image and link to the same page"
+  default_prompt: "Use $deckflow-check-slides to inspect the plotted position of the product on this slide."

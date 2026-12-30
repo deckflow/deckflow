@@ -3,9 +3,12 @@ node_modules/
 .pnpm-store/
 
 # Build, test, and packaging outputs
-/dist/
-/src/sdk-methods.generated.ts
-/coverage/
+dist/
+packages/cli/src/sdk-methods.generated.ts
+packages/cli/README*.md
+packages/cli/LICENSE
+packages/cli/docs/
+coverage/
 *.tsbuildinfo
 *.tgz
 

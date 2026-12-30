@@ -1,0 +1,140 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:deckflow:reference:v1",
+  "title": "DeckFlow DocumentRef v1",
+  "description": "A file with an optional revision, one optional child and selectors. The codec additionally checks the workspace binding, format, numeric bounds and range ordering.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "instance", "spaceId", "fileId"],
+  "properties": {
+    "version": { "const": 1 },
+    "instance": { "$ref": "#/definitions/instance" },
+    "spaceId": { "$ref": "#/definitions/id" },
+    "fileId": { "$ref": "#/definitions/id" },
+    "revisionId": { "$ref": "#/definitions/id" },
+    "child": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": {
+          "enum": ["slide", "page", "sheet", "master", "layout", "theme"]
+        },
+        "id": { "type": "string" }
+      },
+      "if": { "properties": { "kind": { "enum": ["slide", "page"] } } },
+      "then": { "properties": { "id": { "$ref": "#/definitions/ordinal" } } },
+      "else": {
+        "if": { "properties": { "kind": { "const": "sheet" } } },
+        "then": {
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^(?!\\.{1,2}$)(?!\\s*$)[^/\\\\%?#\\u0000-\\u001f\\u007f]+$"
+            }
+          }
+        },
+        "else": { "properties": { "id": { "$ref": "#/definitions/id" } } }
+      }
+    },
+    "selectors": { "type": "object" }
+  },
+  "if": { "required": ["child"], "properties": { "child": true } },
+  "then": {
+    "if": {
+      "properties": {
+        "child": {
+          "type": "object",
+          "properties": { "kind": { "const": "sheet" } }
+        }
+      }
+    },
+    "then": {
+      "properties": { "selectors": { "$ref": "#/definitions/sheetSelectors" } }
+    },
+    "else": {
+      "if": {
+        "properties": {
+          "child": {
+            "type": "object",
+            "properties": { "kind": { "enum": ["slide", "page"] } }
+          }
+        }
+      },
+      "then": {
+        "properties": { "selectors": { "$ref": "#/definitions/pageSelectors" } }
+      },
+      "else": { "properties": { "selectors": false } }
+    }
+  },
+  "else": {
+    "properties": { "selectors": { "$ref": "#/definitions/fileSelectors" } }
+  },
+  "definitions": {
+    "instance": {
+      "type": "string",
+      "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#@%\\\\\\s]+(?:/[^?#\\\\\\s]*)?$"
+    },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+    "ordinal": { "type": "string", "pattern": "^[1-9][0-9]{0,15}$" },
+    "range": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,15}(-[1-9][0-9]{0,15})?$"
+    },
+    "cell": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{1,3}[1-9][0-9]{0,6}(:[A-Za-z]{1,3}[1-9][0-9]{0,6})?$"
+    },
+    "fileSelectors": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "pages": { "$ref": "#/definitions/range" },
+        "lines": { "$ref": "#/definitions/range" }
+      }
+    },
+    "sheetSelectors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cell"],
+      "properties": { "cell": { "$ref": "#/definitions/cell" } }
+    },
+    "pageSelectors": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["table"],
+          "properties": {
+            "table": { "$ref": "#/definitions/ordinal" },
+            "cell": { "$ref": "#/definitions/cell" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["chart"],
+          "properties": { "chart": { "$ref": "#/definitions/ordinal" } }
+        }
+      ]
+    },
+    "container": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["instance", "spaceId"],
+      "properties": {
+        "instance": { "$ref": "#/definitions/instance" },
+        "spaceId": { "$ref": "#/definitions/id" },
+        "folderId": {
+          "allOf": [
+            { "$ref": "#/definitions/id" },
+            { "not": { "const": "root" } }
+          ]
+        }
+      }
+    }
+  }
+}

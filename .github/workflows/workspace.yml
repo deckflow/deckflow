@@ -1,0 +1,35 @@
+name: Workspace quick start
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the skill and its links
+        run: |
+          grep -Fx 'name: deckflow-find-file' skills/deckflow-find-file/SKILL.md
+          grep -q 'deckflow-find-file/SKILL.md' skills/README.md
+          grep -q 'skills/README.md' README.md
+      - name: Exercise the published CLI without workspace credentials
+        run: |
+          cd "$(mktemp -d)"
+          echo '{"private":true}' > package.json
+          npm install --no-save --ignore-scripts --no-audit --no-fund deckflow@latest --registry=https://registry.npmjs.org/
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          deckflow --version
+          deckflow --help
+          deckflow find --help | grep -q -- '--name'
+          deckflow --no-input --json config get lang > result.json
+          node -e 'const r = require("./result.json"); if (!r.ok || r.data.key !== "lang") process.exit(1)'

@@ -4,18 +4,22 @@
 
 Credentials remain at `~/.deckflow/credentials`, mode 0600, bound to the API endpoint. API keys do not appear in normal diagnostics. The same user configuration stores `lang`; login/logout retain it.
 
+For one invocation, use `--api-url` and `--web-url`. Each flag overrides its environment variable (`DECKFLOW_API_URL` or `DECKFLOW_WEB_URL`), followed by the saved setting and the official default. The Web setting belongs to the selected API. Private APIs require their own Web address for browser sign-in and `open`. A blank or malformed address fails. Network failures never trigger a switch to a different service. Check the sources with `deckflow doctor --json`. Help, `capabilities` and `schema` are available offline.
+
+The default API is `https://app.deckflow.com/v1` and the default Web app is `https://app.deckflow.com`. For a private service, verify both addresses with your administrator and run the two configuration commands below. Skip those two commands for the official service.
+
 ```sh
-deckflow config set apiUrl https://deckflow.example.com/api
-deckflow config set webUrl https://deckflow.example.com
+deckflow config set apiUrl "${DECKFLOW_API_URL:?Set DECKFLOW_API_URL}"
+deckflow config set webUrl "${DECKFLOW_WEB_URL:?Set DECKFLOW_WEB_URL}"
 deckflow auth login
 deckflow config get space
 deckflow ws ls
 deckflow ws use WORKSPACE_ID
 ```
 
-Browser login and credential imports read the credential’s `preferredSpaceId`. A nonempty value updates the user default workspace (`space`). Otherwise the existing setting stays in place. Run `deckflow config get space` to see the saved value.
+Defaults belong to one API instance and account. Login and imports update that account’s default when `preferredSpaceId` is present. An environment token has its own default unless it matches the active credential. The CLI migrates an old global default only when the saved credential identifies a single owner. If ownership is unclear, select the workspace again with `deckflow ws use WORKSPACE_ID`. Check the current default with `deckflow config get space`.
 
-`--ws` is optional once a default exists. You can change the default with `ws use`. A temporary override does not modify saved settings. Missing every source produces `WORKSPACE_REQUIRED`. Precedence: `--ws` → `DECKFLOW_WORKSPACE` → user default. Legacy `--space`, `DECKFLOW_SPACE`, `.deckflow.json` and `space use --local` are removed. Display names are not slugs; APIs use stable workspace IDs.
+`--ws` is optional once a default exists. You can change the default with `ws use`. A temporary override does not modify saved settings. Without a selection, sign in first. The CLI uses a single accessible workspace for that invocation only. Zero or multiple matches or an incomplete list return `WORKSPACE_REQUIRED`. A lost default returns `WORKSPACE_UNAVAILABLE` and stops before writing. Check IDs, names and roles in `error.details.candidates`, then select an ID with `--ws`. Precedence: `--ws` → `DECKFLOW_WORKSPACE` → user default. Legacy `--space`, `DECKFLOW_SPACE`, `.deckflow.json` and `space use --local` are removed. Display names are not slugs; APIs use stable workspace IDs.
 
 ## Browser login, accounts and migration
 
@@ -29,13 +33,21 @@ deckflow auth status --json
 deckflow auth logout --revoke
 ```
 
+In `auth status --json`, `data.account_id` is the active local ID for `auth switch --user`. It is null when an environment token is active. `data.user.id` identifies the server user when available. Exact local IDs take precedence over display names.
+
 Browser login requires one confirmation and issues a dedicated CLI token for workspace read/write, valid for 30 days. The authorization page identifies the account and scope. Actual permissions remain bounded by live workspace roles. Expired or revoked tokens require a fresh login; there is no implicit renewal and the browser session remains independent. Default logout removes the local active account only; `--revoke` first revokes its token. Manage API-key revocation in the WebUI. Imported legacy tokens retain their issuer's lifetime and revocation semantics.
 
-`--with-token` explicitly imports an existing API key or compatible token from stdin; `--token-stdin` remains an alias. `--mode` is deprecated: token warns and uses dedicated authorization; apikey warns and fails with migration instructions rather than silently changing credential type or permissions. Migrate old scripts to `--with-token`. Deploy the matching deckflow and authorization page: browser login rejects older responses that share browser tokens.
+`--with-token` explicitly imports an existing API key or compatible token from stdin; `--token-stdin` remains an alias. `--mode` is deprecated: token warns and uses dedicated authorization; apikey warns and fails with migration instructions rather than silently changing credential type or permissions. Migrate old scripts to `--with-token`. Browser login requires an authorization page and workspace service that issue a dedicated CLI token. The CLI rejects legacy responses that share the browser token.
 
 Business commands and status prefer `DECKFLOW_TOKEN` over the local active account. The environment token is never implicitly persisted; login and switch refuse to modify credentials while it overrides the environment. Unset it to restore the local active account. Status displays the effective account, API instance, source and available expiry, without secrets. Accounts are stored per API instance in the mode-0600 credentials file; legacy single-account credentials and other configuration survive migration. Switching on API A does not change API B.
 
 The CLI validates state and Host on a random loopback callback and exchanges after confirmation without polling. `--no-browser` prints the link. Interruptions, timeouts and failures preserve prior active credentials and close the listener. Remote terminals can forward the callback port or import via stdin. Expiry and read-only workspace denials remain distinct and never bypass server authorization.
+
+## API key compatibility
+
+A key that works for `ws info` may still fail for `ws members` or `ws usage`, `ws quota` and `ws balance`. The server decides which methods accept API keys. The members command calls `space.users`. The usage, quota and balance commands call `billing.detail`.
+
+For HTTP 403, inspect `error.details.server_reason`. If it says `API key is not allowed for this method`, changing your workspace role will not enable the key for that method. For other permission errors, check the account's workspace role and the key's scopes.
 
 ## Delete a workspace
 

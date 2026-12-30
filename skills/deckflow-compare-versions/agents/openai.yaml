@@ -1,0 +1,4 @@
+interface:
+  display_name: "DeckFlow Version Comparison"
+  short_description: "Compare pinned revisions and mark unverified content"
+  default_prompt: "Use $deckflow-compare-versions to compare the slide 18 footnote between R1 and R2 of the same deck."

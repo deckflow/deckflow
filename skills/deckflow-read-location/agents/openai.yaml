@@ -1,0 +1,4 @@
+interface:
+  display_name: "DeckFlow Point Reading"
+  short_description: "Read a cited page or cell from a pinned revision"
+  default_prompt: "Use $deckflow-read-location to quote the footnote from this page reference."
