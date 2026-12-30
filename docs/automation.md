@@ -40,7 +40,7 @@ JSON 结果写入 stdout 并以换行结尾。唯一例外是 `share --json` 失
 }
 ```
 
-退出码：0 成功；1 内部错误；2 用法或不支持；3 认证权限；4 不存在或冲突；5 后端、任务、网络或额度失败。机器应优先判断 error.code。 退出码 10 表示批量操作部分成功，应逐项核对结果，只重试失败项。
+[进程退出码](manifest.md)由 `schema` 的 `data.exit_codes` 提供。0 表示成功，1 表示内部错误或诊断不健康，2 表示用法有误或不支持，3 表示认证或权限问题，4 表示不存在或冲突，5 表示后端、任务、网络或额度失败。10 表示批量操作部分成功或多文件读取存在失败，应逐项核对结果，只重试失败项。诊断完成时即使 `ok=true`，也要检查 `data.healthy`。
 
 遇到 HTTP 429（`RATE_LIMITED`）时，CLI 将有效的 `Retry-After` 响应头换算成至少需要等待的整秒数，写入 `error.details.retry_after_seconds`。没有该字段时请退避等待。`error.details.retry_action` 为 `retry_read` 时，等待后可重试该读取请求。为 `check_status` 时，提交状态未知，`error.retryable` 为 false。请先核对操作结果，确需重试时沿用原参数和原有的幂等键。
 

@@ -20,6 +20,8 @@ deckflow schema page.item.add --json
 | `commands[].id`  | 点分命令名。查询时 `app.create` 与 `app create` 等价           |
 | `global_options` | 全局选项。命令自己的选项在 `commands[].options`                |
 | `envelopes`      | `schema` 给出的成功与错误 JSON 外层结构                        |
+| `exit_codes` | `schema` 给出的进程退出码。各命令的同名字段列出正常完成及该命令特有的状态 |
+| `preflight` | `schema` 给出的通用预检结果结构，适用于返回 `dry_run=true` 的计划 |
 
 ## 能力
 
@@ -36,3 +38,19 @@ deckflow schema page.item.add --json
 `result` 描述成功时的 `data`，`error` 描述失败时的 `error`。结构允许附加字段，空结构 `{}` 表示对该服务结果尚未施加字段约束。预检与正式执行的结果可以不同。命令树以外的动态业务校验仍由具体处理器和服务完成。
 
 `channels` 区分成功与失败输出。JSON 成功写 stdout，JSON 失败通常也写 stdout，`share` 失败写 stderr。纯文本错误写 stderr。脚本应检查退出状态、`ok` 及 `error.code`、`error.details`、`error.retryable`，避免解析本地化提示。
+
+## 判读诊断和批量操作
+
+先用 `deckflow schema doctor --json` 读取 `data.exit_codes`。它列出通用的[进程退出码](automation.md)。选中单个命令时，`data.commands[0].exit_codes` 列出该命令可返回的特殊状态。进程码、输出通道和业务结果要分别核对。
+
+| 操作结果 | 进程码 | JSON 关键字段 |
+| --- | --- | --- |
+| 诊断完成，环境健康 | 0 | `ok=true`，`data.healthy=true`，允许有警告 |
+| 诊断完成，有检查失败或跳过 | 1 | `ok=true`，`data.healthy=false`，按 `data.checks[].id`、`status` 和 `code` 定位 |
+| 批量预检 | 0 | `data.dry_run=true`，`submitted=false`。显式 `--dry-run` 不保存可执行计划 |
+| 批量执行成功 | 0 | `data.batch=true`，逐项检查 `data.results` |
+| 批量部分成功 | 10 | `ok=false`，`error.code=BATCH_FAILED`，用 `error.details.results` 核对已完成和失败步骤 |
+
+`doctor` 报告里的 `exit_code` 等于进程码。内部错误也可能退出 1，此时检查错误信封。多文件 `cat` 存在失败输入时也会退出 10，已读内容和 `errors` 仍在成功信封的 `data` 内。
+
+分页时，`next_cursor` 只表示能否继续取下一批。判断是否覆盖全部资料时，还要看 `partial` 和 `coverage`。目录可返回覆盖状态字符串，正文可返回总数、偏移与本次数量，检索可返回实际搜索范围，`view` 返回本批位置列表。缺失的统计字段表示未知。
