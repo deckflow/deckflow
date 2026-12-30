@@ -60,3 +60,11 @@ Pass `next_cursor` as `--cursor` with the same command and filters. Restart quer
 `search` defaults to `lexical` keyword ranking. Use `semantic` for vectors or `hybrid` for reciprocal rank fusion with segment deduplication. Compare scores only within a mode. Check `source`, `score_type`, `revision_status`, `coverage` and `provenance` before using evidence. Verify stale results against their pinned revision. Use `ask` separately for a generated answer and preview its costs and coverage first.
 
 For a whole-file reference, `deckflow find "$REF" --name "*.pptx" --json` matches the current name and keeps the pinned content revision in `ref` and `revision_id`. The field `metadata_scope: "current"` marks current metadata. A selected page cannot serve as a file search scope. When only existing preview assets can be listed, `ls` may report `source: "preview"` with `partial: true`. Missing pages and empty names say nothing about the underlying text.
+
+## Compact output
+
+Use `--compact --json` with `ls`, `find`, `info`, `grep`, `search` or `ask`. Try `deckflow ls / --limit 20 --compact --json`. Choose optional fields with `--fields name,updatedAt`. The command schema lists `allowed_fields`. Identity, location, scope, coverage, pagination, warnings and charges remain visible when present. Permission queries require full output and previews retain safety information.
+
+Keep the originating service alongside a compact reference. Search identifies evidence by hit ID or a page-local ordinal. In answers, `citations` and `verification` point into `evidence` by ID. Selecting `diagnostics` returns only allowlisted metadata. Omit both options to keep the full contract. Redact raw results before sharing.
+
+The fixed samples in `tests/projection.test.ts` measure all stdout with js-tiktoken 1.0.21 and o200k_base, including request ID, cursor and newline. The first run used 110 tokens for one file, 673 for 20 entries and 971 for ten short hits. Random request IDs and content length affect totals.

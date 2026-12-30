@@ -49,6 +49,7 @@
     "deckprobe": "2.9.0",
     "esbuild": "latest",
     "fflate": "0.8.4",
+    "js-tiktoken": "1.0.21",
     "open": "10.2.0",
     "prettier": "latest",
     "proper-lockfile": "4.1.2",

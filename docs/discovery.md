@@ -60,3 +60,11 @@ deckflow search 'cash flow' /Reports --mode hybrid --tag Finance --shared --json
 `search` 默认使用 `lexical` 关键词排序，`semantic` 使用向量，`hybrid` 用倒数排名融合并按版本内片段去重。分数只在同一模式内比较。检查 `source`、`score_type`、`revision_status`、`coverage` 和 `provenance`。索引过期时依照命中的固定版本复核。需要回答和引用时使用单独的 `ask`，先预检费用和证据范围。
 
 当 `$REF` 是整份文件的固定引用时，`deckflow find "$REF" --name "*.pptx" --json` 按现名匹配，`ref` 和 `revision_id` 保留原版本，`metadata_scope: "current"` 表示文件属性取自当前记录。单页选区不能作为文件名搜索范围。仅能枚举已有预览时，`ls` 可返回 `source: "preview"` 和 `partial: true`。缺页或标题为空不能证明正文不存在。
+
+## 精简输出
+
+`ls`、`find`、`info`、`grep`、`search`、`ask` 支持 `--compact --json`。例如 `deckflow ls / --limit 20 --compact --json`。用 `--fields name,updatedAt` 自选字段，参见对应命令 schema 中的 `allowed_fields`。仅返回有值的所选字段及必要的对象标识、定位、范围、覆盖、续页、警告和费用信息。权限查询使用完整输出，预检不会因精简而省略风险。
+
+精简结果中的引用在原服务使用，交接时另记服务地址。检索结果按命中 ID 关联证据，没有服务端 ID 时使用页内序号。问答中 `citations` 和 `verification` 以 ID 指向 `evidence`。按需选择 `diagnostics` 只保留允许的诊断字段。省略两个选项保留原始完整契约，分享前须脱敏。
+
+固定样本见 `tests/projection.test.ts`。用 js-tiktoken 1.0.21 的 o200k_base 计完整标准输出，包含请求 ID、游标和换行。首次实测单文件 110、20 项列表 673、10 条短证据 971 tokens。随机请求 ID 和实际文本长度会影响结果。

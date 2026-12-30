@@ -1,3 +1,4 @@
+import { project, projectionOptions } from "./projection.js";
 import { registerManifest, unavailableCommand } from "./manifest.js";
 import { registerZip } from "./archive.js";
 import { confirmationId } from "./preflight.js";
@@ -718,6 +719,7 @@ export function commands(root: Command, register: Register) {
   ) => {
     let c = parent.command(syntax).description(description);
     if (options) c = options(c);
+    if (parent === root) projectionOptions(c);
     const usesReferences =
       parent === root &&
       [
@@ -757,7 +759,11 @@ export function commands(root: Command, register: Register) {
         throw usage(t("--idempotency-key 不能为空"));
       if (o.revision !== undefined && !/^[A-Za-z0-9_-]+$/.test(o.revision))
         throw usage(t("无效版本 ID"));
-      return run(ctx, args, o);
+      const projection =
+        parent === root ? project(c.name(), o, !!ctx.opts.json) : undefined;
+      if (!projection) return run(ctx, args, o);
+      const { compact: _compact, fields: _fields, ...query } = o;
+      return projection(await run(ctx, args, query));
     });
   };
   add(root, "doctor", t("诊断配置与连接"), async (ctx) => doctor(ctx));

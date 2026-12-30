@@ -1,4 +1,10 @@
 export default {
+  "精简 JSON，保留定位、覆盖与续页信息":
+    "Compact JSON with location, coverage and continuation data",
+  "选择逗号分隔的 JSON 字段，保留必要信息":
+    "Select comma-separated JSON fields plus required metadata",
+  "精简输出需要 --json，不能与权限查询同时使用":
+    "Compact output requires --json and does not support permission queries",
   "仅本次使用的 API 基础地址": "Override the API base URL for this invocation",
   "仅本次使用的 Web 地址": "Override the Web URL for this invocation",
   "工作空间已不可用，请用 ws ls 重新选择工作空间":

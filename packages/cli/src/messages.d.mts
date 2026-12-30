@@ -1,4 +1,7 @@
 declare const messages: {
+  "精简 JSON，保留定位、覆盖与续页信息": string;
+  "选择逗号分隔的 JSON 字段，保留必要信息": string;
+  "精简输出需要 --json，不能与权限查询同时使用": string;
   "仅本次使用的 API 基础地址": string;
   "仅本次使用的 Web 地址": string;
   "工作空间已不可用，请用 ws ls 重新选择工作空间": string;

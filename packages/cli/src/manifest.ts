@@ -1,3 +1,4 @@
+import { projectionFields } from "./projection.js";
 import type { Command, Option } from "commander";
 import { apps } from "./apps.js";
 import { configFields, usage } from "./core.js";
@@ -453,6 +454,9 @@ function optionInfo(id: string, o: Option, known: Set<string>) {
     variadic: o.variadic,
     supported: !restrictions[id]?.includes(name),
     ...(o.negate ? { negated: true } : {}),
+    ...(name === "--fields"
+      ? { delimiter: ",", allowed_fields: projectionFields }
+      : {}),
     ...(name === "--include" ? { repeatable: true } : {}),
     ...(name === "--tag" && id === "batch"
       ? { repeatable: true, min_length: 1, max_length: 64 }
@@ -608,6 +612,12 @@ function rules(id: string, flags: Set<string>) {
     ],
   };
   const list = constraints[id] ?? [];
+  if (flags.has("--compact"))
+    list.push({
+      if_any: ["--compact", "--fields"],
+      require: ["--json"],
+      ...(id === "info" ? { forbid: ["--permissions"] } : {}),
+    });
   if (flags.has("--start") && flags.has("--end"))
     list.push({
       together: ["--start", "--end"],
