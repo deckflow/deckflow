@@ -44,14 +44,14 @@ export DECKFLOW_FINANCING_BROWSER=yes
   export REDIS_HOST=127.0.0.1 DECKBASE_TEST_PG_HOST=127.0.0.1
   cd ../deckbase || exit 1
   DECKBASE_INTEGRATION=yes node node_modules/jest/bin/jest.js \
-    --selectProjects=domain --runInBand --runTestsByPath \
+    --selectProjects=cli --runInBand --runTestsByPath \
     src/domain/search/spec/integration/financing-cli.domain.test.ts
 )
 ```
 
-测试走真实本机 HTTP、授权、检索、文件存储和登录后 Viewer。测试夹具预先写入正文及带原页码的单张页图，未经过线上转换队列。核对 A、B 两组均实际运行，随后停止临时服务、清除本次测试目录。完整盲测与正式渲染仍按下节复测。
+测试走真实本机 HTTP、授权、检索、文件存储和登录后 Viewer。夹具提供本地解析器输出和带原页码的单张页图。主站保存正文、建立文本索引，再由已安装的 CLI 直接复用目录检索返回的引用。核对 A、B 两组均实际运行，随后停止临时服务、清除本次测试目录。完整盲测与正式渲染仍按下节复测。参见[本机复测记录](verification/2026-12-30-financing-local.md)。
 
-On macOS, use sibling checkouts of the CLI, `deckbase` and `platform-slave` with development dependencies and WebUI's Chromium installed. Set `CANDIDATE` to the absolute archive path. The first block prepares six synthetic decks, parses them locally and renders one page per deck using Quick Look. Only disposable copies are reordered. **The second block resets the database.** Use fresh, disposable loopback-only PostgreSQL 17 with `vector` and `pg_trgm`, plus a dedicated Redis. Set all test variables listed above explicitly, including a database name ending in `_integration`. Confirm both processes, ports and data directories belong to the current run. Never use existing services. Check both cases actually ran. Stop and discard the temporary instances afterwards. The test exercises real local HTTP, access checks, storage and Chromium with preloaded text and page images. Production conversion and independent Agent runs require separate verification.
+On macOS, use sibling checkouts of the CLI, `deckbase` and `platform-slave` with development dependencies and WebUI's Chromium installed. Set `CANDIDATE` to the absolute archive path. The first block prepares six synthetic decks, parses them locally and renders one page per deck using Quick Look. Only disposable copies are reordered. **The second block resets the database.** Use fresh, disposable loopback-only PostgreSQL 17 with `vector` and `pg_trgm`, plus a dedicated Redis. Set all test variables listed above explicitly, including a database name ending in `_integration`. Confirm both processes, ports and data directories belong to the current run. Never use existing services. Check both cases actually ran. Stop and discard the temporary instances afterwards. The local server stores and indexes the supplied parser output. The installed CLI reuses the reference from a folder search to verify the same page in Chromium. Production conversion and independent Agent runs require separate verification. See the [local results](verification/2026-12-30-financing-local.md).
 
 ## 授权环境联验
 
