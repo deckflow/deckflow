@@ -73,6 +73,10 @@ function failOld(): never {
 export function listingOptions(c: Command, find: boolean) {
   const cmd = filterOptions(paginate(c))
     .option("--name <glob>")
+    .option(
+      "--sort <field>",
+      t("updatedAt 按更新时间倒序仅列文件，同一时刻按 ID 升序"),
+    )
     .option("--type <type>", t("文件格式、类别、MIME 类型或内部对象类型"))
     .option("--revision <id>", t("读取指定历史版本"));
   return find
@@ -88,6 +92,14 @@ export function listingOptions(c: Command, find: boolean) {
         .option("--subset <name>", t("直接成员或 references 文档引用"));
 }
 function normalize(o: Options) {
+  if (
+    o.sort !== undefined &&
+    (o.sort !== "updatedAt" ||
+      o.inside ||
+      o.revision ||
+      (o.subset && o.subset !== "children"))
+  )
+    throw usage(t("--sort updatedAt 仅适用于空间或目录中的文件"));
   const type = o.type?.replace(/^\./, "").toLowerCase();
   if (o.name !== undefined && (!o.name || o.name.length > 255)) invalid();
   if (o.revision !== undefined && !o.revision.trim()) invalid();
@@ -132,6 +144,7 @@ function normalize(o: Options) {
   return {
     ...collectionFilters(o),
     ...sizeFilter(o.size),
+    ...(o.sort === "updatedAt" ? { sortBy: o.sort as "updatedAt" } : {}),
     type,
     name: o.name,
     modifiedAfter,
@@ -141,6 +154,7 @@ function normalize(o: Options) {
 export function advancedFind(o: Options) {
   const f = normalize(o);
   return !!(
+    f.sortBy ||
     o.inside ||
     o.size ||
     o.revision ||
@@ -187,10 +201,38 @@ async function resources(
   await requireCollectionSupport(ctx, collectionFilters(o));
   const result = await (
     await ctx.client()
-  )("file.discover", { ...request, limit, cursor: page.cursor });
+  )("file.discover", { ...request, limit, cursor: page.cursor }).catch(
+    (error: unknown) => {
+      const status = (error as { status?: number }).status;
+      if (o.sort && page.cursor && status === 422)
+        throw usage(t("检索条件或索引已变化，请去掉 --cursor 重新查询"));
+      if (
+        o.sort &&
+        !page.cursor &&
+        (status === 405 ||
+          status === 422 ||
+          (status === 404 && scope.id === "root"))
+      )
+        throw unsupported(t("按更新时间排序"));
+      throw error;
+    },
+  );
+  if (
+    o.sort &&
+    (result?.sortBy !== f.sortBy ||
+      !Array.isArray(result?.items) ||
+      result.items.some((row) => row.kind !== "file"))
+  )
+    throw unsupported(t("按更新时间排序"));
   if (!result?.snapshot || !Array.isArray(result.items)) failOld();
   const binding = await referenceBinding(ctx);
   return {
+    ...(f.sortBy
+      ? {
+          workspace_id: spaceId,
+          sort: { field: f.sortBy, direction: "desc", tie_breaker: "id" },
+        }
+      : {}),
     parent_ref: objectReference(binding, scope),
     subset: "children",
     items: result.items.map((row) => ({
@@ -423,6 +465,7 @@ export async function discover(
         : undefined,
   );
   if (scope.kind === "file") {
+    if (o.sort) throw usage(t("--sort updatedAt 仅适用于空间或目录中的文件"));
     if (o.revision || input.ref) await readRevision(ctx, scope, input);
     if (o.subset === "references") return references(ctx, scope, o);
     if (!find || o.inside) return members(ctx, scope, o);

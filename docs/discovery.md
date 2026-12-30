@@ -17,6 +17,18 @@ deckflow grep 'Q[1-4]' id:file1 --revision R1 --page 18 --regex --json
 deckflow search 'cash flow' /Reports --mode hybrid --tag Finance --shared --json
 ```
 
+## 最近更新的五份文件
+
+```sh
+deckflow find / --sort updatedAt --limit 5 --json
+deckflow find /Reports --sort updatedAt --limit 5 --json
+deckflow ls /Reports --sort updatedAt --limit 5 --json
+```
+
+已配置默认空间时，第一条命令只发送一次查询。查看 `meta.workspace_id` 可核实实际空间。用 `--ws` 可切换空间。仅返回有权查看的文件，按 `updatedAt` 降序，同一时刻按文件 ID 升序。这里使用文件的更新时间，改名等元数据操作也可能改变排序。
+
+`find` 检查指定目录及后代，`ls` 默认只查该层，追加 `--recursive` 可包含下层。可以叠加名称等文件条件。续页要保留空间、范围、排序和筛选条件。旧服务缺少这项排序能力时，命令返回不支持的错误。
+
 ## 逐页列目录
 
 ```sh

@@ -248,6 +248,8 @@ const enums: Record<string, string[]> = {
   "share.--ttl": ["3h", "24h", "48h"],
   "auth.login.--mode": ["token"],
   "search.--mode": ["lexical", "semantic", "hybrid"],
+  "ls.--sort": ["updatedAt"],
+  "find.--sort": ["updatedAt"],
   "ls.--subset": [
     "children",
     "slides",
