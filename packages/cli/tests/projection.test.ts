@@ -15,17 +15,27 @@ const rows = Array.from({ length: 205 }, (_, i) => ({
   rowVersion: 1,
 }));
 it("measures the whole response, preserves selection metadata and emits each snippet once", async () => {
-  const hits = rows
-    .slice(0, 10)
-    .map((r, i) => ({
-      hitId: "hit" + i,
-      fileId: r.id,
-      revisionId: r.currentRevisionId,
-      format: r.format,
-      location: { lines: "2" },
-      evidence: { snippet: "利润 " + i + "% at quarter end." },
-    }));
-  server = await objectCLI(({ route, params }) => {
+  const hits = rows.slice(0, 10).map((r, i) => ({
+    hitId: "hit" + i,
+    fileId: r.id,
+    revisionId: r.currentRevisionId,
+    format: r.format,
+    location: { lines: "2" },
+    evidence: { snippet: "利润 " + i + "% at quarter end." },
+  }));
+  server = await objectCLI(({ route, params, body }) => {
+    if (route === "/discovery") {
+      const start = Number(body.cursor ?? 0);
+      const end = start + Number(body.limit);
+      return {
+        sortBy: "name",
+        snapshot: "stable",
+        items: rows
+          .slice(start, end)
+          .map((r) => ({ ...r, kind: "file", path: "/" + r.name })),
+        nextCursor: end < rows.length ? String(end) : null,
+      };
+    }
     if (route === "/files") {
       const start = Number(params._startIndex || 0);
       return { rows: rows.slice(start, start + 100), count: rows.length };
@@ -58,6 +68,7 @@ it("measures the whole response, preserves selection metadata and emits each sni
   expect(info).toMatchObject({ id: "f0", ref: "deckflow://ws/f0/r0" });
   const first = await measure(1000, "ls", "/", "--limit", "20");
   expect(first.items).toHaveLength(20);
+  expect(server.calls.at(-1)?.route).toBe("/discovery");
   expect(first.next_cursor).toBeTruthy();
   expect(first.items[0]).not.toHaveProperty("parent_ref");
   const second = await server.data(
