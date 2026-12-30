@@ -1,4 +1,13 @@
 export default {
+  "限制 JSON 正文或证据的 Unicode 码点数":
+    "Bound JSON content or evidence by Unicode code points",
+  "限制 JSON 正文或证据的 UTF-8 字节数":
+    "Bound JSON content or evidence by UTF-8 bytes",
+  "限制正文或证据的估算 token 数，每个 UTF-8 字节计 1":
+    "Bound estimated content or evidence tokens, counting one per UTF-8 byte",
+  "请选择一种正文预算并使用 --json，cat 限单个未变换的文本输出，证据字段须含 snippet":
+    "Select one budget with --json. Use one untransformed text output for cat. Include snippet in evidence fields.",
+  正文预算不足以容纳下一个完整字符: "Budget cannot fit the next full character",
   "精简 JSON，保留定位、覆盖与续页信息":
     "Compact JSON with location, coverage and continuation data",
   "选择逗号分隔的 JSON 字段，保留必要信息":

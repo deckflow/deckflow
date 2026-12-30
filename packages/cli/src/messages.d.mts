@@ -1,4 +1,9 @@
 declare const messages: {
+  "限制 JSON 正文或证据的 Unicode 码点数": string;
+  "限制 JSON 正文或证据的 UTF-8 字节数": string;
+  "限制正文或证据的估算 token 数，每个 UTF-8 字节计 1": string;
+  "请选择一种正文预算并使用 --json，cat 限单个未变换的文本输出，证据字段须含 snippet": string;
+  正文预算不足以容纳下一个完整字符: string;
   "精简 JSON，保留定位、覆盖与续页信息": string;
   "选择逗号分隔的 JSON 字段，保留必要信息": string;
   "精简输出需要 --json，不能与权限查询同时使用": string;

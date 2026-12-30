@@ -1,3 +1,4 @@
+import { budgetRead, budgetOptions } from "./content-budget.js";
 import { project, projectionOptions } from "./projection.js";
 import { registerManifest, unavailableCommand } from "./manifest.js";
 import { registerZip } from "./archive.js";
@@ -719,7 +720,10 @@ export function commands(root: Command, register: Register) {
   ) => {
     let c = parent.command(syntax).description(description);
     if (options) c = options(c);
-    if (parent === root) projectionOptions(c);
+    if (parent === root) {
+      projectionOptions(c);
+      budgetOptions(c);
+    }
     const usesReferences =
       parent === root &&
       [
@@ -761,6 +765,10 @@ export function commands(root: Command, register: Register) {
         throw usage(t("无效版本 ID"));
       const projection =
         parent === root ? project(c.name(), o, !!ctx.opts.json) : undefined;
+      if (parent === root && ["cat", "grep", "search"].includes(c.name())) {
+        const bounded = await budgetRead(ctx, c.name(), args, o, run);
+        if (bounded) return bounded.result;
+      }
       if (!projection) return run(ctx, args, o);
       const { compact: _compact, fields: _fields, ...query } = o;
       return projection(await run(ctx, args, query));

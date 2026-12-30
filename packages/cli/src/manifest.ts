@@ -1,3 +1,4 @@
+import { budgetFlags } from "./content-budget.js";
 import { projectionFields } from "./projection.js";
 import type { Command, Option } from "commander";
 import { apps } from "./apps.js";
@@ -431,6 +432,7 @@ function optionInfo(id: string, o: Option, known: Set<string>) {
     ? "boolean"
     : [
           "--limit",
+          ...budgetFlags,
           "--timeout",
           "--offset",
           "--page",
@@ -469,6 +471,7 @@ function optionInfo(id: string, o: Option, known: Set<string>) {
         : {}),
     ...(name === "--label" ? { min_length: 1, max_length: 64 } : {}),
     ...(name === "--grid" ? { pattern: "^([1-9]|10)x([1-9]|10)$" } : {}),
+    ...(budgetFlags.includes(name) ? { minimum: 1 } : {}),
     ...(name === "--limit" ? { minimum: 1, maximum: 100 } : {}),
     ...(name === "--timeout" ? { minimum: 1, maximum: 2147483 } : {}),
     ...(name === "--wait-timeout"
@@ -502,7 +505,14 @@ function optionInfo(id: string, o: Option, known: Set<string>) {
         : type === "integer"
           ? Number(raw)
           : raw,
-    conflicts: [...new Set(conflictsWith)],
+    conflicts: [
+      ...new Set([
+        ...conflictsWith,
+        ...(budgetFlags.includes(name)
+          ? budgetFlags.filter((k) => k !== name)
+          : []),
+      ]),
+    ],
   };
 }
 
@@ -616,6 +626,12 @@ function rules(id: string, flags: Set<string>) {
     ],
   };
   const list = constraints[id] ?? [];
+  if (flags.has("--max-chars"))
+    list.push({
+      if_any: budgetFlags,
+      require: ["--json"],
+      ...(id === "cat" ? { forbid: ["--path"] } : {}),
+    });
   if (flags.has("--compact"))
     list.push({
       if_any: ["--compact", "--fields"],
@@ -658,6 +674,7 @@ const coverage = {
     searchedFiles: number,
   },
 };
+const budgetFields = { budget: obj, truncated: bool, truncation: textOrNull };
 const pageFields = {
   next_cursor: textOrNull,
   snapshot: textOrNull,
@@ -734,10 +751,14 @@ function resultSchema(id: string) {
     case "schema":
     case "capabilities":
       return exportResult;
-    case "ls":
-    case "find":
     case "search":
     case "grep":
+      return {
+        ...listResult,
+        properties: { ...listResult.properties, ...budgetFields },
+      };
+    case "ls":
+    case "find":
     case "version.ls":
     case "ws.ls":
     case "ws.members":
@@ -970,6 +991,8 @@ function resultSchema(id: string) {
         properties: {
           text: string,
           text_chunks: array,
+          ...budgetFields,
+          fragment: obj,
           errors: array,
           ...pageFields,
           missing: array,

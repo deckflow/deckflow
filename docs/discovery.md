@@ -68,3 +68,9 @@ deckflow search 'cash flow' /Reports --mode hybrid --tag Finance --shared --json
 精简结果中的引用在原服务使用，交接时另记服务地址。检索结果按命中 ID 关联证据，没有服务端 ID 时使用页内序号。问答中 `citations` 和 `verification` 以 ID 指向 `evidence`。按需选择 `diagnostics` 只保留允许的诊断字段。省略两个选项保留原始完整契约，分享前须脱敏。
 
 固定样本见 `tests/projection.test.ts`。用 js-tiktoken 1.0.21 的 o200k_base 计完整标准输出，包含请求 ID、游标和换行。首次实测单文件 110、20 项列表 673、10 条短证据 971 tokens。随机请求 ID 和实际文本长度会影响结果。
+
+### 单次正文预算
+
+`deckflow cat id:f1 --max-chars 500 --json`、`deckflow grep 毛利 --max-bytes 1024 --json` 和 `deckflow search 计划 --max-tokens 800 --json` 均可使用三种上限之一。正整数预算在本次全部正文或证据间共享，独立于 `--limit`。字符按 Unicode 码点计，字节按 UTF-8 计。估算器 `utf8-byte-upper-v1` 按每字节一个 token 保守计算正文，不代表特定模型的实测分词或费用。标识、位置和 JSON 封装不计入预算。服务端读取量另计。
+
+保持查询和条数相同，用 `--cursor` 传回 `next_cursor` 直到为 null。预算模式下拼接单文件 `text` 或按命中顺序续接 `snippet`，不返回重复正文。支持 text、markdown 或 csv，不能同时变换行、取 JSON 节点或使用结构化格式。指定证据字段时须含 snippet。解析分页的换行随下一页返回。每个 fragment 的 from/to 是本页正文或本条证据内从零开始、右端不含的码点位置，complete 表示读到该片段所属正文末尾。coverage 保留来源的覆盖范围。budget 报告实用量，truncated 和 truncation 表示截断及原因，条数分页也可能产生游标。下一个完整字符装不下可加大预算重试。续读会重新鉴权、重新读取当前页并核对快照，条件或内容改变时需重新开始。
