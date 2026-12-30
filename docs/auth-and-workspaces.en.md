@@ -31,6 +31,8 @@ deckflow auth status --json
 deckflow auth logout --revoke
 ```
 
+In `auth status --json`, `data.account_id` is the active local ID for `auth switch --user`. It is null when an environment token is active. `data.user.id` identifies the server user when available. Exact local IDs take precedence over display names.
+
 Browser login requires one confirmation and issues a dedicated CLI token for workspace read/write, valid for 30 days. The authorization page identifies the account and scope. Actual permissions remain bounded by live workspace roles. Expired or revoked tokens require a fresh login; there is no implicit renewal and the browser session remains independent. Default logout removes the local active account only; `--revoke` first revokes its token. Manage API-key revocation in the WebUI. Imported legacy tokens retain their issuer's lifetime and revocation semantics.
 
 `--with-token` explicitly imports an existing API key or compatible token from stdin; `--token-stdin` remains an alias. `--mode` is deprecated: token warns and uses dedicated authorization; apikey warns and fails with migration instructions rather than silently changing credential type or permissions. Migrate old scripts to `--with-token`. Browser login requires an authorization page and workspace service that issue a dedicated CLI token. The CLI rejects legacy responses that share the browser token.

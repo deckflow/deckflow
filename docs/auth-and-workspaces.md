@@ -35,6 +35,8 @@ deckflow auth status --json
 deckflow auth logout --revoke
 ```
 
+`auth status --json` 中的 `data.account_id` 是可传给 `auth switch --user` 的本地活动账号 ID，环境令牌生效时为 null。`data.user.id` 表示服务端用户 ID（若可获取）。切换时精确匹配的账号 ID 优先于显示名称。
+
 默认只需在已登录的浏览器确认一次；授权页显示账号和工作空间读写范围。后端签发独立 CLI Token，默认 30 天有效，不复用浏览器会话；有效权限仍取决于实时工作空间角色。到期或撤销后重新运行 `auth login`，不自动续期，也不影响浏览器会话。`auth logout` 只移除本地活动账号；`--revoke` 先撤销当前 Token，API Key 应在 WebUI Key 管理页撤销。显式导入的历史 Token 仍遵循原发行方的期限与撤销语义。
 
 `--with-token` 从标准输入显式导入已有 API Key 或适用 Token；`--token-stdin` 是兼容别名。`--mode` 已弃用：`--mode token` 提示弃用后使用专用 Token 流程；`--mode apikey` 提示迁移并拒绝执行，不能静默改变类型或权限。旧脚本改为 `--with-token`，已有 Key 的权限不会自动提升。浏览器登录要求工作空间服务和授权页支持签发 CLI 专用 Token。CLI 会拒绝旧版共享浏览器 Token 的响应。

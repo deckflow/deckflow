@@ -237,9 +237,9 @@ export function selectAccount<T extends { id: string; name?: string }>(
   accounts: T[],
   selector: string,
 ): T {
-  const matches = accounts.filter(
-    (a) => a.id === selector || a.name === selector,
-  );
+  const exact = accounts.find((a) => a.id === selector);
+  if (exact) return exact;
+  const matches = accounts.filter((a) => a.name === selector);
   if (matches.length !== 1)
     throw usage(t("账号不存在或名称不唯一；请用 auth accounts 查看账号 ID"));
   return matches[0];

@@ -379,13 +379,14 @@ export function commands(root: Command, register: Register) {
     (c) => c.option("--user <id>", t("账号 ID 或唯一名称")),
   );
   add(auth, "status", t("验证当前身份"), async (ctx) => {
+    await ctx.bindReadContext();
     const { user } = await identity(ctx);
     const local = ctx.env.DECKFLOW_TOKEN ? undefined : await ctx.localAccount();
     return {
       authenticated: true,
       user,
       api_url: await ctx.apiUrl(),
-      account_id: user?.id ?? local?.id ?? null,
+      account_id: local?.id ?? null,
       expiredAt:
         (await credentialExpiry(
           ctx,

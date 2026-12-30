@@ -3952,6 +3952,53 @@ describe("browser callback authorization", () => {
   });
 });
 
+it("issue 217 keeps the switch selector distinct from the server user ID", async () => {
+  const api = base + "/api";
+  const id = "credential-local";
+  const env = { DECKFLOW_TOKEN: "" };
+  await mkdir(join(temp, ".deckflow"));
+  const store = join(temp, ".deckflow", "credentials");
+  const saved = JSON.stringify({
+    apiRoot: api,
+    accounts: {
+      [api]: {
+        [id]: { id, token: "dbk_local" },
+        other: { id: "other", name: id, token: "dbk_other" },
+      },
+    },
+    activeAccounts: { [api]: id },
+  });
+  await writeFile(store, saved);
+  handler = (_, res) => json(res, { id: "remote-user" });
+  const status = result(await cli(["auth", "status", "--json"], env));
+  expect(status).toMatchObject({
+    user: { id: "remote-user" },
+    account_id: id,
+    source: "credential-store",
+  });
+  expect(result(await cli(["auth", "accounts", "--json"], env))).toContainEqual(
+    { id, active: true },
+  );
+  expect(
+    result(
+      await cli(
+        ["auth", "switch", "--user", status.account_id, "--dry-run", "--json"],
+        env,
+      ),
+    ).account_id,
+  ).toBe(id);
+  expect(
+    result(
+      await cli(["auth", "status", "--json"], { DECKFLOW_TOKEN: "dbk_env" }),
+    ),
+  ).toMatchObject({
+    account_id: null,
+    source: "environment",
+    user: { id: "remote-user" },
+  });
+  expect(await readFile(store, "utf8")).toBe(saved);
+});
+
 describe("issue 125 account workflow", () => {
   it("imports, switches and isolates accounts while respecting environment overrides", async () => {
     handler = (req, res, path) => {
