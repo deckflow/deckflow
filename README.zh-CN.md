@@ -40,7 +40,7 @@ deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --lim
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | 在终端或 CI 中查询文件           | [CLI 自动化](https://github.com/deckflow/deckflow/blob/main/docs/automation.md)                                         | 使用 `--no-input --json`，检查退出码和 `ok`。                                                 |
 | 在应用中浏览文件、上传和接收事件 | [`@deckflow/sdk`](https://github.com/deckflow/deckflow/blob/main/packages/sdk/README-zh-CN.md)                          | 提供服务地址和授权。长期密钥仅存放在服务端。                                                  |
-| 让 Agent 查找文件                | [任务清单](https://github.com/deckflow/deckflow/blob/main/skills/README.md)                                             | 需要工作空间读取权限，可通过 `npx skills add deckflow/deckflow --list` 查看任务。             |
+| 让 Agent 查找、阅读、整理、处理、临时分享文件或管理成员访问 | [任务清单](https://github.com/deckflow/deckflow/blob/main/skills/README.md) | 通过 `npx skills add deckflow/deckflow --list` 查看任务。执行变更前核对权限与费用。 |
 | 通过远程 MCP 操作演示文稿        | [远程 MCP](#远程-mcp)                                                                                                    | 选择 HTTP 端点，通过 OAuth 授权，发送文档前用 `tools/list` 核对工具。                        |
 
 ### 可选的 GitHub Packages 渠道
