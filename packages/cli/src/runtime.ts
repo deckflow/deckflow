@@ -442,13 +442,16 @@ export function listing(items: unknown[], o: Options, key: string) {
         : null,
   };
 }
-// Resume at the first unreturned match. Resolve each step against its
-// parent's authorized listing so a cursor cannot inject a foreign folder.
+// Resume at the first unreturned match only if every directory on the
+// path still has the same ordered children. A renamed ID can move past
+// unreturned siblings even when it still belongs to the same parent.
+type FindStep = { index: number; snapshot: string };
+type FindRow = { row: ObjectRow; trail: FindStep[] };
 async function* findRows(
   ctx: Context,
   scope: ObjectRow,
-  resume: string[],
-): AsyncGenerator<{ row: ObjectRow; trail: string[] }> {
+  resume: FindStep[],
+): AsyncGenerator<FindRow> {
   if (scope.kind === "file") {
     yield { row: scope, trail: [] };
     return;
@@ -457,36 +460,38 @@ async function* findRows(
     space = await ctx.space();
   async function* walk(
     parent: ObjectRow,
-    prefix: string[],
-    remaining: string[],
-  ): AsyncGenerator<{ row: ObjectRow; trail: string[] }> {
-    if (
-      prefix.length &&
-      (parent.id === scope.id ||
-        prefix.indexOf(parent.id) !== prefix.length - 1)
-    )
-      throw usage(t("目录层级循环"));
+    prefix: FindStep[],
+    remaining: FindStep[],
+    ancestors: Set<string>,
+  ): AsyncGenerator<FindRow> {
+    if (ancestors.has(parent.id)) throw usage(t("目录层级循环"));
+    const branch = new Set(ancestors).add(parent.id);
     const children = await all(
       api,
       space,
       parent.id === "root" ? null : parent.id,
     );
-    const start = remaining.length
-      ? children.findIndex((x) => x.id === remaining[0])
-      : 0;
-    if (start < 0) throw usage(t("无效或范围不符的 cursor"));
+    const snapshot = createHash("sha256")
+      .update(
+        JSON.stringify(children.map((x) => [x.kind, x.id, x.name, x.format])),
+      )
+      .digest("base64url");
+    const step = remaining[0];
+    if (step && (step.snapshot !== snapshot || step.index >= children.length))
+      throw usage(t("枚举结果已变化，请移除游标再试"));
+    const start = step?.index ?? 0;
     for (let i = start; i < children.length; i++) {
       const row = children[i],
-        trail = [...prefix, row.id];
+        trail = [...prefix, { index: i, snapshot }];
       row.path = parent.path.replace(/\/$/, "") + "/" + row.name;
       const rest = i === start ? remaining.slice(1) : [];
       if (!rest.length) yield { row, trail };
       else if (row.kind !== "directory")
         throw usage(t("无效或范围不符的 cursor"));
-      if (row.kind === "directory") yield* walk(row, trail, rest);
+      if (row.kind === "directory") yield* walk(row, trail, rest, branch);
     }
   }
-  yield* walk(scope, [], resume);
+  yield* walk(scope, [], resume, new Set());
 }
 export async function tree(
   ctx: Context,
@@ -2010,7 +2015,7 @@ export function commands(root: Command, register: Register) {
     async (ctx, [path = "/"], o) => {
       if (advancedFind(o)) return discover(ctx, path, o, true);
       const { limit } = pagination(o);
-      let resume: string[] = [];
+      let resume: FindStep[] = [];
       if (o.cursor) {
         const { trail } = JSON.parse(
           Buffer.from(o.cursor, "base64url").toString(),
@@ -2018,7 +2023,13 @@ export function commands(root: Command, register: Register) {
         if (
           !Array.isArray(trail) ||
           !trail.length ||
-          !trail.every((x) => typeof x === "string" && x.length)
+          !trail.every(
+            (x) =>
+              Number.isSafeInteger(x?.index) &&
+              x.index >= 0 &&
+              typeof x.snapshot === "string" &&
+              /^[A-Za-z0-9_-]{43}$/.test(x.snapshot),
+          )
         )
           throw usage(t("无效或范围不符的 cursor"));
         resume = trail;

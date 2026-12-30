@@ -32,6 +32,70 @@ const detail = (route: string) =>
     : route === "/files/f/revisions/r1"
       ? revision
       : undefined;
+describe("issue 216 find continuation order", () => {
+  const query = ["find", "--name", "*.pptx", "--limit", "1"];
+  it("requires a restart if a pending match moves past another match", async () => {
+    const rows = [1, 2, 3].map((n) => ({
+      id: "f" + n,
+      name: "a" + n + ".pptx",
+    }));
+    client = await objectCLI(({ route }) =>
+      route === "/files"
+        ? { rows, count: rows.length }
+        : { rows: [], count: 0 },
+    );
+    const first = await client.data(...query);
+    expect(first.items[0].id).toBe("f1");
+    const more = [...query, "--cursor", first.next_cursor];
+    const second = await client.data(...more);
+    expect(second.items[0].id).toBe("f2");
+    expect(second.next_cursor).toBeTruthy();
+
+    rows[1].name = "z2.pptx";
+    const stale = await client.run(...more, "--json");
+    expect(stale.code).toBe(2);
+    expect(JSON.parse(stale.stdout).error).toMatchObject({
+      code: "INVALID_ARGUMENT",
+      message: expect.stringMatching(/retry without the cursor/i),
+    });
+    const restarted = await client.data("find", "--name", "*.pptx");
+    expect(restarted.items.map((row: typeof file) => row.id)).toEqual([
+      "f1",
+      "f3",
+      "f2",
+    ]);
+  });
+  it("also checks ancestors when the pending match is in a renamed folder", async () => {
+    const directory = { id: "d", name: "b" };
+    client = await objectCLI(({ route, params }) => {
+      const rows =
+        route === "/folders"
+          ? params.parentId
+            ? []
+            : [directory]
+          : params.folderId
+            ? [{ id: "f2", name: "nested.pptx" }]
+            : [
+                { id: "f1", name: "a.pptx" },
+                { id: "f3", name: "c.pptx" },
+              ];
+      return { rows, count: rows.length };
+    });
+    const first = await client.data(...query);
+    directory.name = "z";
+    const stale = await client.run(
+      ...query,
+      "--cursor",
+      first.next_cursor,
+      "--json",
+    );
+    expect(stale.code).toBe(2);
+    expect(JSON.parse(stale.stdout).error.message).toMatch(
+      /retry without the cursor/i,
+    );
+  });
+});
+
 describe("issue 183 collection filter compatibility", () => {
   it.each([
     ["tags", ["ls", "--tag", "Finance"]],
