@@ -1,3 +1,4 @@
+import type { Result } from "@deckflow/sdk";
 import { posix } from "node:path";
 import type { ApiCall } from "./core.js";
 
@@ -78,8 +79,8 @@ export async function destinationPolicy(
   spaceId: string,
   parentId: string | null,
   path: string,
+  space: Result<"space.detail">,
 ) {
-  const space = await api("space.detail", { id: spaceId });
   if (space?.id !== spaceId || !Number.isSafeInteger(space.rowVersion)) return;
   const chain = [];
   const seen = new Set<string>();

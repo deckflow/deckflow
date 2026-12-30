@@ -686,3 +686,51 @@ it("issue 168 excludes short-lived avatar URLs from metadata and discovery resul
     });
   }
 });
+
+it("issue 172: name matching keeps a whole-file historical reference pinned", async () => {
+  client = await objectCLI(({ route }) => detail(route));
+  const ref = "deckflow://ws/f/r1";
+  const found = await client.data("find", ref, "--name", "*.pptx");
+  expect(found.items).toHaveLength(1);
+  expect(found.items[0]).toMatchObject({
+    revision_id: "r1",
+    metadata_scope: "current",
+    ref: expect.stringContaining("/f/r1?instance="),
+  });
+  expect((await client.data("find", ref, "--name", "*.pdf")).items).toEqual([]);
+  expect(
+    (await client.run("find", ref + "/slide/18", "--name", "*", "--json")).code,
+  ).toBe(2);
+  expect(client.calls.some((c) => c.route.endsWith("/r2"))).toBe(false);
+});
+it("issue 174: marks preview-only enumeration as partial without inventing a title", async () => {
+  client = await objectCLI(
+    ({ route }) =>
+      detail(route) ??
+      (route.endsWith("/members")
+        ? {
+            fileId: "f",
+            revisionId: "r1",
+            format: "pptx",
+            status: "partial",
+            source: "preview",
+            snapshot: "p",
+            items: [{ kind: "slide", ordinal: 18, page: 18, name: "" }],
+          }
+        : undefined),
+  );
+  const page = await client.data("ls", "id:f", "--revision", "r1");
+  expect(page).toMatchObject({
+    coverage: "partial",
+    partial: true,
+    source: "preview",
+    items: [
+      {
+        name: "",
+        page: 18,
+        revision_id: "r1",
+        ref: expect.stringContaining("/f/r1/slide/18"),
+      },
+    ],
+  });
+});

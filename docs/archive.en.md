@@ -42,4 +42,26 @@ The target must convert to a positive whole number of bytes. For example, `1.001
 
 First use `--dry-run --json` and inspect `data.ready`, `reason`, `entries`, `target` and `cost`. This does not enqueue a job. Optionally pass `data.action_id` back as `--plan` on the same request. Preview again if the source snapshot or request changes. Choose an 8–128 character `--idempotency-key` for safe retries and reuse it only with the original request. Without `--wait`, use the returned `job_id` to poll the corresponding command. A wait timeout leaves the job running.
 
-Read access to all originals and creation rights at the destination are required. Execution also requires a writable credential. A read-only API key can preview the operation and receives `ready=false` with `reason=read_only_key`. Preview reserves no permissions, capacity or funds. The service checks access and revisions again. Changes to permissions, storage limits, unavailable originals or offline processors can block delivery. Check job status before retrying with a new key.
+Read access to all originals and creation rights at the destination are required. Execution also requires a writable credential. A read-only API key can preview the operation and receives `ready=false` with `reason=read_only_key`. Preview reserves no permissions, capacity or funds. The service checks access and revisions again. Changes to permissions, storage limits, unavailable originals or offline processors can block delivery. Check job status before considering a new submission.
+
+### Recover a job after an interrupted submission
+
+For ZIP, extract and compress, the CLI saves a receipt at `~/.deckflow/recovery/<uuid>.json` after confirmation and before submission. Find the path in `data.recovery_file` on success or `error.details.recovery_file` after a submission or wait error. To capture the path before the process exits, use `--verbose` and retain the `recovery_file=` line from stderr. If the CLI cannot save the receipt it stops before submission. A dry run creates no receipt.
+
+```sh
+deckflow recover "$RECOVERY_FILE" --ws "$WORKSPACE_ID" --json
+```
+
+This reads only the job's status and processing fee. It never submits, retries or downloads the job. The receipt stores an instance digest, workspace and creator IDs, action, phase and a request digest that covers the idempotency key, input revisions and parameters. It contains no credentials, raw key, paths or file content. Give the receipt only to authorized readers and use the original instance and workspace.
+
+| Result | Next step |
+| --- | --- |
+| `submission_status=not_submitted` | This attempt stopped before dispatch. Review the request and permissions before deciding whether to submit. |
+| `submission_status=unconfirmed` | No matching record is visible yet. The request might still be in flight. Check the same receipt again later without resubmitting. |
+| `status=queued`, `running` or `cancelRequested` | Wait and check again. A wait timeout does not cancel the job. |
+| `status=succeeded` | As the creator, inspect the delivered files using `job_id`. Check the actual size and fee. |
+| `status=failed`, `cancelled` or `partial_failed` | Check the failure and any delivered outputs. Lack of access to a file does not imply a job failure. |
+
+When `billing_status` is `charged` or `not_charged`, `charged_units` gives the verified processing fee. An `unknown` state gives no evidence of zero cost. Follow `next_step` to check again or ask a manager to verify billing. On older services without `library.archiveLookup`, keep the receipt and check the service version. If you have the job ID, you can still use the existing job commands.
+
+The creator may use another device or credential under the original, active workspace membership. Leaving and rejoining does not restore the original membership. A current owner, `leader` or `manager` signed in to that workspace may reconcile the cost even after the creator leaves. API keys can check only their own user's jobs. The service records a redacted audit event for delegated queries. Recovery returns no names, paths, outputs or links. Reading outputs requires a separate permission check.

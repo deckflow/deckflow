@@ -640,6 +640,8 @@ export function rootCommand(version: string) {
     .description(t("deckflow 云端文件命令行客户端"))
     .version(version)
     .option("--lang <en|zh|auto>", t("选择语言：en、zh 或 auto"))
+    .option("--api-url <url>", t("仅本次使用的 API 基础地址"))
+    .option("--web-url <url>", t("仅本次使用的 Web 地址"))
     .option("--ws <id>", t("可选：覆盖默认工作空间；使用 ws ls 获取 ID"))
     .option("--quiet", t("减少状态输出"))
     .option("--json", t("输出 JSON"))
@@ -1547,9 +1549,10 @@ export function commands(root: Command, register: Register) {
         const plan = await namedCopyPlan(ctx, row, d, o, entries);
         if (ctx.opts.dryRun)
           return {
-            ...plan,
+            ...plan.preview,
             items: entries.map(objectOutput),
           };
+        if (plan.apply) return plan.apply();
       }
       const api = await ctx.client(),
         spaceId = await ctx.space();
@@ -2093,11 +2096,31 @@ export function commands(root: Command, register: Register) {
         resume = trail;
       }
 
+      const folder = isContainerReference(path);
+      const input = await readInput(
+        ctx,
+        folder ? await containerPath(ctx, path) : path,
+        o,
+        "info",
+      );
+      if (
+        input.ref &&
+        (input.ref.child ||
+          input.ref.selectors ||
+          o.type ||
+          o.after ||
+          o.before ||
+          o.cursor)
+      )
+        throw unsupported(t("此命令的文档版本或选区引用"));
       const scope = await resolveObject(
         ctx,
-        await containerPath(ctx, path),
-        isContainerReference(path) ? "directory" : undefined,
+        input.path,
+        folder ? "directory" : input.ref ? "file" : undefined,
       );
+      const pinned = input.ref
+        ? await readRevision(ctx, scope, input)
+        : undefined;
       const binding = await referenceBinding(ctx);
       if (
         o.type &&
@@ -2206,7 +2229,14 @@ export function commands(root: Command, register: Register) {
           ).toString("base64url");
           break;
         }
-        items.push({ ...objectOutput(r), ...listingReference(binding, r) });
+        items.push({
+          ...objectOutput(r),
+          ...listingReference(
+            binding,
+            pinned ? { ...r, currentRevisionId: pinned.id } : r,
+          ),
+          ...(pinned && { revision_id: pinned.id, metadata_scope: "current" }),
+        });
       }
       const result = { items, next_cursor };
       return unavailable.length

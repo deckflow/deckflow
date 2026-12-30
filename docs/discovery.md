@@ -58,3 +58,5 @@ deckflow search 'cash flow' /Reports --mode hybrid --tag Finance --shared --json
 `grep` 默认使用区分大小写的 RE2。`--regex` 和 `--literal` 互斥。文件和固定位置按已保存的正文或原始文本核对。空间与目录使用授权检索范围。单文件扫描有 64 MiB 正文预算，匹配最多收集 10,000 项，达到时间预算后返回不完整标识。
 
 `search` 默认使用 `lexical` 关键词排序，`semantic` 使用向量，`hybrid` 用倒数排名融合并按版本内片段去重。分数只在同一模式内比较。检查 `source`、`score_type`、`revision_status`、`coverage` 和 `provenance`。索引过期时依照命中的固定版本复核。需要回答和引用时使用单独的 `ask`，先预检费用和证据范围。
+
+当 `$REF` 是整份文件的固定引用时，`deckflow find "$REF" --name "*.pptx" --json` 按现名匹配，`ref` 和 `revision_id` 保留原版本，`metadata_scope: "current"` 表示文件属性取自当前记录。单页选区不能作为文件名搜索范围。仅能枚举已有预览时，`ls` 可返回 `source: "preview"` 和 `partial: true`。缺页或标题为空不能证明正文不存在。

@@ -4,7 +4,9 @@
 
 Credentials remain at `~/.deckflow/credentials`, mode 0600, bound to the API endpoint. API keys do not appear in normal diagnostics. The same user configuration stores `lang`; login/logout retain it.
 
-Set `DECKFLOW_API_URL` and `DECKFLOW_WEB_URL` to the verified endpoints supplied by your workspace administrator.
+For one invocation, use `--api-url` and `--web-url`. Each flag overrides its environment variable (`DECKFLOW_API_URL` or `DECKFLOW_WEB_URL`), followed by the saved setting and the official default. The Web setting belongs to the selected API. Private APIs require their own Web address for browser sign-in and `open`. A blank or malformed address fails. Network failures never trigger a switch to a different service. Check the sources with `deckflow doctor --json`. Help, `capabilities` and `schema` are available offline.
+
+The default API is `https://app.deckflow.com/v1` and the default Web app is `https://app.deckflow.com`. For a private service, verify both addresses with your administrator and run the two configuration commands below. Skip those two commands for the official service.
 
 ```sh
 deckflow config set apiUrl "${DECKFLOW_API_URL:?Set DECKFLOW_API_URL}"
@@ -17,7 +19,7 @@ deckflow ws use WORKSPACE_ID
 
 Defaults belong to one API instance and account. Login and imports update that account’s default when `preferredSpaceId` is present. An environment token has its own default unless it matches the active credential. The CLI migrates an old global default only when the saved credential identifies a single owner. If ownership is unclear, select the workspace again with `deckflow ws use WORKSPACE_ID`. Check the current default with `deckflow config get space`.
 
-`--ws` is optional once a default exists. You can change the default with `ws use`. A temporary override does not modify saved settings. Missing every source produces `WORKSPACE_REQUIRED`. Precedence: `--ws` → `DECKFLOW_WORKSPACE` → user default. Legacy `--space`, `DECKFLOW_SPACE`, `.deckflow.json` and `space use --local` are removed. Display names are not slugs; APIs use stable workspace IDs.
+`--ws` is optional once a default exists. You can change the default with `ws use`. A temporary override does not modify saved settings. Without a selection, sign in first. The CLI uses a single accessible workspace for that invocation only. Zero or multiple matches or an incomplete list return `WORKSPACE_REQUIRED`. A lost default returns `WORKSPACE_UNAVAILABLE` and stops before writing. Check IDs, names and roles in `error.details.candidates`, then select an ID with `--ws`. Precedence: `--ws` → `DECKFLOW_WORKSPACE` → user default. Legacy `--space`, `DECKFLOW_SPACE`, `.deckflow.json` and `space use --local` are removed. Display names are not slugs; APIs use stable workspace IDs.
 
 ## Browser login, accounts and migration
 

@@ -44,6 +44,9 @@ function verify(request: Request, review: Review, planId?: string) {
       (review.access.gained > 0 || review.access.upgraded > 0)) ||
     (request.name !== undefined &&
       review.name !== request.name.normalize("NFC")) ||
+    (request.operation === "duplicate" &&
+      request.parentId !== undefined &&
+      review.destinationParentId !== request.parentId) ||
     (request.entryId !== undefined && request.entryId !== review.entryId)
   )
     throw new CliError(
@@ -88,6 +91,13 @@ const keepPolicy = {
   personal_stars: "preserved",
 };
 
+function memberImpact(review: Review) {
+  return {
+    other_members: review.access,
+    access_details: review.accessDetails ?? { coverage: "unavailable" },
+  };
+}
+
 function preview(review: Review, path: string, action_id: string) {
   const copy = review.operation === "duplicate";
   return {
@@ -117,17 +127,28 @@ function preview(review: Review, path: string, action_id: string) {
           }),
       files: review.fileCount,
       folders: review.folderCount,
-      other_members: review.access,
+      ...memberImpact(review),
     },
     verified: [
       "source_version",
       "permission_policy",
       "subtree",
       "parent_chain",
+      ...(review.accessDetails?.coverage === "complete"
+        ? ["member_access"]
+        : []),
     ],
     unverified: [
+      ...(review.accessDetails?.coverage === "complete"
+        ? []
+        : ["member_access"]),
       ...(copy
-        ? ["allocated_name", "storage_capacity"]
+        ? [
+            ...(review.destinationParentId === undefined
+              ? ["allocated_name"]
+              : []),
+            "storage_capacity",
+          ]
         : ["existing_signed_urls", "temporary_link_availability"]),
     ],
     cost: { status: copy ? "unknown" : "free" },
@@ -145,7 +166,7 @@ async function commit(
   if (review.requiresConfirmation)
     await ctx.confirm(review.operation, {
       target_id: review.targetId,
-      other_members: review.access,
+      ...memberImpact(review),
       files: review.fileCount,
       folders: review.folderCount,
     });
@@ -329,17 +350,92 @@ export async function namedCopyPlan(
     )
   )
     throw new CliError("REVISION_MISMATCH", t("内容版本不匹配"), 6);
-  const policy = await destinationPolicy(
-    await ctx.client(),
-    row.workspace_id,
-    d.parentId,
-    d.path,
-  ).catch((error) => {
+  const api = await ctx.client();
+  const unavailable = (error: { status?: number }) => {
     // Older services and some callers cannot inspect the full policy.
     // They may preview a copy but cannot confirm an unverified snapshot.
-    if (![403, 404, 405, 501].includes(error?.status)) throw error;
+    if (![403, 404, 405, 501].includes(error?.status ?? 0)) throw error;
     return undefined;
-  });
+  };
+  const space = await api("space.detail", { id: row.workspace_id }).catch(
+    unavailable,
+  );
+  if (space?.namedCopyReview === true) {
+    const { request, review } = await inspect(ctx, {
+      ...source(row),
+      operation: "duplicate",
+      parentId: d.parentId,
+      name: d.name,
+    });
+    if (
+      space.id !== row.workspace_id ||
+      !review.accessDetails ||
+      (row.kind === "file" && row.currentRevisionId !== review.revisionId)
+    )
+      throw new CliError(
+        "LIFECYCLE_MISMATCH",
+        t("服务端返回的生命周期操作与请求不一致"),
+        6,
+      );
+    const action_id = await confirmationId(
+      ctx,
+      o.plan,
+      "copy",
+      [request, row.path, d.path],
+      review.planId,
+    );
+    const key = o.idempotencyKey ?? randomUUID();
+    if (!key.trim() || key.length > 128) throw usage("--idempotency-key");
+    const plan = preview(review, row.path, action_id);
+    return {
+      preview: {
+        ...plan,
+        operation: "copy",
+        source: row.path,
+        destination: d.path,
+        destination_parent_id: d.parentId,
+        plan_usable: true,
+        idempotency_key: key,
+        verified: [
+          ...plan.verified,
+          "destination_path",
+          "instance",
+          "caller",
+          "destination_inheritance",
+        ],
+      },
+      apply: async () => {
+        const receipt = await commit(ctx, request, review, key);
+        if (!receipt.createdId || receipt.createdId === row.id)
+          throw new CliError(
+            "LIFECYCLE_MISMATCH",
+            t("服务端返回的生命周期操作与请求不一致"),
+            6,
+          );
+        return {
+          id: receipt.createdId,
+          kind: row.kind,
+          path: d.path,
+          name: receipt.name,
+          source_id: row.id,
+          source_revision_id: receipt.revisionId ?? null,
+          files: receipt.fileCount,
+          folders: receipt.folderCount,
+          action_id,
+          idempotency_key: key,
+        };
+      },
+    };
+  }
+  const policy =
+    space &&
+    (await destinationPolicy(
+      api,
+      row.workspace_id,
+      d.parentId,
+      d.path,
+      space,
+    ).catch(unavailable));
   if (!policy && o.plan !== undefined)
     throw new CliError(
       "PLAN_CHANGED",
@@ -347,10 +443,10 @@ export async function namedCopyPlan(
       6,
       { unverified: ["destination_inheritance"] },
     );
-  return localPlan(ctx, row, d, o, {
-    entries,
-    policy,
-  });
+  return {
+    preview: await localPlan(ctx, row, d, o, { entries, policy }),
+    apply: undefined,
+  };
 }
 
 export async function localPlan(
@@ -399,7 +495,7 @@ export async function localPlan(
       revision_id: row.currentRevisionId ?? null,
     },
     impact: copy
-      ? copyPolicy
+      ? { ...copyPolicy, access_details: { coverage: "unavailable" } }
       : { ...keepPolicy, temporary_links: "current_policy" },
     verified: [
       "source_version",
@@ -414,6 +510,7 @@ export async function localPlan(
         ? [
             ...(copy.policy ? [] : ["destination_inheritance"]),
             "destination_policy_at_write",
+            "member_access",
             "storage_capacity",
           ]
         : ["temporary_link_availability"]),

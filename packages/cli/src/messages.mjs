@@ -1,4 +1,16 @@
 export default {
+  "仅本次使用的 API 基础地址": "Override the API base URL for this invocation",
+  "仅本次使用的 Web 地址": "Override the Web URL for this invocation",
+  "工作空间已不可用，请用 ws ls 重新选择工作空间":
+    "Workspace unavailable. Run ws ls to choose an accessible workspace.",
+  "配置同一实例的 Web 地址以使用浏览器登录和 open":
+    "Set the Web URL of this instance to use browser login and open.",
+  按本地恢复记录只读核对工作区任务和费用:
+    "Check a workspace job and its fee using a local recovery receipt (read only)",
+  "恢复记录无效或与当前实例、工作空间不符":
+    "Invalid recovery receipt or mismatched instance or workspace",
+  "未能保存恢复记录，未提交任务":
+    "Could not save the recovery receipt. No job was submitted.",
   "当前授权和筛选范围内没有可用资料，无法回答。未提交问答，未计费。":
     "No eligible material is available in the authorized selection. No answer request was submitted or charged.",
   "历史版本索引不可用时，可用 cat 复核已保存的正文。":
@@ -516,8 +528,8 @@ export default {
   "示例：": "Examples:",
   "deckflow API 的基础地址，用于 CLI 发起 API 请求。":
     "deckflow API base URL for CLI requests.",
-  "deckflow 网页的基础地址，用于生成 deckflow view 的资源链接。":
-    "deckflow web base URL for resource links.",
+  "此 API 实例的 Web 地址，用于浏览器登录和 open。":
+    "Web URL for browser sign-in and open on this API instance.",
   "用户级默认工作空间。": "User-level default workspace.",
   "语言：en、zh 或 auto。": "Language: en, zh or auto.",
   "语言必须是 en、zh 或 auto": "Language must be en, zh or auto",

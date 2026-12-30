@@ -89,7 +89,7 @@ Precedence: `--lang` → `DECKFLOW_LANG` → saved `lang` → system language. `
 
 ## Sign in and upload
 
-Set `DECKFLOW_API_URL` and `DECKFLOW_WEB_URL` to the addresses supplied by your workspace administrator. Confirm them before signing in. The example creates a folder and uploads a file. Use an authorized test workspace and a sample PDF.
+The default API is `https://app.deckflow.com/v1` and the default Web app is `https://app.deckflow.com`. For a private service, verify both addresses with your administrator and run the two configuration commands below. Skip those two commands for the official service. The example creates a folder and uploads a file. Use an authorized test workspace and a sample PDF.
 
 ```sh
 deckflow config set apiUrl "${DECKFLOW_API_URL:?Set DECKFLOW_API_URL}"
@@ -104,7 +104,7 @@ deckflow get id:FILE_ID ./downloaded-report.pdf
 deckflow open id:FILE_ID
 ```
 
-Replace IDs with actual values. `ws use` persists the default workspace. Override it temporarily with `--ws OTHER_WORKSPACE_ID`. Workspace precedence is `--ws` → `DECKFLOW_WORKSPACE` → saved default; missing all three produces `WORKSPACE_REQUIRED`.
+Replace IDs with actual values. `ws use` persists the default workspace. Override it temporarily with `--ws OTHER_WORKSPACE_ID`. Workspace precedence is `--ws` → `DECKFLOW_WORKSPACE` → saved default. Without a selection, sign in first. The CLI uses a single accessible workspace for that invocation only. Zero or multiple matches or an incomplete list return `WORKSPACE_REQUIRED`. A lost default returns `WORKSPACE_UNAVAILABLE` and stops before writing.
 
 - Diagnostics: `doctor --json` reports configuration, credential source, read API access and selected workspace checks without changing local state.
 - Objects: `ls/info/mkdir/new/put/get/cp/mv/trash`. `cat` reads original text, saved parses and outlines by revision and location. See the [command examples](docs/commands.en.md). `view` reads existing previews. All three read commands (`get/cat/view`) accept `--revision <id>` for historical content.

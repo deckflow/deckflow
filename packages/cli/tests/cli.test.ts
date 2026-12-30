@@ -175,6 +175,8 @@ describe("v0.3 contract", () => {
     expect(requests).toEqual([]);
   });
   it("emits failures on stdout and rejects old parameters", async () => {
+    handler = (_, res, path) =>
+      path.endsWith("/my/spaces") ? json(res, []) : json(res, {}, 404);
     expect(result(await cli(["ls", "--space", "ws", "--json"]), 2).code).toBe(
       "INVALID_ARGUMENT",
     );
@@ -209,7 +211,12 @@ describe("v0.3 contract", () => {
     const first = await cli(["ls", "/", "--json"], env);
     expect(result(first).items).toEqual([]);
     expect(JSON.parse(first.stdout).meta.workspace_id).toBe("saved");
-    expect(requests.every((r) => r.path.includes("/spaces/saved/"))).toBe(true);
+    expect(
+      requests.every(
+        (r) =>
+          r.path === "/api/spaces/saved" || r.path.includes("/spaces/saved/"),
+      ),
+    ).toBe(true);
     requests = [];
     result(
       await cli(["ls", "/", "--json"], { DECKFLOW_WORKSPACE: "environment" }),
@@ -228,7 +235,13 @@ describe("v0.3 contract", () => {
     );
     requests = [];
     result(await cli(["ls", "/", "--json"], env));
-    expect(requests.every((r) => r.path.includes("/spaces/saved/"))).toBe(true);
+    expect(
+      requests.every(
+        (r) =>
+          r.path === "/api/spaces/saved" ||
+          r.path.startsWith("/api/spaces/saved/"),
+      ),
+    ).toBe(true);
   });
   it("reads defaults saved through config set without requiring --ws", async () => {
     handler = (_req, res, path) =>
@@ -240,9 +253,13 @@ describe("v0.3 contract", () => {
     requests = [];
     result(await cli(["ls", "/", "--json"], env));
     expect(requests.length).toBeGreaterThan(0);
-    expect(requests.every((r) => r.path.includes("/spaces/configured/"))).toBe(
-      true,
-    );
+    expect(
+      requests.every(
+        (r) =>
+          r.path === "/api/spaces/configured" ||
+          r.path.startsWith("/api/spaces/configured/"),
+      ),
+    ).toBe(true);
   });
   it("registers strict discoverable unsupported capabilities", async () => {
     for (const args of [
@@ -3912,6 +3929,7 @@ describe("browser callback authorization", () => {
 
   it("issue 190 keeps the preferred workspace with its original account", async () => {
     handler = (req, res, path) => {
+      if (path === "/api/my/spaces") return json(res, []);
       expect(path).toBe("/api/user?_full=no");
       const selected = req.headers.authorization === "Bearer dbk_first";
       return json(
@@ -3942,7 +3960,11 @@ describe("browser callback authorization", () => {
     );
     result(restored);
     expect(JSON.parse(restored.stdout).meta.workspace_id).toBe("from_key");
-    expect(requests).toHaveLength(2);
+    expect(requests.map((r) => r.path)).toEqual([
+      "/api/user?_full=no",
+      "/api/user?_full=no",
+      "/api/my/spaces",
+    ]);
   });
 
   it("validates mode options before creating an authorization", async () => {
@@ -3992,16 +4014,27 @@ it("issue 190 scopes legacy and environment defaults to one instance and identit
       );
     }
   }
-  expect(requests).toEqual([]);
+  expect(requests.map((r) => r.path)).toEqual([
+    "/b/my/spaces",
+    "/b/my/spaces",
+    "/api/my/spaces",
+    "/api/my/spaces",
+    "/b/my/spaces",
+    "/b/my/spaces",
+  ]);
+  requests = [];
   result(await cli(["ws", "use", "ws_A", "--json"], b));
   result(await cli(["ls", "--json"], b));
   expect(requests.every((r) => r.path.startsWith("/b/spaces/ws_A"))).toBe(true);
   requests = [];
   result(await cli(["ls", "--json"], a));
   expect(requests.length).toBeGreaterThan(0);
-  expect(requests.every((r) => r.path.startsWith("/api/spaces/ws_A/"))).toBe(
-    true,
-  );
+  expect(
+    requests.every(
+      (r) =>
+        r.path === "/api/spaces/ws_A" || r.path.startsWith("/api/spaces/ws_A/"),
+    ),
+  ).toBe(true);
   const saved = await readFile(store, "utf8");
   expect(saved).not.toContain("dbk_b");
   expect(Object.keys(JSON.parse(saved).workspaceDefaults)).toHaveLength(2);
@@ -4011,7 +4044,7 @@ it("issue 190 scopes legacy and environment defaults to one instance and identit
     result(await cli(["ls", "--json"], { ...a, DECKFLOW_TOKEN: "dbk_new" }), 2)
       .code,
   ).toBe("WORKSPACE_REQUIRED");
-  expect(requests).toEqual([]);
+  expect(requests.map((r) => r.path)).toEqual(["/api/my/spaces"]);
 });
 
 it("issue 217 keeps the switch selector distinct from the server user ID", async () => {
@@ -4466,7 +4499,7 @@ describe("issue 32: diagnostics", () => {
     const run = await cli(["doctor", "--json"]);
     expect(run.code).toBe(1);
     const report = JSON.parse(run.stdout).data;
-    expect(report.checks).toHaveLength(7);
+    expect(report.checks).toHaveLength(8);
     expect(
       report.checks.find((c: { id: string }) => c.id === "config").code,
     ).toBe("CONFIG_UNREADABLE");
@@ -4518,7 +4551,7 @@ describe("issue 32: diagnostics", () => {
     });
     expect(run.code).toBe(1);
     const report = JSON.parse(run.stdout).data;
-    expect(report.checks).toHaveLength(7);
+    expect(report.checks).toHaveLength(8);
     expect(
       report.checks.find((c: { id: string }) => c.id === "workspace").code,
     ).toBe("WORKSPACE_REQUIRED");
@@ -6095,6 +6128,8 @@ it("issue 157 scopes workspace pages to API and credential", async () => {
 });
 
 it("issue 158 previews the workspace, member and requested role without writes", async () => {
+  handler = (_, res, path) =>
+    path.endsWith("/my/spaces") ? json(res, []) : json(res, {}, 404);
   for (const role of ["manager", "teammate"]) {
     for (const [action, member, flag] of [
       ["invite", "test@example.invalid", "--role"],
@@ -6113,7 +6148,10 @@ it("issue 158 previews the workspace, member and requested role without writes",
       );
     }
   }
-  expect(requests).toHaveLength(0);
+  expect(requests).toHaveLength(4);
+  expect(
+    requests.every((r) => r.method === "GET" && r.path === "/api/my/spaces"),
+  ).toBe(true);
 });
 
 it("issue 159 rejects invalid pagination and dates before any request", async () => {
@@ -6166,6 +6204,10 @@ it("issue 194 scopes invitations and app uploads before submitting anything", as
     expect(result(await cli([...same, "--dry-run"], env)).action_id).toBe(
       plan.action_id,
     );
+    expect(
+      result(await cli([...same, "--yes", "--api-url", base + "/b"], env), 4)
+        .code,
+    ).toBe("PLAN_CHANGED");
     for (const other of [
       { DECKFLOW_API_URL: base + "/b" },
       { DECKFLOW_TOKEN: "dbk_other" },
@@ -6636,6 +6678,7 @@ describe("issue 172: stable references across discovery and access", () => {
     );
     const fallback = handler;
     handler = async (req, res, path, body) => {
+      if (path === "/api/spaces/ws") return json(res, { id: "ws" });
       if (path.endsWith("/files/f1"))
         await writeFile(
           config,
@@ -6648,16 +6691,19 @@ describe("issue 172: stable references across discovery and access", () => {
       return fallback(req, res, path, body);
     };
     const opened = await cli(["open", reference("f1/r1/slide/18"), "--json"], {
-      DECKFLOW_API_URL: "",
-      DECKFLOW_WEB_URL: "",
+      DECKFLOW_API_URL: undefined,
+      DECKFLOW_WEB_URL: undefined,
       DECKFLOW_WORKSPACE: "",
     });
     expect(result(opened).url).toBe(
       base + "/web/s/ws/files/f1?revision=r1&page=18",
     );
-    expect(requests.every((r) => r.path.startsWith("/api/spaces/ws/"))).toBe(
-      true,
-    );
+    expect(
+      requests.every(
+        (r) =>
+          r.path === "/api/spaces/ws" || r.path.startsWith("/api/spaces/ws/"),
+      ),
+    ).toBe(true);
   });
 
   it("does not substitute a current version for missing or repeated answer evidence", async () => {
@@ -6927,5 +6973,186 @@ describe("issue 155 ranked retrieval", () => {
       items: [],
       index_status: "complete",
     });
+  });
+});
+
+describe("issues 191 and 193: safe first use", () => {
+  const blank = {
+    DECKFLOW_API_URL: undefined,
+    DECKFLOW_WEB_URL: undefined,
+    DECKFLOW_TOKEN: undefined,
+    DECKFLOW_WORKSPACE: undefined,
+  };
+  const unbound = { DECKFLOW_WORKSPACE: undefined };
+  it("diagnoses both official endpoints offline and requests sign-in before selection", async () => {
+    const report = await cli(["doctor", "--json"], blank);
+    expect(report.code).toBe(1);
+    expect(JSON.parse(report.stdout).data.checks).toEqual(
+      expect.arrayContaining(
+        ["api_url", "web_url"].map((id) =>
+          expect.objectContaining({ id, status: "pass", source: "official" }),
+        ),
+      ),
+    );
+    expect(await readdir(temp)).toEqual([]);
+    const error = result(await cli(["ls", "/", "--json"], blank), 3);
+    expect(error.code).toBe("UNAUTHENTICATED");
+    expect(error.message).toContain("auth login");
+    expect(requests).toEqual([]);
+  });
+  it("never adopts an unbound legacy credential when configuring another instance", async () => {
+    const conf = join(temp, ".deckflow", "credentials");
+    await mkdir(join(temp, ".deckflow"));
+    for (const entry of [
+      { token: "orphan" },
+      { apiRoot: base + "/api", token: "orphan", tokenApiRoot: "" },
+    ]) {
+      const stored = JSON.stringify(entry);
+      await writeFile(conf, stored);
+      for (const command of [
+        ["config", "set", "apiUrl", base + "/other"],
+        ["ws", "ls", "--api-url", base + "/api"],
+      ]) {
+        const run = await cli([...command, "--json"], blank);
+        expect(result(run, 2).code).toBe("INVALID_ARGUMENT");
+        expect(run.stdout).not.toContain("orphan");
+        expect(await readFile(conf, "utf8")).toBe(stored);
+      }
+    }
+    expect(requests).toEqual([]);
+  });
+  it("uses per-call endpoints, keeps saved Web roots isolated and rejects explicit blanks", async () => {
+    handler = (_, res) => json(res, sampleFile);
+    const api = base + "/stored";
+    result(await cli(["config", "set", "apiUrl", api, "--json"], blank));
+    result(
+      await cli(["config", "set", "webUrl", base + "/viewer", "--json"], blank),
+    );
+    const args = ["open", "id:f1", "--json"];
+    const local = { DECKFLOW_API_URL: undefined, DECKFLOW_WEB_URL: undefined };
+    expect(result(await cli(args, local)).url).toContain(
+      base + "/viewer/s/ws/",
+    );
+    expect(requests.at(-1)?.path).toContain("/stored/");
+    expect(result(await cli(args)).url).toContain(base + "/web/s/ws/");
+    expect(requests.at(-1)?.path).toContain("/api/");
+    expect(
+      result(
+        await cli([
+          ...args,
+          "--api-url",
+          base + "/override",
+          "--web-url",
+          base + "/here",
+        ]),
+      ).url,
+    ).toContain(base + "/here/s/ws/");
+    expect(requests.at(-1)?.path).toContain("/override/");
+    requests = [];
+    for (const variable of ["DECKFLOW_API_URL", "DECKFLOW_WEB_URL"])
+      expect(
+        result(await cli(args, { ...local, [variable]: "" }), 2).code,
+      ).toBe("INVALID_ARGUMENT");
+    for (const flag of ["--api-url", "--web-url"])
+      expect(result(await cli([...args, flag, ""]), 2).code).toBe(
+        "INVALID_ARGUMENT",
+      );
+    expect(requests).toEqual([]);
+    const privateEnv = { ...local, DECKFLOW_API_URL: base + "/private" };
+    expect(result(await cli(args, privateEnv), 2).message).toContain(
+      "DECKFLOW_WEB_URL",
+    );
+    const d = await cli(["doctor", "--json"], privateEnv);
+    expect(JSON.parse(d.stdout).data.checks).toContainEqual(
+      expect.objectContaining({ id: "web_url", code: "WEB_URL_REQUIRED" }),
+    );
+    expect(requests.every((x) => x.path.startsWith("/private/"))).toBe(true);
+    expect(result(await cli(args, local)).url).toContain(
+      base + "/viewer/s/ws/",
+    );
+  });
+  it("chooses the sole accessible workspace once and returns all seven files without persisting it", async () => {
+    const rows = Array.from({ length: 7 }, (_, i) => ({
+      ...sampleFile,
+      id: "doc" + i,
+      name: "Doc " + i,
+    }));
+    handler = (_, res, path) => {
+      if (path.endsWith("/my/spaces"))
+        return json(res, [
+          { id: "blocked", status: "disabled" },
+          { id: "former", memberStatus: "suspended" },
+          { id: "ws", memberStatus: "activated", status: "enabled" },
+        ]);
+      if (path.endsWith("/spaces/ws")) return json(res, { id: "ws" });
+      if (path.includes("/spaces/ws/files"))
+        return json(res, { rows, count: rows.length });
+      if (path.includes("/spaces/ws/folders"))
+        return json(res, { rows: [], count: 0 });
+    };
+    const ls = await cli(["ls", "/", "--json"], unbound);
+    expect(result(ls).items).toHaveLength(7);
+    expect(JSON.parse(ls.stdout).meta.workspace_id).toBe("ws");
+    expect(requests.filter((x) => x.path.endsWith("/my/spaces"))).toHaveLength(
+      1,
+    );
+    expect(requests.filter((x) => x.path.endsWith("/spaces/ws"))).toHaveLength(
+      1,
+    );
+    expect(await readdir(join(temp, ".deckflow"))).not.toContain("credentials");
+  });
+  it("stops before upload for ambiguous, empty and partial authorized lists", async () => {
+    await writeFile(join(temp, "note.txt"), "local sample");
+    const candidates = ["a", "b"].map((id) => ({
+      id,
+      name: "同名",
+      role: "restricted",
+      inviteCode: "HIDDEN",
+      ownerId: "HIDDEN",
+    }));
+    for (const [list, reason] of [
+      [candidates, "multiple_workspaces"],
+      [[], "no_accessible_workspace"],
+      [{ rows: [candidates[0]], count: 2 }, "incomplete_list"],
+    ] as const) {
+      handler = (_, res, path) =>
+        path.endsWith("/my/spaces") ? json(res, list) : undefined;
+      const run = await cli(
+        ["put", "note.txt", "/note.txt", "--yes", "--json"],
+        unbound,
+      );
+      expect(result(run, 2)).toMatchObject({
+        code: "WORKSPACE_REQUIRED",
+        details: { reason },
+      });
+      expect(run.stdout).not.toContain("HIDDEN");
+      if (list === candidates)
+        expect(result(run, 2).details.candidates).toEqual(
+          candidates.map(({ id, name, role }) => ({ id, name, role })),
+        );
+    }
+    expect(requests.map((r) => r.path)).toEqual(
+      Array(3).fill("/api/my/spaces"),
+    );
+  });
+  it("never substitutes a different workspace after losing the saved one", async () => {
+    handler = (_, res) => json(res, { id: "former" });
+    result(await cli(["ws", "use", "former", "--json"], unbound));
+    requests = [];
+    for (const status of [403, 404, 200]) {
+      handler = (_, res, path) =>
+        path.endsWith("/my/spaces")
+          ? json(res, [{ id: "other" }])
+          : json(res, { id: "former", status: "disabled" }, status);
+      expect(
+        result(await cli(["mkdir", "/new", "--yes", "--json"], unbound), 3),
+      ).toMatchObject({
+        code: "WORKSPACE_UNAVAILABLE",
+        details: { reason: "default_unavailable" },
+      });
+    }
+    expect(requests.map((x) => [x.method, x.path])).toEqual(
+      Array(3).fill(["GET", "/api/spaces/former"]),
+    );
   });
 });

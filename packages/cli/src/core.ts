@@ -23,6 +23,10 @@ import { setTimeout as sleep } from "node:timers/promises";
 import lockfile from "proper-lockfile";
 import { methods } from "./sdk-methods.generated.js";
 import { rateLimitDetails } from "./rate-limit.js";
+import { chooseWorkspace, verifyWorkspace } from "./workspace-choice.js";
+
+export const officialWeb = "https://app.deckflow.com";
+export const officialApi = officialWeb + "/v1";
 
 const credentialValues = new Set<string>();
 export function redactCredentials(value: string) {
@@ -48,6 +52,8 @@ export const usage = (message: string) =>
 export const unsupported = (feature: string) =>
   new CliError("UNSUPPORTED_OPERATION", t("{0}：当前后端不支持", [feature]), 2);
 export type Globals = {
+  apiUrl?: string;
+  webUrl?: string;
   lang?: string;
   space?: string;
   ws?: string;
@@ -77,7 +83,7 @@ export const configFields = {
   webUrl: {
     storedAs: "webRoot",
     format: "url",
-    description: "deckflow 网页的基础地址，用于生成 deckflow view 的资源链接。",
+    description: "此 API 实例的 Web 地址，用于浏览器登录和 open。",
     example: "https://deckflow.example.com",
   },
   space: {
@@ -102,6 +108,8 @@ export function endpoint(value: string, label: string) {
     throw usage(t("{0} 必须是完整 URL", [label]));
   }
   if (
+    !/^https?:\/\//i.test(value) ||
+    /[\\\s]/.test(value) ||
     !["https:", "http:"].includes(url.protocol) ||
     url.username ||
     url.password ||
@@ -254,6 +262,7 @@ type StoredCredentials = Partial<
   accounts?: Record<string, Record<string, LocalAccount>>;
   activeAccounts?: Record<string, string>;
   workspaceDefaults?: Record<string, string>;
+  webRoots?: Record<string, string>;
 };
 
 function storedAccount(
@@ -436,14 +445,33 @@ export class Context {
       Array.isArray(data) ||
       Object.entries(data).some(
         ([key, value]) =>
-          !["accounts", "activeAccounts", "workspaceDefaults"].includes(key) &&
-          typeof value !== "string",
+          ![
+            "accounts",
+            "activeAccounts",
+            "workspaceDefaults",
+            "webRoots",
+          ].includes(key) && typeof value !== "string",
       )
     )
       throw usage(t("凭据配置必须是字符串字段组成的 JSON 对象"));
     const stored = data as StoredCredentials;
+    // An address configured later cannot establish where an old token came from.
+    if (stored.token !== undefined) {
+      const binding = stored.tokenApiRoot ?? stored.apiRoot;
+      if (!binding || !stored.token || /\s/.test(stored.token))
+        throw usage(t("账号配置无效"));
+      endpoint(binding, t("API 地址"));
+    }
     const record = (value: unknown): value is Record<string, unknown> =>
       Boolean(value && typeof value === "object" && !Array.isArray(value));
+    if (
+      stored.webRoots !== undefined &&
+      (!record(stored.webRoots) ||
+        Object.values(stored.webRoots).some(
+          (value) => typeof value !== "string",
+        ))
+    )
+      throw usage(t("账号配置无效"));
     if (stored.accounts !== undefined) {
       if (!record(stored.accounts)) throw usage(t("账号配置无效"));
       for (const accounts of Object.values(stored.accounts)) {
@@ -504,11 +532,11 @@ export class Context {
   }
   async config(): Promise<Config> {
     const data = await this.credentials();
-    const api = this.env.DECKFLOW_API_URL || data.apiRoot;
+    const api = await this.apiUrl();
     const key =
       api &&
       data.workspaceDefaults &&
-      workspaceKey(data, endpoint(api, t("API 地址")), this.env.DECKFLOW_TOKEN);
+      workspaceKey(data, api, this.env.DECKFLOW_TOKEN);
     return {
       lang: "auto",
       ...Object.fromEntries(
@@ -519,13 +547,27 @@ export class Context {
               ? key
                 ? data.workspaceDefaults?.[key]
                 : undefined
-              : data[field.storedAs],
+              : name === "webUrl"
+                ? (data.webRoots?.[api] ??
+                  (api === (data.apiRoot ?? officialApi)
+                    ? data.webRoot
+                    : undefined))
+                : data[field.storedAs],
           ])
           .filter(([, value]) => value !== undefined),
       ),
     };
   }
   async setConfig(key: keyof Config, value: string) {
+    if (key === "webUrl") {
+      const api = await this.apiUrl();
+      await this.updateCredentials((data) => {
+        data.webRoots ??= {};
+        data.webRoots[api] = value;
+        if (api === (data.apiRoot ?? officialApi)) data.webRoot = value;
+      });
+      return;
+    }
     if (key === "space") {
       const owner = workspaceKey(
         await this.credentials(),
@@ -539,6 +581,13 @@ export class Context {
       });
     }
     await this.updateCredentials((data) => {
+      if (key === "apiUrl" && (data.apiRoot ?? officialApi) !== value) {
+        data.webRoots ??= {};
+        if (data.webRoot)
+          data.webRoots[data.apiRoot ?? officialApi] = data.webRoot;
+        if (data.token && !data.tokenApiRoot) data.tokenApiRoot = data.apiRoot;
+        data.webRoot = data.webRoots[value];
+      }
       data[configFields[key].storedAs] = value;
     });
   }
@@ -565,7 +614,14 @@ export class Context {
       const previousKey = workspaceKey(data, url, token);
       const previousDefault =
         previousKey && data.workspaceDefaults?.[previousKey];
-      data.apiRoot ??= url;
+      if (this.opts.apiUrl === undefined && data.apiRoot === undefined) {
+        if (url !== officialApi && data.webRoot !== undefined) {
+          data.webRoots ??= {};
+          data.webRoots[officialApi] = data.webRoot;
+          data.webRoot = data.webRoots[url];
+        }
+        data.apiRoot = url;
+      }
       data.accounts ??= {};
       data.activeAccounts ??= {};
       if (
@@ -655,6 +711,8 @@ export class Context {
     });
     return removed;
   }
+  private selectedWorkspace?: string;
+  private workspaceRequest?: Promise<string>;
   async spaceInfo() {
     if (this.opts.ws !== undefined) {
       if (!this.opts.ws.trim())
@@ -663,28 +721,57 @@ export class Context {
     }
     if (this.env.DECKFLOW_WORKSPACE)
       return { id: this.env.DECKFLOW_WORKSPACE, source: "environment" };
+    if (this.selectedWorkspace)
+      return { id: this.selectedWorkspace, source: "unique" };
     return { id: (await this.config()).space, source: "user" };
   }
 
   async space() {
-    const { id } = await this.spaceInfo();
-    if (!id)
-      throw new CliError(
-        "WORKSPACE_REQUIRED",
-        t("请用 ws use <id> 绑定工作空间，或指定 --ws"),
-        2,
-      );
-    return id;
+    return (this.workspaceRequest ??= this.resolveSpace());
   }
-  async apiUrl() {
-    const value = this.env.DECKFLOW_API_URL || (await this.config()).apiUrl;
-    if (!value) throw usage(t("请配置 DECKFLOW_API_URL 或 config set apiUrl"));
-    return endpoint(value, t("API 地址"));
+  private async resolveSpace() {
+    const { id, source } = await this.spaceInfo();
+    if (id && source !== "user") return id;
+    const api = await this.client();
+    const workspace = id ?? chooseWorkspace(await api("my.spaces", {}));
+    await verifyWorkspace(api, workspace, !!id);
+    if (!id) this.selectedWorkspace = workspace;
+    return workspace;
+  }
+  async serviceAddress(kind: "api" | "web") {
+    const api = kind === "api";
+    const flag = api ? this.opts.apiUrl : this.opts.webUrl;
+    const env = api ? this.env.DECKFLOW_API_URL : this.env.DECKFLOW_WEB_URL;
+    const label = api ? t("API 地址") : t("Web 地址");
+    if (flag !== undefined)
+      return { url: endpoint(flag, label), source: "flag" };
+    if (env !== undefined)
+      return { url: endpoint(env, label), source: "environment" };
+    const data = await this.credentials();
+    if (api)
+      return data.apiRoot === undefined
+        ? { url: officialApi, source: "official" }
+        : { url: endpoint(data.apiRoot, label), source: "credential-store" };
+    const active = await this.apiUrl();
+    const saved = data.webRoots?.[active];
+    if (saved !== undefined)
+      return { url: endpoint(saved, label), source: "credential-store" };
+    if (
+      data.webRoot !== undefined &&
+      active === endpoint(data.apiRoot ?? officialApi, t("API 地址"))
+    )
+      return { url: endpoint(data.webRoot, label), source: "credential-store" };
+    return active === officialApi
+      ? { url: officialWeb, source: "official" }
+      : undefined;
+  }
+  async apiUrl(): Promise<string> {
+    return (await this.serviceAddress("api"))!.url;
   }
   async webUrl() {
-    const value = this.env.DECKFLOW_WEB_URL || (await this.config()).webUrl;
+    const value = await this.serviceAddress("web");
     if (!value) throw usage(t("请配置 DECKFLOW_WEB_URL 或 config set webUrl"));
-    return endpoint(value, t("Web 地址"));
+    return value.url;
   }
   async taskCredentialScope() {
     const url = await this.apiUrl();
@@ -857,6 +944,7 @@ export function methodOf(value: string): Method {
 export const isRead = (method: Method) =>
   ([
     "library.archivePreview",
+    "library.archiveLookup",
     "file.discover",
     "revision.members",
     "search.find",

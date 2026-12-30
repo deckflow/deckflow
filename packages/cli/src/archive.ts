@@ -1,10 +1,18 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { dirname as localDir, join } from "node:path";
 import { basename, dirname } from "node:path/posix";
 import type { Command } from "commander";
 import type { Params, Result } from "@deckflow/sdk";
 import { exactBytes } from "./byte-size.js";
 import { confirmationId } from "./preflight.js";
-import { CliError, type Context, poll, usage } from "./core.js";
+import {
+  CliError,
+  type Context,
+  poll,
+  readJson,
+  saveJson,
+  usage,
+} from "./core.js";
 import { t } from "./i18n.mjs";
 import {
   containerPath,
@@ -18,6 +26,170 @@ import { directory, resolveObject, type Add, type Options } from "./runtime.js";
 type Request = Params<"library.archivePreview">;
 type Action = Request["action"];
 type Job = Result<"library.archiveJob">;
+type Receipt = Params<"library.archiveLookup"> & {
+  version: 1;
+  instance: string;
+  phase: "prepared" | "dispatching";
+};
+
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+const hashPattern = /^[0-9a-f]{64}$/;
+const idPattern = /^[a-zA-Z0-9_]{1,64}$/;
+
+// Same sorted object keys and NFC name as the archive processor. The digest
+// binds the idempotency key and version snapshot without exporting either.
+function requestDigest(request: Params<"library.archive">) {
+  return sha(
+    JSON.stringify(
+      ["library.archive", { ...request, name: request.name?.normalize("NFC") }],
+      (_, v) =>
+        v && typeof v === "object" && !Array.isArray(v)
+          ? Object.fromEntries(
+              Object.keys(v)
+                .sort()
+                .map((k) => [k, v[k]]),
+            )
+          : v,
+    ),
+  );
+}
+
+async function persistReceipt(
+  ctx: Context,
+  request: Params<"library.archive">,
+) {
+  const api = await ctx.client();
+  const { id: creatorId } = await api("user.self", { _full: "no" }).catch(
+    (error) => {
+      throw Object.assign(error, {
+        operation: {
+          submission_status: "not_submitted",
+          billing_status: "not_charged",
+          next_step: "review_request",
+        },
+      });
+    },
+  );
+  const path = join(
+    localDir(ctx.credentialsPath),
+    "recovery",
+    randomUUID() + ".json",
+  );
+  const receipt: Receipt = {
+    version: 1,
+    instance: sha(await ctx.apiUrl()),
+    spaceId: request.spaceId,
+    creatorId,
+    action: request.action,
+    requestDigest: requestDigest(request),
+    phase: "prepared",
+  };
+  try {
+    if (
+      !idPattern.test(receipt.spaceId) ||
+      typeof creatorId !== "string" ||
+      !idPattern.test(creatorId)
+    )
+      throw new Error();
+    await saveJson(path, receipt);
+    await saveJson(path, { ...receipt, phase: "dispatching" });
+  } catch {
+    throw new CliError(
+      "RECOVERY_WRITE_FAILED",
+      t("未能保存恢复记录，未提交任务"),
+      6,
+      {
+        submission_status: "not_submitted",
+        billing_status: "not_charged",
+        next_step: "review_request",
+      },
+    );
+  }
+  if (ctx.opts.verbose) process.stderr.write("recovery_file=" + path + "\n");
+  return path;
+}
+
+async function recover(ctx: Context, path: string) {
+  const receipt = await readJson<Receipt>(ctx.path(path));
+  const selected = (await ctx.spaceInfo()).id;
+  if (
+    !receipt ||
+    receipt.version !== 1 ||
+    receipt.instance !== sha(await ctx.apiUrl()) ||
+    typeof receipt.spaceId !== "string" ||
+    !idPattern.test(receipt.spaceId) ||
+    typeof receipt.creatorId !== "string" ||
+    !idPattern.test(receipt.creatorId) ||
+    typeof receipt.requestDigest !== "string" ||
+    !hashPattern.test(receipt.requestDigest) ||
+    !["zip", "extract", "compress"].includes(receipt.action) ||
+    !["prepared", "dispatching"].includes(receipt.phase) ||
+    (selected !== undefined && receipt.spaceId !== selected)
+  )
+    throw usage(t("恢复记录无效或与当前实例、工作空间不符"));
+  const { spaceId, creatorId, requestDigest, action } = receipt;
+  if (receipt.phase === "prepared")
+    return {
+      action,
+      submission_status: "not_submitted",
+      status: "not_started",
+      billing_status: "not_charged",
+      charged_units: "0",
+      next_step: "review_request",
+    };
+  const result = await (
+    await ctx.client()
+  )("library.archiveLookup", {
+    spaceId,
+    creatorId,
+    requestDigest,
+    action,
+  });
+  if (
+    result?.action !== action ||
+    ![
+      "queued",
+      "running",
+      "succeeded",
+      "failed",
+      "partial_failed",
+      "cancelRequested",
+      "cancelled",
+      "unknown",
+    ].includes(result.status) ||
+    ![
+      "check_again",
+      "verify_billing",
+      "inspect_outputs",
+      "review_failure",
+      "done",
+    ].includes(result.nextStep) ||
+    !["submitted", "unconfirmed"].includes(result.submissionStatus) ||
+    (result.submissionStatus === "submitted") !== !!result.operationId ||
+    (result.operationId !== undefined &&
+      (typeof result.operationId !== "string" ||
+        !idPattern.test(result.operationId))) ||
+    (result.submissionStatus === "unconfirmed" &&
+      (result.status !== "unknown" ||
+        result.billingStatus !== "unknown" ||
+        result.nextStep !== "check_again")) ||
+    !["charged", "not_charged", "unknown"].includes(result.billingStatus) ||
+    (result.billingStatus === "charged" &&
+      !/^[1-9][0-9]*$/.test(result.chargedUnits ?? "")) ||
+    (result.billingStatus === "not_charged" && result.chargedUnits !== "0") ||
+    (result.billingStatus === "unknown" && result.chargedUnits !== undefined)
+  )
+    throw new CliError("JOB_MISMATCH", t("任务类型不匹配"), 6);
+  return {
+    action,
+    job_id: result.operationId,
+    submission_status: result.submissionStatus,
+    status: result.status,
+    billing_status: result.billingStatus,
+    charged_units: result.chargedUnits,
+    next_step: result.nextStep,
+  };
+}
 
 function targetBytes(input: string | undefined): number | undefined {
   if (input === undefined) return;
@@ -173,14 +345,15 @@ async function submit(ctx: Context, request: Request, o: Options) {
     source_count: request.sources.length,
     estimated_units: preview.estimatedUnits,
   });
+  const submission = { ...request, planId: preview.planId, idempotencyKey };
+  const recovery_file = await persistReceipt(ctx, submission);
   let operationId: string | undefined;
   try {
-    ({ operationId } = await api("library.archive", {
-      ...request,
-      planId: preview.planId,
-      idempotencyKey,
-    }));
+    ({ operationId } = await api("library.archive", submission));
+    if (!operationId)
+      throw new CliError("JOB_MISMATCH", t("任务类型不匹配"), 6);
     return {
+      recovery_file,
       idempotency_key: idempotencyKey,
       ...(o.wait
         ? await status(ctx, request.action, operationId, true)
@@ -196,6 +369,11 @@ async function submit(ctx: Context, request: Request, o: Options) {
     if (!(error instanceof Error)) throw error;
     throw Object.assign(error, {
       operation: {
+        recovery_file,
+        retryable: false,
+        submission_status: operationId ? "submitted" : "unconfirmed",
+        billing_status: "unknown",
+        next_step: "recover",
         idempotency_key: idempotencyKey,
         job_id: operationId,
         action: request.action,
@@ -204,6 +382,12 @@ async function submit(ctx: Context, request: Request, o: Options) {
   }
 }
 export function registerZip(root: Command, add: Add) {
+  add(
+    root,
+    "recover <receipt>",
+    t("按本地恢复记录只读核对工作区任务和费用"),
+    (ctx, [path]) => recover(ctx, path),
+  );
   add(
     root,
     "zip [destination] [sources...]",

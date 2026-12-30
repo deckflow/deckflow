@@ -58,20 +58,17 @@ it("issue 192: gives bilingual setup guidance on an empty HOME without writes", 
   expect(run([])).toContain("find, read and manage files");
   const text = run(["--lang", "zh", "--no-input"]);
   expect(text).toContain("查找、阅读和管理");
-  expect(text).toContain("deckflow config set --help");
+  expect(text).toContain("deckflow auth login --no-browser");
   const result = JSON.parse(run(["--json"]));
   expect(result).toMatchObject({
     ok: true,
     data: {
       schema_version: 1,
-      status: "instance_required",
-      instance: null,
+      status: "login_required",
+      instance: "https://app.deckflow.com/v1",
       workspace_id: null,
       credential_source: null,
-      next_commands: [
-        "deckflow config set --help",
-        "deckflow auth login --help",
-      ],
+      next_commands: ["deckflow auth login --no-browser"],
     },
   });
   expect(existsSync(join(home, ".deckflow"))).toBe(false);

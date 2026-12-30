@@ -311,6 +311,10 @@ commands(root, (cmd, run) => {
       return;
     }
     await ctx.bindReadContext();
+    if (cmd.parent?.name() !== "config") {
+      await ctx.apiUrl();
+      await ctx.serviceAddress("web");
+    }
     workspaceId = (await ctx.spaceInfo()).id;
     if (cmd.name() !== "capabilities" && cmd.parent?.name() !== "config")
       await ctx.initialize();

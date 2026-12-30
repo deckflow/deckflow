@@ -1,0 +1,4 @@
+interface:
+  display_name: "DeckFlow File Finder"
+  short_description: "Find a workspace file and distinguish same-name matches"
+  default_prompt: "Use $deckflow-find-file to locate last year’s financing deck in my workspace."

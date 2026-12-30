@@ -43,3 +43,25 @@ deckflow app get compress "$JOB_ID" --json
 先用 `--dry-run --json` 核对 `data.ready`、`reason`、`entries`、`target` 和 `cost`。预检不提交任务。可将 `data.action_id` 作为 `--plan` 传回相同请求，来源快照或请求条件改变时须重新预检。需要可重试的执行时，指定 8–128 个字符的 `--idempotency-key`，同键仅重试原请求。默认返回 `job_id`，可用对应查询命令跟进。等待超时不代表任务取消。
 
 需要读到每份原件、目标目录可创建，执行还需可写凭据。只读 API Key 可以预检，服务返回 `ready=false` 和 `reason=read_only_key`。预检不会预留权限、容量或费用。执行时服务再次校验版本与权限。权限变化、存储限制、源文件不可用或处理节点离线均可能阻止交付。失败时先按任务 ID 查询，避免用新键重复提交。
+
+### 提交结果不确定时
+
+对打包、解包和压缩，CLI 在确认后、提交前将恢复记录保存到 `~/.deckflow/recovery/<uuid>.json`。成功时从 `data.recovery_file` 取路径，提交或等待异常时查看 `error.details.recovery_file`。需要在进程退出前留存路径时，加 `--verbose` 捕获标准错误里的 `recovery_file=` 行。写入记录失败时，CLI 停止提交。预检不会创建记录。
+
+```sh
+deckflow recover "$RECOVERY_FILE" --ws "$WORKSPACE_ID" --json
+```
+
+此命令只核对这一笔任务的状态和处理费用，不提交、重试或下载。恢复记录包含服务实例摘要、空间和创建者 ID、操作类型、阶段，以及绑定幂等键、输入版本和参数的请求摘要。记录不包含登录凭据、原始幂等键、路径或文件内容。请只向获准查询的人传递记录，保留原实例和空间配置。
+
+| 结果 | 下一步 |
+| --- | --- |
+| `submission_status=not_submitted` | 该次执行在发出请求前停止。核对请求与权限后再决定是否提交。 |
+| `submission_status=unconfirmed` | 暂时没有匹配记录，提交可能仍在途中。稍后用同一记录复查，避免重发。 |
+| `status=queued`、`running` 或 `cancelRequested` | 等待后再次查询。等待超时不会取消任务。 |
+| `status=succeeded` | 用原用户的 `job_id` 查询交付物。核对目标大小与实际处理费用。 |
+| `status=failed`、`cancelled` 或 `partial_failed` | 先检查失败原因与已交付部分。无权读取产物不能据此判断任务失败。 |
+
+`billing_status` 为 `charged` 或 `not_charged` 时，`charged_units` 给出已核对的处理费。若为 `unknown`，本次无法确认金额，不能当作零费用。按 `next_step` 提示复查或请管理员核账。旧服务没有 `library.archiveLookup` 时，保留记录并核对服务版本。若已取得任务 ID，可沿用原查询命令。
+
+原用户可用另一台设备上的独立凭据查询，原空间成员关系必须有效。退出空间后重新加入无法恢复旧身份。同空间当前所有者、`leader` 或 `manager` 以登录凭据代查时，即使原用户已经离开也可核账。API Key 仅能核对自己的任务。服务端对代查保留脱敏审计。恢复命令不展示文件名、路径、产物或链接，读取产物需另行验证权限。

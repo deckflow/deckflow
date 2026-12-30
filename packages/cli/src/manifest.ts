@@ -90,6 +90,7 @@ const formats: Record<string, [string[], string[]]> = {
   "app.create": [["workspace_reference", "local_file", "http_url"], ["job"]],
   "app.batch": [["json"], ["jobs"]],
   zip: [["workspace_file", "workspace_folder"], ["zip"]],
+  recover: [["recovery_file"], ["job_status", "billing_status"]],
   cat: [["document"], ["text", "markdown", "json", "csv"]],
   info: [
     ["workspace_object", "document_reference"],
@@ -150,6 +151,7 @@ function condition(id: string, implemented: boolean) {
     id === "doctor";
   const permissions: Record<string, string[]> = {
     zip: ["read_sources", "create_at_destination"],
+    recover: ["job_creator_or_workspace_admin"],
     cp: ["read_sources", "create_at_destination"],
     mv: ["manage_source", "write_at_destination"],
     get: ["read_sources", "download_original"],
@@ -176,7 +178,7 @@ function condition(id: string, implemented: boolean) {
             hybrid ? "conditional" : write.has(id) ? "write" : "read",
           ]),
     may_charge:
-      !implemented || offline || id === "batch"
+      !implemented || offline || id === "batch" || id === "recover"
         ? false
         : charges[id]
           ? true
@@ -771,8 +773,23 @@ function resultSchema(id: string) {
     case "app.batch":
       return objectResult({ jobs: array });
     case "app.get":
-    case "app.create":
       return objectResult({ ...jobFields, entries: array });
+    case "app.create":
+      return objectResult({
+        ...jobFields,
+        entries: array,
+        recovery_file: string,
+      });
+    case "recover":
+      return objectResult({
+        action: string,
+        job_id: textOrNull,
+        submission_status: string,
+        status: string,
+        billing_status: string,
+        charged_units: textOrNull,
+        next_step: string,
+      });
     case "jobs.status":
     case "jobs.result":
     case "app.convert":
@@ -822,6 +839,7 @@ function resultSchema(id: string) {
           job_id: string,
           status: string,
           action_id: string,
+          recovery_file: string,
           entries: array,
           ready: bool,
         },

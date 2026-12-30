@@ -1,6 +1,8 @@
 import { Context, type ApiCall } from "./core.js";
 import { t } from "./i18n.mjs";
 
+import { chooseWorkspace, isActiveWorkspace } from "./workspace-choice.js";
+
 type Check = {
   id: string;
   status: "pass" | "fail" | "warning" | "skipped";
@@ -25,29 +27,31 @@ export async function doctor(ctx: Context) {
     } catch (error) {
       const e = error as { status?: number; code?: string };
       const code =
-        e.code === "INVALID_API_ENDPOINT"
-          ? "INVALID_API_ENDPOINT"
-          : [405, 501].includes(e.status ?? 0)
-            ? "NOT_IMPLEMENTED"
-            : e.status === 401
-              ? "UNAUTHENTICATED"
-              : e.status === 403
-                ? "PERMISSION_DENIED"
-                : e.status === 404
-                  ? "ENDPOINT_OR_RESOURCE_NOT_FOUND"
-                  : e.status === 429
-                    ? "RATE_LIMITED"
-                    : e.status
-                      ? "BACKEND_UNAVAILABLE"
-                      : id === "config"
-                        ? "CONFIG_UNREADABLE"
-                        : id === "api_url"
-                          ? "INVALID_API_ENDPOINT"
-                          : id === "credentials"
-                            ? "CREDENTIALS_UNAVAILABLE"
-                            : id === "workspace"
-                              ? "WORKSPACE_REQUIRED"
-                              : "BACKEND_UNAVAILABLE";
+        id === "web_url"
+          ? "INVALID_WEB_ENDPOINT"
+          : e.code === "INVALID_API_ENDPOINT"
+            ? "INVALID_API_ENDPOINT"
+            : [405, 501].includes(e.status ?? 0)
+              ? "NOT_IMPLEMENTED"
+              : e.status === 401
+                ? "UNAUTHENTICATED"
+                : e.status === 403
+                  ? "PERMISSION_DENIED"
+                  : e.status === 404
+                    ? "ENDPOINT_OR_RESOURCE_NOT_FOUND"
+                    : e.status === 429
+                      ? "RATE_LIMITED"
+                      : e.status
+                        ? "BACKEND_UNAVAILABLE"
+                        : id === "config"
+                          ? "CONFIG_UNREADABLE"
+                          : id === "api_url"
+                            ? "INVALID_API_ENDPOINT"
+                            : id === "credentials"
+                              ? "CREDENTIALS_UNAVAILABLE"
+                              : id === "workspace"
+                                ? "WORKSPACE_REQUIRED"
+                                : "BACKEND_UNAVAILABLE";
       checks.push({
         id,
         status: "fail",
@@ -68,7 +72,7 @@ export async function doctor(ctx: Context) {
   await check(
     "config",
     async () => {
-      await ctx.config();
+      await ctx.bindReadContext();
     },
     t("检查本地凭据文件的 JSON 格式和读取权限"),
   );
@@ -76,14 +80,26 @@ export async function doctor(ctx: Context) {
   await check(
     "api_url",
     async () => {
-      url = await ctx.apiUrl();
-      return {
-        source: ctx.env.DECKFLOW_API_URL ? "environment" : "credential-store",
-      };
+      const address = await ctx.serviceAddress("api");
+      url = address!.url;
+      return { source: address!.source };
     },
     t("配置正确的 HTTP(S) API 基础地址"),
   );
+  const webHint = t("配置同一实例的 Web 地址以使用浏览器登录和 open");
+  const webValid = await check(
+    "web_url",
+    async () => {
+      const web = await ctx.serviceAddress("web");
+      return web
+        ? { source: web.source }
+        : { status: "fail", code: "WEB_URL_REQUIRED", suggestion: webHint };
+    },
+    webHint,
+  );
+  if (!webValid) url = undefined;
   let api: ApiCall | undefined;
+  let available: unknown;
   if (url || ctx.env.DECKFLOW_TOKEN)
     await check(
       "credentials",
@@ -107,7 +123,7 @@ export async function doctor(ctx: Context) {
     const spaces = await check(
       "workspaces_api",
       async () => {
-        await api!("my.spaces", {});
+        available = await api!("my.spaces", {});
       },
       t("检查 API 地址、网络以及凭据的空间列表权限"),
     );
@@ -124,8 +140,9 @@ export async function doctor(ctx: Context) {
   await check(
     "workspace",
     async () => {
-      workspace = await ctx.space();
-      return { source: (await ctx.spaceInfo()).source };
+      const selection = await ctx.spaceInfo();
+      workspace = selection.id ?? chooseWorkspace(available);
+      return { source: selection.id ? selection.source : "unique" };
     },
     t("用 ws use <id> 设置空间，或指定 --ws / DECKFLOW_WORKSPACE"),
   );
@@ -133,7 +150,9 @@ export async function doctor(ctx: Context) {
     await check(
       "workspace_api",
       async () => {
-        await api!("space.detail", { id: workspace! });
+        const detail = await api!("space.detail", { id: workspace! });
+        if (detail?.id !== workspace || !isActiveWorkspace(detail))
+          throw new Error();
       },
       t("确认选定空间存在且当前凭据拥有访问权限"),
     );

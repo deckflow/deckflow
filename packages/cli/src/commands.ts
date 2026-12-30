@@ -430,7 +430,7 @@ export function commands(root: Command, register: Register) {
   );
   add(root, "status", t("显示身份、地址和工作空间"), async (ctx) => ({
     apiUrl: await ctx.apiUrl(),
-    webUrl: ctx.env.DECKFLOW_WEB_URL || (await ctx.config()).webUrl || null,
+    webUrl: (await ctx.serviceAddress("web"))?.url ?? null,
     space: await ctx.spaceInfo(),
     user: (await identity(ctx)).user,
   }));

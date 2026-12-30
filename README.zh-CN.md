@@ -89,7 +89,7 @@ deckflow --lang en --help
 
 ## 登录和上传
 
-将 `DECKFLOW_API_URL` 和 `DECKFLOW_WEB_URL` 设为工作空间管理员提供的服务地址，登录前请核对。示例会创建文件夹并上传文件，请使用已获授权的测试空间和示例 PDF。
+默认 API 为 `https://app.deckflow.com/v1`，Web 为 `https://app.deckflow.com`。使用官方服务时跳过下面两条配置命令。使用私有服务时，向管理员核对两个地址后再配置。示例会创建文件夹并上传文件，请使用已获授权的测试空间和示例 PDF。
 
 ```sh
 deckflow config set apiUrl "${DECKFLOW_API_URL:?Set DECKFLOW_API_URL}"
@@ -110,7 +110,7 @@ deckflow open id:FILE_ID
 deckflow ls / --ws OTHER_WORKSPACE_ID --json
 ```
 
-工作空间优先级为 `--ws` → `DECKFLOW_WORKSPACE` → 已保存的用户默认值。临时覆盖不修改默认配置；三者均未设置时返回 `WORKSPACE_REQUIRED`。
+工作空间优先级为 `--ws` → `DECKFLOW_WORKSPACE` → 已保存的用户默认值。临时覆盖不修改默认配置。没有任何选择时先登录。只有一个可用空间时，CLI 只在本次调用中使用它。零个、多个候选或列表不完整时返回 `WORKSPACE_REQUIRED`。默认空间失权时返回 `WORKSPACE_UNAVAILABLE`，在写入前停止。
 
 主要命令入口：
 

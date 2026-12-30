@@ -1,4 +1,11 @@
 declare const messages: {
+  "仅本次使用的 API 基础地址": string;
+  "仅本次使用的 Web 地址": string;
+  "工作空间已不可用，请用 ws ls 重新选择工作空间": string;
+  "配置同一实例的 Web 地址以使用浏览器登录和 open": string;
+  按本地恢复记录只读核对工作区任务和费用: string;
+  "恢复记录无效或与当前实例、工作空间不符": string;
+  "未能保存恢复记录，未提交任务": string;
   "当前授权和筛选范围内没有可用资料，无法回答。未提交问答，未计费。": string;
   "历史版本索引不可用时，可用 cat 复核已保存的正文。": string;
   "不支持指定 MIME 类型，服务端会自动探测。请省略 --type": string;
@@ -360,7 +367,7 @@ declare const messages: {
   "空间 ID 可从 deckflow ws ls 获取，保存时会验证当前凭据的访问权限。": string;
   "示例：": string;
   "deckflow API 的基础地址，用于 CLI 发起 API 请求。": string;
-  "deckflow 网页的基础地址，用于生成 deckflow view 的资源链接。": string;
+  "此 API 实例的 Web 地址，用于浏览器登录和 open。": string;
   "用户级默认工作空间。": string;
   "语言：en、zh 或 auto。": string;
   "语言必须是 en、zh 或 auto": string;

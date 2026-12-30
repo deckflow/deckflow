@@ -6,7 +6,9 @@
 
 沿用 `~/.deckflow/credentials`，权限 0600；凭据绑定 API 地址。API Key 不会出现在正常诊断中。
 
-将 `DECKFLOW_API_URL` 和 `DECKFLOW_WEB_URL` 设为工作空间管理员提供并经核对的地址。
+单次调用可用 `--api-url` 和 `--web-url`。每个地址依次取命令行参数、对应环境变量（`DECKFLOW_API_URL` 或 `DECKFLOW_WEB_URL`）、保存的配置和官方默认值。Web 配置按 API 实例保存。私有 API 的浏览器登录和 `open` 需要指定对应的 Web 地址。显式传空或无效地址会报错，断网不会切换到其他服务。用 `deckflow doctor --json` 检查来源。帮助、`capabilities` 和 `schema` 可离线查看。
+
+默认 API 为 `https://app.deckflow.com/v1`，Web 为 `https://app.deckflow.com`。使用官方服务时跳过下面两条配置命令。使用私有服务时，向管理员核对两个地址后再配置。
 
 ```sh
 deckflow config set apiUrl "${DECKFLOW_API_URL:?Set DECKFLOW_API_URL}"
@@ -19,7 +21,7 @@ deckflow ws use WORKSPACE_ID
 
 默认工作空间按 API 实例和账号分别保存。浏览器登录或导入凭据时，非空的 `preferredSpaceId` 只更新该账号的默认值。环境令牌与本地活动凭据不同时使用独立默认值。旧版全局默认值仅在已保存凭据能确定唯一归属时迁移。归属不明时请用 `deckflow ws use WORKSPACE_ID` 重新选择，用 `deckflow config get space` 查看当前账号的默认值。
 
-`--ws` 是可选参数。也可运行 `deckflow ws use WORKSPACE_ID` 保存默认值，后续可直接运行 `deckflow ls /`、`deckflow put ./file.txt /file.txt` 等命令。只有需要临时切换空间时才传 `--ws`；显式参数不会修改已保存的默认值。没有参数、环境值或默认配置时才返回 `WORKSPACE_REQUIRED`。
+`--ws` 是可选参数。也可运行 `deckflow ws use WORKSPACE_ID` 保存默认值，后续可直接运行 `deckflow ls /`、`deckflow put ./file.txt /file.txt` 等命令。只有需要临时切换空间时才传 `--ws`；显式参数不会修改已保存的默认值。没有任何选择时先登录。只有一个可用空间时，CLI 只在本次调用中使用它。零个、多个候选或列表不完整时返回 `WORKSPACE_REQUIRED`。默认空间失权时返回 `WORKSPACE_UNAVAILABLE`，在写入前停止。 可从 `error.details.candidates` 核对空间 ID、名称和角色，再用 `--ws` 指定。
 
 优先级：`--ws` → `DECKFLOW_WORKSPACE` → 用户默认空间。旧 `--space`、`DECKFLOW_SPACE`、`.deckflow.json` 和 `space use --local` 已移除。显示名称不作为 slug；当前接口以稳定空间 ID 使用。
 

@@ -4,6 +4,8 @@
 
 **中文** | [English](commands.en.md)
 
+单次指定服务地址可用 `--api-url` 和 `--web-url`，详见[认证与工作空间](auth-and-workspaces.md)。
+
 界面语言可通过 `--lang en|zh|auto`、`DECKFLOW_LANG` 或 `config set lang en|zh|auto` 设置，优先级依次递减；`auto` 直接读取系统语言。配置命令支持 `lang`、`apiUrl`、`webUrl` 和 `space`。
 
 所有命令支持 `--json`；详情见各命令 `--help`。对象接受绝对工作空间路径或 `id:<id>`，本地路径可用于传输和应用输入文件。相对远端路径不受支持。
@@ -29,6 +31,7 @@
 | version               | ls、restore --to REVISION_ID；恢复创建新版本                                         |
 | tag / star            | 管理空间标签与个人星标                                                               |
 | grant / revoke        | 预检或更改成员与角色授权                                                             |
+| recover               | 凭归档回执只读查询原任务状态和费用，不提交或重试任务 |
 | zip / app create      | 打包工作区对象，解压 ZIP 或压缩 PDF 和 PPTX                                          |
 | batch                 | 预检固定选择并重试失败步骤                                                           |
 | capabilities / schema | 离线读取命令元数据和约束                                                             |

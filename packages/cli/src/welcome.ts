@@ -6,10 +6,9 @@ import { safeInstance } from "./instance.js";
 // the server will accept it or grant access to the selected workspace.
 export async function welcome(ctx: Context) {
   await ctx.bindReadContext();
-  const config = await ctx.config();
-  const api =
-    ctx.env.DECKFLOW_API_URL || config.apiUrl ? await ctx.apiUrl() : undefined;
-  const account = api ? await ctx.localAccount(api) : undefined;
+  const api = await ctx.apiUrl();
+  const web = await ctx.serviceAddress("web");
+  const account = await ctx.localAccount(api);
   const credential = ctx.env.DECKFLOW_TOKEN || account?.token;
   const workspace = await ctx.spaceInfo();
   const id = workspace.id;
@@ -21,19 +20,7 @@ export async function welcome(ctx: Context) {
       ? id
       : null;
   const next = () => {
-    if (!api)
-      return {
-        status: "instance_required",
-        guidance: t(
-          "请向管理员确认服务地址，设置 DECKFLOW_API_URL 和 DECKFLOW_WEB_URL 后再登录。",
-        ),
-        next_commands: [
-          "deckflow config set --help",
-          "deckflow auth login --help",
-        ],
-      };
     if (!credential) {
-      const web = ctx.env.DECKFLOW_WEB_URL || config.webUrl;
       return {
         status: "login_required",
         guidance: web
@@ -65,7 +52,7 @@ export async function welcome(ctx: Context) {
   const data = {
     schema_version: 1,
     purpose: t("用 deckflow 查找、阅读和管理云端工作空间中的文件。"),
-    instance: api ? safeInstance(api, credential) : null,
+    instance: safeInstance(api, credential),
     workspace_id: workspaceId,
     workspace_source: workspaceId ? workspace.source : null,
     credential_source: ctx.env.DECKFLOW_TOKEN

@@ -569,12 +569,28 @@ var routesMap = {
     "/spaces/:spaceId/library/archive-jobs/:operationId",
     "get"
   ],
+  "library.archiveLookup": ["/spaces/:spaceId/library/archive-lookup", "post"],
   "temporaryLink.review": ["/spaces/:spaceId/temporary-links/review", "post"],
   "temporaryLink.apply": ["/spaces/:spaceId/temporary-links/apply", "post"],
   "accessGrant.add": ["/spaces/:spaceId/access-grants", "post"],
   "accessGrant.modify": ["/spaces/:spaceId/access-grants/:id", "put"],
   "accessGrant.remove": ["/spaces/:spaceId/access-grants/:id", "delete"],
   "permission.detail": ["/spaces/:spaceId/permissions", "get"],
+  "platform.addTranslation": ["/platform/translations", "post"],
+  "platform.translationDetail": ["/platform/translations/:id", "get"],
+  "platform.translationModifyAfter": [
+    "/platform/translations/:id/after",
+    "put"
+  ],
+  "platform.translationDiff": ["/platform/translations/:id/diff", "get"],
+  "platform.translationDownload": [
+    "/platform/translations/:id/download",
+    "get"
+  ],
+  "platform.addExtract": ["/platform/extracts", "post"],
+  "platform.extractDetail": ["/platform/extracts/:id", "get"],
+  "platform.addRender": ["/platform/renders", "post"],
+  "platform.renderDetail": ["/platform/renders/:id", "get"],
   "deletionJob.detail": ["/spaces/:spaceId/deletion-jobs/:id", "get"],
   "auditEvent.list": ["/spaces/:spaceId/audit-events", "get"],
   "search.find": ["/spaces/:spaceId/search/find", "post"],
@@ -639,7 +655,8 @@ var nullMethods = /* @__PURE__ */ new Set([
   "apiKey.remove",
   "uploadSession.remove",
   "fileLink.removeQuote",
-  "accessGrant.remove"
+  "accessGrant.remove",
+  "platform.translationModifyAfter"
 ]);
 async function readEventFrames(reader, signal, onChunk, onFrame) {
   const decoder = new TextDecoder();
@@ -840,6 +857,9 @@ function createClient(baseURL, credential, request = fetch, clientUUID) {
   }
   return {
     subscribeEvents,
+    uploadPlatform(method, params, options) {
+      return send(method, params, options, true);
+    },
     uploadTool(method, params, files, options) {
       return send(method, params, options, true, files);
     },
@@ -868,16 +888,19 @@ function buildMultipartBody(input, toolFiles) {
       );
     }
   } else {
-    const avatar = input.avatar;
-    if (!(avatar instanceof Blob))
-      throw TypeError("avatar must be a Blob or File");
+    const field = Object.hasOwn(input, "file") ? "file" : "avatar";
+    const upload = input[field];
+    if (!(upload instanceof Blob))
+      throw TypeError(field + " must be a Blob or File");
+    const name = upload.name;
+    const fallback = field === "file" ? name || "file.pptx" : "avatar.png";
     data.append(
-      "avatar",
-      avatar,
-      typeof input.filename === "string" ? input.filename : "avatar.png"
+      field,
+      upload,
+      typeof input.filename === "string" ? input.filename : fallback
     );
     for (const [key, value] of Object.entries(input))
-      if (!["avatar", "filename"].includes(key) && value !== void 0)
+      if (key !== field && key !== "filename" && value !== void 0)
         data.append(key, String(value));
   }
   return data;

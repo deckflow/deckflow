@@ -372,14 +372,17 @@ async function members(ctx: Context, row: ObjectRow, o: Options) {
       };
     }),
   );
-  return memberPage(
-    parent_ref,
-    subset,
-    r.snapshot,
-    r.status,
-    items,
-    page.next(r.nextCursor, items.length),
-  );
+  return {
+    ...memberPage(
+      parent_ref,
+      subset,
+      r.snapshot,
+      r.status,
+      items,
+      page.next(r.nextCursor, items.length),
+    ),
+    ...(r.source === "preview" && { source: r.source }),
+  };
 }
 export async function discover(
   ctx: Context,

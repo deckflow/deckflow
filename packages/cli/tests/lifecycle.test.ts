@@ -20,8 +20,17 @@ const folder = {
   parentId: null,
 };
 let cli: Awaited<ReturnType<typeof objectCLI>>;
+let namedCopy = false;
+let mismatchedParent = false;
+let currentPlan = planId;
+let details: Record<string, unknown> | undefined;
 beforeEach(async () => {
+  namedCopy = false;
+  mismatchedParent = false;
+  currentPlan = planId;
+  details = undefined;
   cli = await objectCLI(({ route, params, body }) => {
+    if (!route && namedCopy) return { id: "ws", namedCopyReview: true };
     if (route === "/files")
       return params.folderId
         ? { rows: [], count: 0 }
@@ -55,7 +64,12 @@ beforeEach(async () => {
     return {
       ...body,
       spaceId: "ws",
-      planId,
+      planId: currentPlan,
+      ...(!applied && details && { accessDetails: details }),
+      ...(duplicate &&
+        namedCopy && {
+          destinationParentId: mismatchedParent ? "different" : body.parentId,
+        }),
       changed: true,
       rowVersion:
         Number(body.expectedRowVersion) + (applied && !duplicate ? 1 : 0),
@@ -63,7 +77,7 @@ beforeEach(async () => {
       fileCount: 1,
       folderCount: dir ? 3 : 0,
       name:
-        duplicate && applied
+        duplicate && applied && !namedCopy
           ? dir
             ? "Reports 副本"
             : "final 副本.pptx"
@@ -186,6 +200,7 @@ it("keeps named copy and rename previews distinct and makes unverified rights ex
     permissions: "destination_and_creator",
   });
   expect(copy.unverified).toContain("destination_inheritance");
+  expect(copy.impact.access_details).toEqual({ coverage: "unavailable" });
   const rename = await cli.data(
     "mv",
     "/final.pptx",
@@ -196,3 +211,115 @@ it("keeps named copy and rename previews distinct and makes unverified rights ex
   expect(copy.action_id).not.toBe(rename.action_id);
   expect(cli.calls.every((c) => c.method === "GET")).toBe(true);
 });
+
+it("distinguishes a restricted review from a legacy review without identities", async () => {
+  const args = ["mv", "/final.pptx", "/Reports/2026.pptx", "--dry-run"];
+  const legacy = await cli.data(...args);
+  expect(legacy.impact.access_details).toEqual({ coverage: "unavailable" });
+  expect(legacy.unverified).toContain("member_access");
+  details = {
+    coverage: "restricted",
+    hiddenMembers: 2,
+    members: [
+      {
+        userId: "u1",
+        userName: "Taylor",
+        changes: [
+          {
+            change: "gained",
+            before: { role: "none", source: "none" },
+            after: {
+              role: "reader",
+              source: "personal",
+              resourceType: "folder",
+              resourceId: "d1",
+            },
+          },
+        ],
+      },
+    ],
+  };
+  const partial = await cli.data(...args);
+  expect(partial.impact.access_details).toEqual(details);
+  expect(partial.impact.other_members).toMatchObject({ gained: 1, lost: 2 });
+  expect(partial.unverified).toContain("member_access");
+  expect(applies()).toHaveLength(0);
+});
+
+it.each([false, true])(
+  "binds named copy to the actual destination, caller and server policy (recursive=%s)",
+  async (recursive) => {
+    namedCopy = true;
+    details = {
+      coverage: "complete",
+      hiddenMembers: 0,
+      members: [
+        {
+          userId: "reader",
+          userName: "Reader",
+          changes: [
+            {
+              change: "gained",
+              before: { role: "none", source: "none" },
+              after: {
+                role: "reader",
+                source: "personal",
+                resourceType: "folder",
+                resourceId: "d1",
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const args = recursive
+      ? ["cp", "/Reports", "/Archive", "--recursive"]
+      : ["cp", "/final.pptx", "/Reports/copy.pptx"];
+    const expectedParent = recursive ? null : "d1";
+    const plan = await cli.data(...args, "--dry-run");
+    expect(plan).toMatchObject({
+      plan_usable: true,
+      operation: "copy",
+      destination_parent_id: expectedParent,
+      impact: { access_details: details },
+    });
+    expect(plan.verified).toContain("member_access");
+    expect(applies()).toHaveLength(0);
+    const confirmed = [
+      ...args,
+      "--plan",
+      plan.action_id,
+      "--idempotency-key",
+      plan.idempotency_key,
+    ];
+    currentPlan = "e".repeat(64);
+    expect((await cli.run(...confirmed, "--json")).stdout).toContain(
+      "PLAN_CHANGED",
+    );
+    currentPlan = planId;
+    mismatchedParent = true;
+    expect((await cli.run(...confirmed, "--json")).stdout).toContain(
+      "LIFECYCLE_MISMATCH",
+    );
+    mismatchedParent = false;
+    expect(applies()).toHaveLength(0);
+    expect(await cli.data(...confirmed)).toMatchObject({
+      id: "copy",
+      path: args[2],
+      source_id: recursive ? "d1" : "f1",
+    });
+    expect(applies()).toHaveLength(1);
+    expect(applies()[0]!.body).toMatchObject({
+      operation: "duplicate",
+      parentId: expectedParent,
+      name: recursive ? "Archive" : "copy.pptx",
+      planId,
+      idempotencyKey: plan.idempotency_key,
+    });
+    expect(
+      cli.calls.filter(
+        (c) => c.method !== "GET" && !c.route.startsWith("/lifecycle/"),
+      ),
+    ).toHaveLength(0);
+  },
+);
