@@ -8,12 +8,11 @@ import {
   collectionFilters,
   requireCollectionSupport,
 } from "./filters.js";
-import { evidenceReference } from "./evidence.js";
+import { evidenceReference, pinnedEvidence } from "./evidence.js";
 import { t } from "./i18n.mjs";
 import {
   checkFormat,
   containerPath,
-  encodeReference,
   isContainerReference,
   readInput,
   referenceBinding,
@@ -294,11 +293,9 @@ async function normalize(answered: Answer, resolved: Resolved) {
     const timed = chosen?.at !== undefined || chosen?.start !== undefined;
     const target =
       chosen && ref && !timed && (ref.child || ref.selectors?.lines)
-        ? {
-            ref: encodeReference(ref),
-            revision_id: hit.revisionId,
-            ref_status: "pinned",
-            ref_precision: chosen.range
+        ? pinnedEvidence(
+            ref,
+            chosen.range
               ? "cell"
               : chosen.table
                 ? "table"
@@ -309,7 +306,8 @@ async function normalize(answered: Answer, resolved: Resolved) {
                     : chosen.sheet
                       ? "sheet"
                       : "page",
-          }
+            hit.ref,
+          )
         : evidenceReference(
             binding,
             hit,

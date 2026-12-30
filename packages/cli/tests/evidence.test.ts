@@ -158,3 +158,55 @@ describe("search evidence references", () => {
     },
   );
 });
+
+describe("service-supplied evidence", () => {
+  it("keeps text offsets separate from a service-pinned revision", () => {
+    const ref = "deckflow://WS/F1/R1";
+    const location = { level: "character", span: { start: 4, end: 12 } };
+    const text = { ...hit, kind: "text", location, ref };
+    expect(evidenceReference(binding, text)).toMatchObject({
+      ref,
+      ref_status: "pinned",
+      ref_precision: "file",
+    });
+    expect(
+      evidenceReference(binding, { ...text, ref: ref + "#lines=4-12" }),
+    ).toMatchObject({ ref: null, ref_status: "invalid_reference" });
+    expect(
+      evidenceReference(binding, {
+        ...text,
+        location: { ...location, lines: "4-12" },
+      }),
+    ).toMatchObject({ ref: null, ref_status: "unsupported_location" });
+  });
+  it("uses the historical hit even when the current document changed format", () => {
+    const ref = "deckflow://WS/F1/R1/slide/18";
+    expect(
+      evidenceReference(
+        binding,
+        { ...hit, kind: "slides", location: { page: 18, imagePage: 16 }, ref },
+        "pdf",
+      ),
+    ).toMatchObject({ ref, ref_status: "pinned", ref_precision: "page" });
+  });
+  it.each([
+    "deckflow://WS/F1/R2/slide/18",
+    "deckflow://WS/F1/R1/slide/16",
+    "deckflow://WS/F2/R1/slide/18",
+    "deckflow://else/F1/R1/slide/18",
+    "deckflow://WS/F1/R1",
+    "deckflow://WS/F1/R1/slide/18?instance=https%3A%2F%2Felse.test",
+    "deckflow://WS/F1/R1/slide/18#chart=2",
+    "https://else.test/share",
+    "",
+    null,
+  ])("rejects an unexpected identity or selection %s", (ref) => {
+    expect(
+      evidenceReference(
+        binding,
+        { ...hit, kind: "slides", location: { page: 18, imagePage: 16 }, ref },
+        "pptx",
+      ),
+    ).toMatchObject({ ref: null, ref_status: "invalid_reference" });
+  });
+});

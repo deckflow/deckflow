@@ -5265,6 +5265,7 @@ type SdkType1140 = {
   kind: SdkType1160;
   location: SdkType1161;
   ranking: SdkType1176;
+  ref?: SdkType7;
   revisionId: string;
   sameContent?: SdkType1199;
   semanticEvidence?: SdkType1202;

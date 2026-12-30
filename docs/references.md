@@ -40,13 +40,14 @@ deckflow open "$slide" --json
 ## URI 与身份校验
 
 ```text
-deckflow://<spaceId>/<fileId>[/<revisionId>][/<kind>/<id>]?instance=<encodedApiBase>[#<selectors>]
+deckflow://<spaceId>/<fileId>[/<revisionId>][/<kind>/<id>][?instance=<encodedApiBase>][#<selectors>]
 deckflow://<spaceId>/@folder/<folderId>?instance=<encodedApiBase>
 deckflow://<spaceId>/@root?instance=<encodedApiBase>
 ```
 
 - `instance` 是可信配置中的 HTTP(S) API 基址，包含部署路径前缀。SDK 规范化协议、主机名、默认端口和末尾斜杠，再用 `encodeURIComponent` 编码。路径区分大小写。禁止携带用户凭据、查询串或片段。
-- 自产 URI 均带 `instance`。在调用方已绑定实例和空间时，可以解析省略此参数的简写。解析器不会根据输入切换实例或空间。请勿用外部 URI 中的值构造可信配置。实例和对象 ID 也可能涉及隐私。
+- `search.find`、`search.query` 和 `search.answer` 在 `hits[].ref` 中返回不带实例的引用。例如 `deckflow://ws_123/doc_456/rev_7/slide/18` 指向原稿第 18 页，隐藏页引起的截图序号变化不影响定位。保存或转交引用时请另记来源服务。读者使用自己的授权在该服务解析。仅凭引用无法识别另一服务中的同名 ID。
+- SDK 格式化结果和旧版 CLI 结果仍可能含 `?instance=`。CLI 按可信配置核对显式实例，并对照命中校验空间、文件、版本和支持的位置。校验通过后原样保留引用。冲突时，规范化结果标记 `invalid_reference`。旧服务未提供引用时由 CLI 按命中构造。
 - 空间、文件、目录和版本 ID 区分大小写，由 1–64 个英文字母、数字、下划线或连字符组成。文件名和路径只用于展示。只有 `@root` 表示整个空间，`@folder/root` 无效。
 - 任意后缀、无后缀或尚未识别格式的文件都是资源。省略版本时，读取命令解析当时的活动版本。文件尚无版本时，`info` 仍可返回文件引用和 `content_status: "not_available"`。明确指定的版本失效或无权访问时，命令报错，不切到新版。
 
@@ -85,7 +86,9 @@ console.log(formatReference(ref));
 
 ## 处理缺失的证据和错误
 
-原有的路径、`id:`、`hit` 和 `location` 保持可用。已有脚本可逐步改读 `ref`，不需要自行拼接。音视频命中的 `location.tStart` 和 `location.tEnd` 是从媒体开头计的非负秒数，精确到毫秒。起止都存在时，结束时间应大于或等于开始时间。v1 不把这些字段编码进 URI。仅有时间定位时保留原字段并返回 `unsupported_location`，避免误读整个文件。
+原有的路径、`id:`、`hit` 和 `location` 保持可用。已有脚本可逐步改读 `ref`，不需要自行拼接。音视频命中的 `location.tStart` 和 `location.tEnd` 是从媒体开头计的非负秒数，精确到毫秒。起止都存在时，结束时间应大于或等于开始时间。v1 不把这些字段编码进 URI。此时原始命中的引用只定位到版本。为避免扩大选区，CLI 在规范化结果中保留原字段并返回 `unsupported_location`。
+
+文本命中只有字符偏移 `location.span` 时，服务端返回的版本引用会标记 `ref_precision: "file"`。请保留偏移，不能当作行号。
 
 检索和问答结果中的 `ref_status: "pinned"` 表示引用固定了命中版本。`ref_precision` 标明实际精度，`location` 保留原始位置。缺版本、缺证据、选区无法表达或标识无效时，`ref` 可能为 `null`，对应 `missing_revision`、`missing_evidence`、`unsupported_location` 或 `invalid_reference`。请逐项检查，不能把当前路径对应的最新版本当作原证据。
 

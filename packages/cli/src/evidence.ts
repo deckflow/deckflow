@@ -1,5 +1,6 @@
 import {
   formatReference,
+  parseReference,
   ReferenceError,
   validateReference,
   type DocumentRef,
@@ -71,7 +72,11 @@ function pageTarget(
   return label.kind === "shape" ? { child, precision: "page" } : null;
 }
 
-function target(location: unknown, format: string): Target | null {
+function target(
+  location: unknown,
+  format: string,
+  hasTextReference: boolean,
+): Target | null {
   if (location == null) return { precision: "file" };
   if (!record(location)) return null;
   const { page, pages, line, lines, sheet, cell, range } = location;
@@ -93,6 +98,17 @@ function target(location: unknown, format: string): Target | null {
       ? { precision: "file" }
       : null;
   }
+  // A text hit may carry only character offsets and a service-pinned file.
+  // Keep the exact offsets on the hit. They cannot be converted to line numbers.
+  const span = location.span;
+  if (
+    hasTextReference &&
+    only("span") &&
+    record(span) &&
+    index(span.start, 0) &&
+    index(span.end, span.start)
+  )
+    return { precision: "file" };
   if (!format) return null;
   // imagePage omits hidden slides. Spans are code point offsets, not lines.
   // These annotations remain on the raw hit even for a page-level reference.
@@ -134,6 +150,37 @@ function target(location: unknown, format: string): Target | null {
   return null;
 }
 
+export function pinnedEvidence(
+  ref: DocumentRef,
+  precision: Target["precision"],
+  supplied: unknown,
+) {
+  const expected = formatReference(ref);
+  if (supplied !== undefined) {
+    let matches = false;
+    try {
+      matches =
+        typeof supplied === "string" &&
+        formatReference(parseReference(supplied, ref)) === expected;
+    } catch (error) {
+      if (!(error instanceof ReferenceError)) throw error;
+    }
+    if (!matches)
+      return {
+        revision_id: ref.revisionId,
+        ref: null,
+        ref_status: "invalid_reference",
+        ref_precision: null,
+      } as const;
+  }
+  return {
+    revision_id: ref.revisionId,
+    ref: typeof supplied === "string" ? supplied : expected,
+    ref_status: "pinned",
+    ref_precision: precision,
+  } as const;
+}
+
 export function evidenceReference(
   binding: ReferenceBinding,
   hit: Hit,
@@ -153,10 +200,23 @@ export function evidenceReference(
     ref: null,
     ref_precision: null,
   };
-  const source = hit.format ?? format;
+  // A path lookup may describe a newer revision with a different format.
+  const hitFormat =
+    hit.ref === undefined
+      ? undefined
+      : hit.kind === "slides"
+        ? "pptx"
+        : hit.kind === "document"
+          ? "pdf"
+          : undefined;
+  const source = hit.format ?? hitFormat ?? format;
   const resolved =
     typeof source === "string" ? source.trim().toLowerCase() : "";
-  const destination = target(hit.location, resolved);
+  const destination = target(
+    hit.location,
+    resolved,
+    hit.kind === "text" && hit.ref !== undefined,
+  );
   if (!destination)
     return { ...unavailable, ref_status: "unsupported_location" } as const;
   const { precision, ...selection } = destination;
@@ -170,12 +230,7 @@ export function evidenceReference(
   const ref: DocumentRef = { ...document, ...selection };
   try {
     validateReference(ref, resolved);
-    return {
-      revision_id: revisionId,
-      ref: formatReference(ref),
-      ref_status: "pinned",
-      ref_precision: precision,
-    } as const;
+    return pinnedEvidence(ref, precision, hit.ref);
   } catch (error) {
     if (!(error instanceof ReferenceError)) throw error;
     try {

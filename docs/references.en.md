@@ -40,13 +40,14 @@ If slide 18 came from an earlier revision, `info` can report `rev_7` in `data.re
 ## URI and workspace binding
 
 ```text
-deckflow://<spaceId>/<fileId>[/<revisionId>][/<kind>/<id>]?instance=<encodedApiBase>[#<selectors>]
+deckflow://<spaceId>/<fileId>[/<revisionId>][/<kind>/<id>][?instance=<encodedApiBase>][#<selectors>]
 deckflow://<spaceId>/@folder/<folderId>?instance=<encodedApiBase>
 deckflow://<spaceId>/@root?instance=<encodedApiBase>
 ```
 
 - `instance` is the trusted HTTP(S) API base URL, including any deployment path prefix. The SDK normalizes the scheme, hostname, default port and trailing slash before encoding the value with `encodeURIComponent`. Paths are case-sensitive. Omit credentials, query parameters and fragments from the base URL.
-- Formatted URIs always include `instance`. A caller with a trusted instance and workspace can parse a shorthand URI without this parameter. The parser never switches instances or workspaces. Never derive the trusted binding from an incoming URI. Instance details and object IDs can themselves be sensitive.
+- `search.find`, `search.query` and `search.answer` return `hits[].ref` without an instance. For example, `deckflow://ws_123/doc_456/rev_7/slide/18` names the original slide, even if hidden slides change the screenshot number. Keep the originating service with the reference when saving it or handing it to another person. Resolve it on that service with the reader’s own authorization. The URI alone cannot detect matching IDs on another service.
+- The SDK formatter and older CLI results can still include `?instance=`. The CLI validates an explicit instance against trusted configuration and checks the workspace, file, revision and supported position against the hit. It preserves a matching URI. A conflicting URI yields `invalid_reference` in the normalized result. When an older server omits the field, the CLI builds the reference from the hit.
 - Workspace, file, folder and revision IDs are case-sensitive strings of 1–64 ASCII letters, digits, underscores or hyphens. Names and paths are display information. Only `@root` represents the whole workspace. `@folder/root` is invalid.
 - Any file can be a resource, including files with unknown formats or no extensions. Without a revision ID, read commands resolve the active revision at the time of use. If none exists, `info` can still return a file reference with `content_status: "not_available"`. An explicitly requested revision that is unavailable or inaccessible fails without falling back to a newer revision.
 
@@ -85,6 +86,8 @@ These functions run offline. In an application, pass the selected revision's ser
 
 ## Missing evidence and errors
 
+If a text hit supplies only character offsets in `location.span`, the service-provided revision reference has `ref_precision: "file"`. Keep the offsets separate from line numbers.
+
 In hits and citations, `ref_status: "pinned"` identifies the revision returned by the search. Check `ref_precision` for the level of detail and `location` for the original position. A null `ref` can indicate `missing_revision`, `missing_evidence`, `unsupported_location` or `invalid_reference`. Check each result separately. Never substitute the latest revision at the current path for missing evidence.
 
 The SDK throws a `ReferenceError` with a `code` property. In CLI JSON output, inspect `error.code`.
@@ -100,7 +103,7 @@ The SDK throws a `ReferenceError` with a `code` property. In CLI JSON output, in
 
 ## Current limits and verification
 
-Paths, `id:`, `hit` and `location` remain available. Existing scripts can migrate to `ref` incrementally. For audio and video hits, `location.tStart` and `location.tEnd` are nonnegative seconds from the start of the media, with millisecond precision. If both are present, the end must be at or after the start. Version 1 keeps these fields outside the URI. A time-only selection returns `unsupported_location` and preserves the original fields.
+Paths, `id:`, `hit` and `location` remain available. Existing scripts can migrate to `ref` incrementally. For audio and video hits, `location.tStart` and `location.tEnd` are nonnegative seconds from the start of the media, with millisecond precision. If both are present, the end must be at or after the start. Version 1 keeps these fields outside the URI. A raw hit can identify the revision alone. For a time-only selection the normalized CLI result returns `unsupported_location` and preserves the original fields.
 
 The accompanying service keeps existing PDF, PPTX, DOCX and Keynote text and structure with each revision after a revision change or when search is disabled. These results still count towards workspace storage. Search-only copies of OCR results, transcripts, figures, frames and vectors follow the existing cleanup rules. Permanent revision deletion removes the corresponding artifacts. This change cannot restore previously discarded data.
 
