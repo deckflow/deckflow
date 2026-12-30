@@ -151,6 +151,19 @@ describe("offline command manifests", () => {
       required: true,
       enum: ["pdf"],
     });
+    expect(option("put", "--resume")?.conflicts).toEqual(
+      expect.arrayContaining(["--force", "--if-version", "--idempotency-key"]),
+    );
+    expect(byId(schema, "put")).toMatchObject({
+      arguments: [
+        { name: "local-path", required: false },
+        { name: "destination", required: false },
+      ],
+      rules: expect.arrayContaining([
+        { if_any: ["--resume"], forbid: ["local-path", "destination"] },
+        { unless: ["--resume"], require: ["local-path", "destination"] },
+      ]),
+    });
     expect(option("get", "--include")).toMatchObject({ repeatable: true });
     expect(option("get", "--zip")?.conflicts).toContain("--revision");
     expect(option("batch", "--tag")).toMatchObject({

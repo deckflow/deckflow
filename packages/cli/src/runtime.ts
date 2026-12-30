@@ -1394,13 +1394,18 @@ export function commands(root: Command, register: Register) {
   );
   registerBatch(root, add);
   const put: Run = async (ctx, [local, path], o) => {
-    if (o.resume) {
+    if (o.resume !== undefined) {
+      if (!o.resume) throw usage(t("无效的本地操作 ID"));
       if (o.ifVersion !== undefined || o.idempotencyKey !== undefined)
         throw usage(
           t("--resume 不能与 --if-version 或 --idempotency-key 合用"),
         );
+      if (local !== undefined || path !== undefined || o.force)
+        throw usage(t("--resume 不能与其他上传参数合用"));
       return upload(ctx, undefined, { resume: o.resume });
     }
+    if (!local || !path)
+      throw usage(t("缺少 {0}", ["<local-path> <destination>"]));
     if ((await lstat(ctx.path(local))).isDirectory()) {
       if (
         o.force ||
@@ -1452,8 +1457,10 @@ export function commands(root: Command, register: Register) {
       d.target?.id,
     );
   };
-  add(root, "put <local-path> <destination>", t("上传文件或目录"), put, (c) =>
-    mutate(c).option("--force").option("--resume <id>"),
+  add(root, "put [local-path] [destination]", t("上传文件或目录"), put, (c) =>
+    mutate(c)
+      .option("--force")
+      .option("--resume <id>", t("按操作 ID 恢复上传，省略本地路径和目标")),
   );
   add(
     root,
@@ -3140,7 +3147,17 @@ export function commands(root: Command, register: Register) {
       }
       return (await ctx.client())("revision.restore", request);
     },
-    (c) => mutate(c).requiredOption("--to <version>"),
+    (c) =>
+      c
+        .option(
+          "--if-version <version>",
+          t("不支持完整对象版本条件，恢复时仅检查当前内容版本"),
+        )
+        .option("--idempotency-key <key>")
+        .requiredOption(
+          "--to <revision-id>",
+          t("目标内容版本 ID（从 version ls 获取）"),
+        ),
   );
   for (const format of ["pptx", "docx"]) {
     const group = unavailableCommand(

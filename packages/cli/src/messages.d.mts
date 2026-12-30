@@ -580,6 +580,9 @@ declare const messages: {
   未知任务类型: string;
   任务已失败或取消: string;
   任务尚未成功完成: string;
+  "按操作 ID 恢复上传，省略本地路径和目标": string;
+  "不支持完整对象版本条件，恢复时仅检查当前内容版本": string;
+  "目标内容版本 ID（从 version ls 获取）": string;
   "恢复时的完整对象版本条件；后端仅支持当前内容版本条件": string;
   恢复文件版本: string;
   此幂等键已用于不同的版本恢复请求: string;

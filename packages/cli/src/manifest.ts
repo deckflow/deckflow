@@ -327,7 +327,7 @@ function conflicts(id: string) {
     grant: [["--user", "--subject-role"]],
     revoke: [["--user", "--subject-role"]],
     new: [["--content", "--from-stdin"]],
-    put: [["--resume", "--if-version", "--idempotency-key"]],
+    put: [["--resume", "--force", "--if-version", "--idempotency-key"]],
     get: [
       ["--resume", ...selection],
       ["--force", ...selection, "--recursive", "--zip", "--resume"],
@@ -546,6 +546,10 @@ function rules(id: string, flags: Set<string>) {
         if_any: ["--limit", "--cursor", "--user", "--subject-role"],
         require: ["--permissions"],
       },
+    ],
+    put: [
+      { if_any: ["--resume"], forbid: ["local-path", "destination"] },
+      { unless: ["--resume"], require: ["local-path", "destination"] },
     ],
     tag: [
       { if_any: ["--list"], forbid: ["object", "names"] },

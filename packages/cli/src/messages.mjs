@@ -806,6 +806,12 @@ export default {
   未知任务类型: "Unknown job type",
   任务已失败或取消: "Job failed or was cancelled",
   任务尚未成功完成: "Job has not completed successfully",
+  "按操作 ID 恢复上传，省略本地路径和目标":
+    "Resume an upload by operation ID. Omit the local path and destination",
+  "不支持完整对象版本条件，恢复时仅检查当前内容版本":
+    "Full object version conditions are unsupported. Restore checks only the current content revision",
+  "目标内容版本 ID（从 version ls 获取）":
+    "Target content revision ID (from version ls)",
   "恢复时的完整对象版本条件；后端仅支持当前内容版本条件":
     "Full object revision condition on restore; backend supports only current content revision conditions",
   恢复文件版本: "Restore file revision",

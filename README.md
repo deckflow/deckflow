@@ -123,7 +123,9 @@ deckflow page create "AI Research"
 deckflow album ls
 ```
 
-With `--json`, results go to stdout. A failed `share --json` writes its error to stderr and keeps stdout empty. Agents and CI should use `--no-input --json` and inspect `ok`, `error.code` and exit status.
+Business and configuration commands use the `--json` success or error envelope. `help`, `--help` and `--version` print plain text even with `--json`. JSON results go to stdout. A failed `share --json` writes its error to stderr and keeps stdout empty. Agents and CI should use `--no-input --json` and inspect `ok`, `error.code` and exit status.
+
+A completed [diagnostic report](https://github.com/deckflow/deckflow/blob/main/docs/commands.en.md#configuration-and-connectivity-diagnostics) from `doctor --json` has `ok: true`. Check `data.healthy` and `data.exit_code`. Failed or skipped checks cause exit status 1.
 
 Browser login defaults to a dedicated workspace read/write CLI token, valid for 30 days and independently revocable with `auth logout --revoke`. It does not reuse or end your browser session. Use `auth login --with-token` to explicitly import an existing API key or compatible token (`--token-stdin` remains an alias). `DECKFLOW_TOKEN` overrides the active local account without being saved: unset it before login or switching. Use `auth accounts` and `auth switch --user ACCOUNT_ID` to manage accounts per API instance. See [authentication and migration](https://github.com/deckflow/deckflow/blob/main/docs/auth-and-workspaces.en.md).
 

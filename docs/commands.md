@@ -8,7 +8,7 @@
 
 界面语言可通过 `--lang en|zh|auto`、`DECKFLOW_LANG` 或 `config set lang en|zh|auto` 设置，优先级依次递减；`auto` 直接读取系统语言。配置命令支持 `lang`、`apiUrl`、`webUrl` 和 `space`。
 
-所有命令支持 `--json`；详情见各命令 `--help`。对象接受绝对工作空间路径或 `id:<id>`，本地路径可用于传输和应用输入文件。相对远端路径不受支持。
+业务和配置命令通过 `--json` 返回成功或失败对象。`help`、`--help` 和 `--version` 即使带有 `--json` 也输出纯文本。对象接受绝对工作空间路径或 `id:<id>`，本地路径可用于传输和应用输入文件。相对远端路径不受支持。
 
 | 命令                  | 行为                                                                                 |
 | --------------------- | ------------------------------------------------------------------------------------ |
@@ -46,6 +46,8 @@
 
 **旧命令迁移。** `share DOC` 只查询，`share DOC LABEL` 创建临时链接，旧 `share list` 改用 `page ls`。移除文件用 `trash` 代替根命令 `rm`。将 `ops` 和 `tool` 迁移到 `app`。详见[迁移指南](migration-v03.md)。
 
+运行示例前，先在本地准备 `./report.pdf`、`./report.docx` 和目录 `./slides`。
+
 ```sh
 deckflow ls / --ws WORKSPACE_ID --json
 deckflow mkdir /Reports --parents
@@ -53,6 +55,7 @@ deckflow put ./report.pdf /Reports/report.pdf
 deckflow put ./slides /Reports/ --yes
 deckflow get /Reports/report.pdf ./downloaded.pdf
 deckflow view /Reports/report.pdf --json
+deckflow put ./report.docx /Reports/report.docx
 deckflow app convert /Reports/report.docx --to pdf --output /Reports/export.pdf --yes
 ```
 
@@ -71,6 +74,8 @@ deckflow app convert /Reports/report.docx --to pdf --output /Reports/export.pdf 
 `ws members` 与 `ws usage/quota/balance` 的 API Key 兼容性取决于服务端允许列表。403 时请检查 `error.details.server_reason`，区分接口不接受 API Key 与账号权限不足；详见[认证与工作空间](auth-and-workspaces.md#api-key-与命令兼容性)。
 
 ## 历史版本读取
+
+执行 `version restore FILE --to REVISION_ID` 时，请使用 `version ls` 返回的内容版本 ID。恢复仅检查当前内容版本，不接受 `--if-version`。`info.currentRevisionId` 和 `version ls` 返回的内容版本 ID 都不能用作对象版本令牌。
 
 `get`、`cat`、`view`、`info`、`open` 支持 `--revision <id>`，文件可用绝对路径、`id:<id>` 或 [文档引用](references.md) 指定。引用和显式参数都未指定版本时使用当前版本。传入检索结果的 `ref` 可复用实际命中版本。请给整个参数加引号。局部引用不支持整件下载。
 

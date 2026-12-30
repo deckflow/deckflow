@@ -4,7 +4,7 @@
 
 [中文](commands.md) | **English**
 
-All commands support `--json`; consult each command's `--help`. Remote objects accept absolute workspace paths or `id:<id>`. Local paths apply to transfers and app input files. Relative remote paths are unsupported.
+Business and configuration commands use the `--json` success or error envelope. `help`, `--help` and `--version` print plain text even with `--json`. Remote objects accept absolute workspace paths or `id:<id>`. Local paths apply to transfers and app input files. Relative remote paths are unsupported.
 
 Use `--api-url` and `--web-url` to select endpoints for this invocation. See [authentication and workspaces](auth-and-workspaces.en.md).
 
@@ -47,6 +47,8 @@ Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to sel
 
 **Migration.** `share DOC` lists temporary links and `share DOC LABEL` creates one. Replace the old `share list` with `page ls`. Use `trash` in place of the old top-level `rm` and move `ops` and `tool` commands to `app`. See the [migration guide](migration-v03.en.md).
 
+Prepare local files `./report.pdf` and `./report.docx` and a directory `./slides` before running this example.
+
 ```sh
 deckflow ls / --ws WORKSPACE_ID --json
 deckflow mkdir /Reports --parents
@@ -54,6 +56,7 @@ deckflow put ./report.pdf /Reports/report.pdf
 deckflow put ./slides /Reports/ --yes
 deckflow get /Reports/report.pdf ./downloaded.pdf
 deckflow view /Reports/report.pdf --json
+deckflow put ./report.docx /Reports/report.docx
 deckflow app convert /Reports/report.docx --to pdf --output /Reports/export.pdf --yes
 ```
 
@@ -72,6 +75,8 @@ Retrieve previews and artifacts using returned SDK method/params or artifact IDs
 API key compatibility for `ws members` and `ws usage/quota/balance` depends on the server allowlist. Inspect `error.details.server_reason` for HTTP 403 to distinguish unsupported credential types from insufficient permissions. See [authentication](auth-and-workspaces.en.md#api-key-compatibility).
 
 ## Historical revisions
+
+Use a content revision ID from `version ls` for `version restore FILE --to REVISION_ID`. Restore checks only the current content revision and rejects `--if-version`. Neither `info.currentRevisionId` nor a revision ID from `version ls` is an object version token.
 
 `get`, `cat`, `view`, `info` and `open` accept `--revision <id>` with an absolute remote path, `id:<id>` or a [document reference](references.en.md). The current revision applies when both the reference and the flags omit the revision. Quote the entire `ref` from the search result to reuse the matched revision. Downloads require a whole file.
 

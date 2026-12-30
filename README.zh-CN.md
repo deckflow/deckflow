@@ -131,7 +131,9 @@ deckflow page create "AI Research"
 deckflow album ls
 ```
 
-使用 `--json` 时，结果写入 stdout。`share --json` 失败时只向 stderr 输出错误对象，stdout 为空。Agent 和 CI 可使用 `--no-input --json`，并通过 `ok`、`error.code` 和退出码判断结果。
+业务和配置命令通过 `--json` 返回成功或失败对象。`help`、`--help` 和 `--version` 即使带有 `--json` 也输出纯文本。JSON 结果写入 stdout。`share --json` 失败时只向 stderr 输出错误对象，stdout 为空。Agent 和 CI 可使用 `--no-input --json`，并通过 `ok`、`error.code` 和退出码判断结果。
+
+`doctor --json` 返回完整的[诊断报告](https://github.com/deckflow/deckflow/blob/main/docs/commands.md#配置与连接诊断)时，`ok: true` 表示诊断已完成。请检查 `data.healthy` 和 `data.exit_code`。有检查失败或跳过时，进程退出码为 1。
 
 `deckflow auth login` 默认通过浏览器一次确认，签发独立的工作空间读写 CLI Token，默认有效期 30 天，可用 `auth logout --revoke` 单独撤销，不复用或退出浏览器会话。显式导入使用 `auth login --with-token`，`--token-stdin` 保留为别名。`DECKFLOW_TOKEN` 仅覆盖当前环境，不会自动保存；登录或切换前应清除该变量。使用 `auth accounts` 与 `auth switch --user ACCOUNT_ID` 管理按 API 实例隔离的账号。参见[认证与迁移说明](https://github.com/deckflow/deckflow/blob/main/docs/auth-and-workspaces.md)。
 
