@@ -718,6 +718,8 @@ declare const messages: {
   "无法自动打开浏览器，请手动打开上面的链接。\n": string;
   "正在等待浏览器授权…（Ctrl+C 取消）\n": string;
   "授权完成，凭据已安全保存。\n": string;
+  "本地默认工作空间：{0}\n": string;
+  "尚未设置默认工作空间。可用 deckflow ws use <id> 设置。\n": string;
   "凭据兑换暂时失败，稍后重试…\n": string;
   "DECKFLOW_TOKEN 仍然生效。\n": string;
   显示帮助: string;

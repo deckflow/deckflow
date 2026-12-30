@@ -3891,8 +3891,18 @@ it("issue 5: get uses the metered download grant and keeps integrity and quota e
 });
 
 describe("browser callback authorization", () => {
-  for (const mode of [undefined, "token"])
-    it(`saves the CLI token and handles a ${mode ? "null" : "selected"} workspace after the local callback`, async () => {
+  for (const { source, preferredSpaceId, mode } of [
+    { source: "exchange", preferredSpaceId: "selected_space", mode: undefined },
+    { source: "exchange", preferredSpaceId: null, mode: undefined },
+    {
+      source: "user.self",
+      preferredSpaceId: "selected_space",
+      mode: undefined,
+    },
+    { source: "user.self", preferredSpaceId: null, mode: "token" },
+  ])
+    it(`saves the CLI token and handles ${preferredSpaceId} from ${source} after the local callback`, async () => {
+      const env = { DECKFLOW_TOKEN: "", DECKFLOW_WORKSPACE: "" };
       const credentials = join(temp, ".deckflow", "credentials");
       await mkdir(join(temp, ".deckflow"), { recursive: true });
       await writeFile(
@@ -3912,7 +3922,7 @@ describe("browser callback authorization", () => {
           expect(exchanges).toBe(1);
           return json(res, {
             id: "user1",
-            preferredSpaceId: mode ? null : "selected_space",
+            preferredSpaceId,
           });
         }
         expect(req.headers.authorization).toBeUndefined();
@@ -3947,6 +3957,7 @@ describe("browser callback authorization", () => {
             mode: "token",
             credential: "cli_new-secret",
             userId: "user1",
+            ...(source === "exchange" ? { preferredSpaceId } : {}),
             expiredAt: null,
             keyId: "key1",
             scope: "read",
@@ -3961,7 +3972,7 @@ describe("browser callback authorization", () => {
           "--json",
           ...(mode ? ["--mode", mode] : []),
         ],
-        { DECKFLOW_TOKEN: "" },
+        env,
       );
       await callbackTask;
       expect(result(run)).toMatchObject({
@@ -3970,6 +3981,14 @@ describe("browser callback authorization", () => {
         user: { id: "user1" },
       });
       expect(exchanges).toBe(1);
+      expect(
+        requests.filter((r) => r.path.startsWith("/api/user")),
+      ).toHaveLength(source === "exchange" ? 0 : 1);
+      expect(run.stderr).toContain(
+        preferredSpaceId
+          ? "本地默认工作空间：" + preferredSpaceId
+          : "尚未设置默认工作空间",
+      );
       expect(requests.some((r) => r.path.endsWith("/cancel"))).toBe(false);
       expect(run.stderr).toContain(
         base + "/cli/authorize?user_code=ABCDEF1234",
@@ -3981,12 +4000,22 @@ describe("browser callback authorization", () => {
         tokenApiRoot: base + "/api",
       });
       expect(
-        result(
-          await cli(["config", "get", "space", "--json"], {
-            DECKFLOW_TOKEN: "",
-          }),
-        ).value,
-      ).toBe(mode ? null : "selected_space");
+        result(await cli(["config", "get", "space", "--json"], env)).value,
+      ).toBe(preferredSpaceId);
+      if (preferredSpaceId) {
+        handler = (req, res, path) => {
+          expect(req.headers.authorization).toBe("Bearer cli_new-secret");
+          expect(path).toMatch(/^\/api\/spaces\/selected_space(\/|$)/);
+          if (path === "/api/spaces/selected_space")
+            return json(res, { id: preferredSpaceId, name: "Selected" });
+          return json(res, { rows: [], count: 0 });
+        };
+        const listing = await cli(["ls", "/", "--json"], env);
+        expect(result(listing).items).toEqual([]);
+        expect(JSON.parse(listing.stdout).meta.workspace_id).toBe(
+          preferredSpaceId,
+        );
+      }
       expect((await stat(credentials)).mode & 0o777).toBe(0o600);
       await expect(fetch(callbackUrl)).rejects.toThrow();
     });

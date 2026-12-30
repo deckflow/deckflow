@@ -2311,6 +2311,7 @@ type SdkType558 = {
   credential: string;
   expiredAt: string;
   userId: string;
+  preferredSpaceId: SdkType12;
 };
 
 type SdkType559 = {
@@ -2319,6 +2320,7 @@ type SdkType559 = {
   credential: string;
   expiredAt: SdkType12;
   userId: string;
+  preferredSpaceId: SdkType12;
   keyId: string;
   scope: SdkType313;
 };

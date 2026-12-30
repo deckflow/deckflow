@@ -15,9 +15,10 @@ deckflow config set apiUrl "${DECKFLOW_API_URL:?Set DECKFLOW_API_URL}"
 deckflow config set webUrl "${DECKFLOW_WEB_URL:?Set DECKFLOW_WEB_URL}"
 deckflow auth login
 deckflow config get space
-deckflow ws ls
-deckflow ws use WORKSPACE_ID
+deckflow ls /
 ```
+
+在网页授权时选择首选空间，CLI 会把兑换响应中的 `preferredSpaceId` 和凭据一起保存，并在终端显示本地默认空间 ID。未选择时保留该账号已有的默认空间。仅当旧服务端没有返回这个字段时，CLI 才调用 `user.self` 查询。若仍未设置，可用 `deckflow ws ls` 查看可选空间，再用 `deckflow ws use WORKSPACE_ID` 选定一个。
 
 默认工作空间按 API 实例和账号分别保存。浏览器登录或导入凭据时，非空的 `preferredSpaceId` 只更新该账号的默认值。环境令牌与本地活动凭据不同时使用独立默认值。旧版全局默认值仅在已保存凭据能确定唯一归属时迁移。归属不明时请用 `deckflow ws use WORKSPACE_ID` 重新选择，用 `deckflow config get space` 查看当前账号的默认值。
 

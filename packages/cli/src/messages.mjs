@@ -978,6 +978,9 @@ export default {
     "Waiting for browser authorization… (Ctrl+C to cancel)\n",
   "授权完成，凭据已安全保存。\n":
     "Authorization complete; credentials saved securely.\n",
+  "本地默认工作空间：{0}\n": "Local default workspace: {0}\n",
+  "尚未设置默认工作空间。可用 deckflow ws use <id> 设置。\n":
+    "No default workspace set. Use deckflow ws use <id> to set one.\n",
   "凭据兑换暂时失败，稍后重试…\n":
     "Credential exchange temporarily failed; retrying…\n",
   "DECKFLOW_TOKEN 仍然生效。\n": "DECKFLOW_TOKEN is still active.\n",

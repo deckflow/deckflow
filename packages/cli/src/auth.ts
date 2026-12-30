@@ -238,23 +238,35 @@ export async function browserLogin(
             t("服务端返回了无效的授权凭据"),
             3,
           );
-        let preferredSpaceId: string | null | undefined;
-        try {
-          const api = await ctx.client(result.credential, apiUrl);
-          const user = await api(
-            "user.self",
-            { _full: "no" },
-            controller.signal,
-          );
-          if (user.id === result.userId)
-            preferredSpaceId = user.preferredSpaceId;
-        } catch {
-          if (!controller.signal.aborted)
-            process.stderr.write(t("未能读取首选工作空间，保留本地配置。\n"));
+        let preferredSpaceId: string | null | undefined =
+          result.preferredSpaceId;
+        if (preferredSpaceId === undefined) {
+          try {
+            const api = await ctx.client(result.credential, apiUrl);
+            const user = await api(
+              "user.self",
+              { _full: "no" },
+              controller.signal,
+            );
+            if (user.id === result.userId)
+              preferredSpaceId = user.preferredSpaceId;
+          } catch {
+            if (!controller.signal.aborted)
+              process.stderr.write(t("未能读取首选工作空间，保留本地配置。\n"));
+          }
         }
+        if (
+          preferredSpaceId != null &&
+          (typeof preferredSpaceId !== "string" ||
+            !/^[A-Za-z0-9_]{1,64}$/.test(preferredSpaceId))
+        ) {
+          preferredSpaceId = undefined;
+          process.stderr.write(t("未能读取首选工作空间，保留本地配置。\n"));
+        }
+        let savedWorkspace: string | undefined;
         try {
           controller.signal.throwIfAborted();
-          await ctx.saveToken(
+          savedWorkspace = await ctx.saveToken(
             apiUrl,
             result.credential,
             {
@@ -279,6 +291,11 @@ export async function browserLogin(
           );
         }
         process.stderr.write(t("授权完成，凭据已安全保存。\n"));
+        process.stderr.write(
+          savedWorkspace
+            ? t("本地默认工作空间：{0}\n", [savedWorkspace])
+            : t("尚未设置默认工作空间。可用 deckflow ws use <id> 设置。\n"),
+        );
         return {
           authenticated: true,
           mode: result.mode,

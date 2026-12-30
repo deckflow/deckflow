@@ -512,7 +512,7 @@ export class Context {
     migrateWorkspace(stored);
     return stored;
   }
-  private async updateCredentials(update: (data: StoredCredentials) => void) {
+  private async updateCredentials<T>(update: (data: StoredCredentials) => T) {
     await mkdir(dirname(this.credentialsPath), {
       recursive: true,
       mode: 0o700,
@@ -523,9 +523,10 @@ export class Context {
     });
     try {
       const data = await this.readCredentials();
-      update(data);
+      const result = update(data);
       await saveJson(this.credentialsPath, data);
       this.readSnapshot = undefined;
+      return result;
     } finally {
       await release();
     }
@@ -609,7 +610,7 @@ export class Context {
           createHash("sha256").update(token).digest("hex").slice(0, 16),
       token,
     };
-    await this.updateCredentials((data) => {
+    return this.updateCredentials((data) => {
       const previousUrl = data.tokenApiRoot ?? data.apiRoot;
       const previousKey = workspaceKey(data, url, token);
       const previousDefault =
@@ -650,10 +651,12 @@ export class Context {
       data.tokenApiRoot = url;
       data.token = token;
       const workspace = preferredSpaceId?.trim() || previousDefault;
+      const owner = workspaceKey(data, url)!;
       if (workspace) {
         data.workspaceDefaults ??= {};
-        data.workspaceDefaults[workspaceKey(data, url)!] = workspace;
+        data.workspaceDefaults[owner] = workspace;
       }
+      return data.workspaceDefaults?.[owner];
     });
   }
   async accountList() {

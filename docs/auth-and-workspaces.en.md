@@ -13,9 +13,10 @@ deckflow config set apiUrl "${DECKFLOW_API_URL:?Set DECKFLOW_API_URL}"
 deckflow config set webUrl "${DECKFLOW_WEB_URL:?Set DECKFLOW_WEB_URL}"
 deckflow auth login
 deckflow config get space
-deckflow ws ls
-deckflow ws use WORKSPACE_ID
+deckflow ls /
 ```
+
+Choose a workspace in the browser during authorization. The CLI saves the `preferredSpaceId` from the exchange response with the credential and displays the local default workspace ID. Leaving the selection blank keeps the account’s existing default. The CLI calls `user.self` only if an older server omits the field. If no default is set, run `deckflow ws ls` and choose one with `deckflow ws use WORKSPACE_ID`.
 
 Defaults belong to one API instance and account. Login and imports update that account’s default when `preferredSpaceId` is present. An environment token has its own default unless it matches the active credential. The CLI migrates an old global default only when the saved credential identifies a single owner. If ownership is unclear, select the workspace again with `deckflow ws use WORKSPACE_ID`. Check the current default with `deckflow config get space`.
 
