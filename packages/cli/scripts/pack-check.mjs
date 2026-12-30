@@ -168,6 +168,14 @@ try {
     (await readdir(installed)).filter((file) => /^readme(?:\.|$)/i.test(file)),
     ["README.md"],
   );
+  const guides = await readdir(new URL("../../../docs/", import.meta.url));
+  assert.deepEqual(
+    (await readdir(join(installed, "docs"))).sort(),
+    [
+      "README.zh-CN.md",
+      ...guides.filter((file) => file.endsWith(".md")),
+    ].sort(),
+  );
   for (const [filename, packedPath] of [
     ["README.md", "README.md"],
     ["README.zh-CN.md", "docs/README.zh-CN.md"],
@@ -283,6 +291,8 @@ try {
       },
     );
   testInstalled(
+    "tests/compact-manifest.test.ts",
+    "tests/refs-only.test.ts",
     "tests/lookup.test.ts",
     "tests/incremental.test.ts",
     "tests/batch-pages.test.ts",

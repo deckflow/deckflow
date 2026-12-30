@@ -462,6 +462,20 @@ try {
     throw new CliError("INVALID_ARGUMENT", t("语言必须是 en、zh 或 auto"));
   }
   function translate(command: Command) {
+    const shortHelp =
+      command.parent === root &&
+      [
+        "ls",
+        "find",
+        "info",
+        "grep",
+        "search",
+        "cat",
+        "view",
+        "open",
+        "schema",
+        "capabilities",
+      ].includes(command.name());
     command.configureOutput({ writeErr: () => {} }).exitOverride();
     command.description(localize(command.description()));
     command.helpOption("-h, --help", t("显示帮助"));
@@ -504,8 +518,22 @@ try {
             )
           : text;
       },
-      showGlobalOptions: command !== root,
+      showGlobalOptions: command !== root && !shortHelp,
     });
+    if (shortHelp)
+      command.addHelpText("after", () => {
+        const lines = ["", t("全局选项见 deckflow --help")];
+        let line = "";
+        for (const o of root.options) {
+          if (o.hidden || o.long === "--version") continue;
+          if (line && line.length + o.flags.length + 3 > 80) {
+            lines.push("  " + line);
+            line = "";
+          }
+          line += (line ? " " : "") + o.flags;
+        }
+        return [...lines, "  " + line].join("\n");
+      });
     for (const child of command.commands) translate(child);
   }
   translate(root);
@@ -531,8 +559,10 @@ try {
         "ls 列出成员，find 按属性查找，grep 匹配原文，search 按相关性检索，ask 根据证据回答，成功回答会计费。",
       ) +
       "\n" +
+      t("view 核对页图，open 获取同位置链接。") +
+      "\n" +
       t(
-        "查看单条命令的参数，请用 deckflow find --help 或 deckflow schema find --json 等。",
+        "查看单条命令用 deckflow find --help 或 deckflow schema find --json --compact。",
       ),
   );
   root.commands

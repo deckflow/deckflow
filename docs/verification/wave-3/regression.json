@@ -1,0 +1,249 @@
+{
+  "date": "2026-12-30",
+  "node": "v24.14.1",
+  "os": "darwin",
+  "arch": "arm64",
+  "version": "0.6.1",
+  "sdk": "0.5.2",
+  "base_commit": "143e220fd4cec1ce85ea6a95da76a8df6351d293",
+  "tested_before_commit": true,
+  "deckbase": "b35240805cbf2a1eca504f2667a3c454d89ae85b",
+  "platform_slave": "6bd739f8812ab816188266a47b8ae163f52f2822",
+  "entry_sha256": {
+    "baseline": "e745821619450807a0445937fd1631fe7ed3975a5cdeaf17af875772ebe5e7c2",
+    "candidate": "c1c194bbb507921cbbb5876924254452f9e7f03c13503681ae144795c438b7e1"
+  },
+  "archive_sha256": {
+    "baseline": "2b85401adfbaac7803fac958aa91ca3c8b7ccfa9681457fc9f302256bded2ea0",
+    "deckflow": "e14e0ecd6b36dc7745951e4d9c1caaa14cd218f36a2c622f1410342449b5f677",
+    "@deckflow/deckflow-cli": "8e8c35e96a49e3dfcd20edc2081d4dcd0a9e686ec0033d106cb7c9b3048dda0a"
+  },
+  "ci": {
+    "command": "pnpm ci:check",
+    "exit": 0,
+    "workers": 2,
+    "files": 43,
+    "passed": 668,
+    "installed_each": {
+      "formats": [
+        "deckflow",
+        "@deckflow/deckflow-cli"
+      ],
+      "group1": {
+        "files": 12,
+        "passed": 98
+      },
+      "group2": {
+        "files": 17,
+        "passed": 271,
+        "filtered_out": 201
+      }
+    },
+    "sdk": [
+      "ESM",
+      "CommonJS",
+      "offline workspace list and error handling"
+    ],
+    "guide_recheck": {
+      "files": 3,
+      "passed": 23
+    }
+  },
+  "node_smoke": {
+    "versions": [
+      "18.17.1",
+      "22.17.0",
+      "24.14.1"
+    ],
+    "find_help_identical": true,
+    "schema_find_compact_identical_data": true
+  },
+  "same_results_both": {
+    "read": [
+      {
+        "first": "f1",
+        "second": "f2",
+        "format": "text",
+        "exit": 10,
+        "reportsMissing": true,
+        "reportsPartial": true,
+        "keptText": true
+      },
+      {
+        "first": "f2",
+        "second": "f1",
+        "format": "text",
+        "exit": 10,
+        "reportsMissing": true,
+        "reportsPartial": true,
+        "keptText": true
+      },
+      {
+        "first": "f1",
+        "second": "f2",
+        "format": "markdown",
+        "exit": 10,
+        "reportsMissing": true,
+        "reportsPartial": true,
+        "keptText": true
+      }
+    ],
+    "origin": [
+      {
+        "flags": [],
+        "same": "Doc000.txt",
+        "other": null,
+        "exit": 2,
+        "error": "REFERENCE_INSTANCE_MISMATCH",
+        "requests": 0,
+        "refused": true
+      },
+      {
+        "flags": [
+          "--compact"
+        ],
+        "same": "Doc000.txt",
+        "other": null,
+        "exit": 2,
+        "error": "REFERENCE_INSTANCE_MISMATCH",
+        "requests": 0,
+        "refused": true
+      },
+      {
+        "flags": [
+          "--fields",
+          "name"
+        ],
+        "same": "Doc000.txt",
+        "other": null,
+        "exit": 2,
+        "error": "REFERENCE_INSTANCE_MISMATCH",
+        "requests": 0,
+        "refused": true
+      }
+    ]
+  },
+  "repeat": [
+    {
+      "name": "baseline",
+      "lang": "zh",
+      "size": "short",
+      "passed": 10,
+      "pinned_refusal": {
+        "cmd": "search Atlas REF1 --mode semantic",
+        "status": 2,
+        "tokens": 69,
+        "code": "UNSUPPORTED_OPERATION",
+        "message": "此命令的文档版本或选区引用：当前后端不支持",
+        "routes": []
+      },
+      "retry_tokens": 1740
+    },
+    {
+      "name": "candidate",
+      "lang": "zh",
+      "size": "short",
+      "passed": 10,
+      "pinned_refusal": {
+        "cmd": "search Atlas REF1 --mode semantic",
+        "status": 2,
+        "tokens": 94,
+        "code": "UNSUPPORTED_OPERATION",
+        "message": "search 不能按文档引用限定版本或选区。核对原文可用 deckflow grep QUERY REF --literal --json。若必须在指定版本内排序，请停止。",
+        "routes": []
+      },
+      "retry_tokens": 1086
+    },
+    {
+      "name": "baseline",
+      "lang": "zh",
+      "size": "long",
+      "passed": 10,
+      "pinned_refusal": {
+        "cmd": "search Atlas REF1 --mode semantic",
+        "status": 2,
+        "tokens": 72,
+        "code": "UNSUPPORTED_OPERATION",
+        "message": "此命令的文档版本或选区引用：当前后端不支持",
+        "routes": []
+      },
+      "retry_tokens": 2132
+    },
+    {
+      "name": "candidate",
+      "lang": "zh",
+      "size": "long",
+      "passed": 10,
+      "pinned_refusal": {
+        "cmd": "search Atlas REF1 --mode semantic",
+        "status": 2,
+        "tokens": 94,
+        "code": "UNSUPPORTED_OPERATION",
+        "message": "search 不能按文档引用限定版本或选区。核对原文可用 deckflow grep QUERY REF --literal --json。若必须在指定版本内排序，请停止。",
+        "routes": []
+      },
+      "retry_tokens": 1472
+    },
+    {
+      "name": "baseline",
+      "lang": "en",
+      "size": "short",
+      "passed": 10,
+      "pinned_refusal": {
+        "cmd": "search Atlas REF1 --mode semantic",
+        "status": 2,
+        "tokens": 72,
+        "code": "UNSUPPORTED_OPERATION",
+        "message": "Document revision or selection references for this command: not supported by the current backend",
+        "routes": []
+      },
+      "retry_tokens": 1641
+    },
+    {
+      "name": "candidate",
+      "lang": "en",
+      "size": "short",
+      "passed": 10,
+      "pinned_refusal": {
+        "cmd": "search Atlas REF1 --mode semantic",
+        "status": 2,
+        "tokens": 91,
+        "code": "UNSUPPORTED_OPERATION",
+        "message": "search cannot rank a pinned document reference or selection. To check exact text, use deckflow grep QUERY REF --literal --json. Stop if ranking must stay within that revision.",
+        "routes": []
+      },
+      "retry_tokens": 1075
+    },
+    {
+      "name": "baseline",
+      "lang": "en",
+      "size": "long",
+      "passed": 10,
+      "pinned_refusal": {
+        "cmd": "search Atlas REF1 --mode semantic",
+        "status": 2,
+        "tokens": 65,
+        "code": "UNSUPPORTED_OPERATION",
+        "message": "Document revision or selection references for this command: not supported by the current backend",
+        "routes": []
+      },
+      "retry_tokens": 2044
+    },
+    {
+      "name": "candidate",
+      "lang": "en",
+      "size": "long",
+      "passed": 10,
+      "pinned_refusal": {
+        "cmd": "search Atlas REF1 --mode semantic",
+        "status": 2,
+        "tokens": 91,
+        "code": "UNSUPPORTED_OPERATION",
+        "message": "search cannot rank a pinned document reference or selection. To check exact text, use deckflow grep QUERY REF --literal --json. Stop if ranking must stay within that revision.",
+        "routes": []
+      },
+      "retry_tokens": 1471
+    }
+  ],
+  "scope": "Isolated local fixtures and loopback only. No account, online billing, queue, deployment, or full controlled blind evaluation."
+}

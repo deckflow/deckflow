@@ -1,3 +1,9 @@
+import {
+  parseContainerReference,
+  parseReference,
+  ReferenceError,
+  type ReferenceBinding,
+} from "@deckflow/sdk/reference";
 import type { Command } from "commander";
 import { usage } from "./core.js";
 import { t } from "./i18n.mjs";
@@ -60,6 +66,12 @@ const signals = [
   "verified",
   "unverified",
 ];
+const referenceSignals = [
+  ...signals.filter((key) => key !== "workspace_id" && key !== "parent_ref"),
+  "revision_scope",
+  "source_coverage",
+  "billingStatus",
+];
 const defaults = [
   "name",
   "kind",
@@ -107,6 +119,8 @@ export function projectionOptions(command: Command) {
   command
     .option("--compact", t("精简 JSON，保留定位、覆盖与续页信息"))
     .option("--fields <names>", t("选择逗号分隔的 JSON 字段，保留必要信息"));
+  if (command.name() === "ls" || command.name() === "find")
+    command.option("--refs-only", t("仅输出可复用引用与必要状态，需 --json"));
 }
 const row = (v: unknown): v is Row =>
   !!v && typeof v === "object" && !Array.isArray(v);
@@ -122,8 +136,43 @@ function compactListingRef(ref: string) {
     value.replaceAll("%3A", ":").replaceAll("%2F", "/"),
   );
 }
+// Only elide IDs repeated by a bound, fixed file or folder reference. A
+// document member or link can have a distinct identity even with a valid ref.
+function redundantId(v: Row, binding?: ReferenceBinding) {
+  if (
+    !binding ||
+    typeof v.ref !== "string" ||
+    !v.ref.includes("?instance=") ||
+    !v.id ||
+    v.ref_status
+  )
+    return false;
+  try {
+    if (v.kind === "directory")
+      return parseContainerReference(v.ref, binding).folderId === v.id;
+    if (v.kind !== "file") return false;
+    const ref = parseReference(v.ref, binding);
+    return (
+      ref.fileId === v.id &&
+      !!ref.revisionId &&
+      !ref.child &&
+      !ref.selectors &&
+      (!v.currentRevisionId || ref.revisionId === v.currentRevisionId)
+    );
+  } catch (error) {
+    if (error instanceof ReferenceError) return false;
+    throw error;
+  }
+}
 export function project(command: string, o: Options, json: boolean) {
-  if (!commands.has(command) || (!o.compact && o.fields === undefined)) return;
+  const refsOnly = !!o.refsOnly && (command === "ls" || command === "find");
+  if (
+    !commands.has(command) ||
+    (!refsOnly && !o.compact && o.fields === undefined)
+  )
+    return;
+  if (refsOnly && (o.compact || o.fields !== undefined))
+    throw usage(t("--refs-only 不能与 --compact 或 --fields 同时使用"));
   if (
     !json ||
     o.permissions ||
@@ -134,14 +183,15 @@ export function project(command: string, o: Options, json: boolean) {
   const requested = o.fields?.split(",").map((f) => f.trim());
   if (requested?.some((f) => !projectionFields.includes(f)))
     throw usage("--fields " + projectionFields.join(","));
-  const fields =
-    requested?.filter((k) => k !== "diagnostics") ??
-    (command === "ls"
-      ? ["name", "kind"]
-      : command === "find"
-        ? ["name", "kind", "updatedAt"]
-        : defaults);
-  const item = (v: Row, index: number) => {
+  const fields = refsOnly
+    ? referenceSignals
+    : (requested?.filter((k) => k !== "diagnostics") ??
+      (command === "ls"
+        ? ["name", "kind"]
+        : command === "find"
+          ? ["name", "kind", "updatedAt"]
+          : defaults));
+  const item = (v: Row, index: number, binding?: ReferenceBinding) => {
     const x = pick(v, [
       ...identity,
       ...fields,
@@ -154,18 +204,25 @@ export function project(command: string, o: Options, json: boolean) {
     ]);
     if ((command === "ls" || command === "find") && typeof x.ref === "string")
       x.ref = compactListingRef(x.ref);
-    if (!x.ref && v.currentRevisionId)
+    if (refsOnly && redundantId(v, binding)) delete x.id;
+    else if ((refsOnly || !x.ref) && v.currentRevisionId)
       x.currentRevisionId = v.currentRevisionId;
     if (row(v.hit))
       x.hit_id = v.hit.hitId ?? v.hit.hit_id ?? v.hit_id ?? String(index + 1);
     if (x.snippet === x.matched_text) delete x.matched_text;
     return x;
   };
-  return (v: unknown) => {
+  return (v: unknown, binding?: ReferenceBinding) => {
     if (!row(v) || v.dry_run || v.dryRun) return v;
-    const out = pick(v, signals);
+    const out = pick(
+      v,
+      refsOnly
+        ? [...signals, "sort", "source_coverage", "billingStatus"]
+        : signals,
+    );
     if (command === "info") Object.assign(out, item(v, 0));
-    if (Array.isArray(v.items)) out.items = v.items.map(item);
+    if (Array.isArray(v.items))
+      out.items = v.items.map((entry, index) => item(entry, index, binding));
     if (row(v.provenance)) {
       const raw = v.provenance;
       if (raw.sourceCoverage) out.source_coverage = raw.sourceCoverage;

@@ -2,7 +2,9 @@
 
 [中文](automation.md) | **English**
 
-For the [workspace file search skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md), check the permitted workspace first. Set `DECKFLOW_WORKSPACE` to one authorized ID before the second command.
+If the authorized workspace and command are known, run the command directly. For a missing option, try `deckflow find --help` or the [single-command schema](manifest.en.md) with `deckflow schema find --compact --json`. Use `find` for metadata, `search` for ranking current files, and `grep --literal` for exact text in a pinned revision. Use `view` to check a page image and `open` to link to that location. Keep the revision, selection and instance in the reference.
+
+For the [workspace file search skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md), check the permitted workspace if it is unknown. Set `DECKFLOW_WORKSPACE` to one authorized ID before the second command.
 
 ```sh
 deckflow --no-input --json ws ls

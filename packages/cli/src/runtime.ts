@@ -842,7 +842,7 @@ export function commands(root: Command, register: Register) {
         "cat",
         "get",
       ].includes(c.name());
-    if (usesReferences)
+    if (usesReferences && c.name() !== "search")
       c.addHelpText("after", () =>
         t(
           "可复用 JSON 结果中的 deckflow:// 引用。引用仍需当前实例和工作区的访问权限。",
@@ -872,8 +872,19 @@ export function commands(root: Command, register: Register) {
         if (bounded) return bounded.result;
       }
       if (!projection) return run(ctx, args, o);
-      const { compact: _compact, fields: _fields, ...query } = o;
-      return projection(await run(ctx, args, query));
+      const {
+        compact: _compact,
+        fields: _fields,
+        refsOnly: _refsOnly,
+        ...query
+      } = o;
+      const result = await run(ctx, args, query);
+      return projection(
+        result,
+        o.refsOnly && !ctx.opts.dryRun
+          ? await referenceBinding(ctx)
+          : undefined,
+      );
     });
   };
   add(root, "doctor", t("诊断配置与连接"), async (ctx) => doctor(ctx));

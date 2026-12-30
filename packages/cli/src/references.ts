@@ -66,7 +66,7 @@ export function listingReference(
   }
 }
 
-function isReference(value: string) {
+export function isReference(value: string) {
   return /^deckflow:/i.test(value);
 }
 

@@ -573,12 +573,14 @@ export async function discover(
     },
   ) => {
     const { id, name, kind, path, format, updatedAt, currentRevisionId } = row;
+    const reference = listingReference(binding, row);
     return {
       id,
       name,
       kind,
       path,
-      ...listingReference(binding, row),
+      ...reference,
+      ...(!reference.ref && currentRevisionId ? { currentRevisionId } : {}),
       parent_ref: objectReference(binding, {
         kind: "directory",
         id: String(row.parentId ?? "root"),

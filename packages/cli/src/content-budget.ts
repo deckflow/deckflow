@@ -60,6 +60,12 @@ export async function budgetRead(
   const selected = keys.filter((k) => o[k] !== undefined);
   if (!selected.length) return;
   const cat = name === "cat";
+  if (cat && args.flat().length > 1)
+    throw usage(
+      t(
+        "多文件不支持正文预算。保留每个引用，逐份运行 deckflow cat REF --max-chars 500 --json。",
+      ),
+    );
   if (
     !ctx.opts.json ||
     selected.length !== 1 ||

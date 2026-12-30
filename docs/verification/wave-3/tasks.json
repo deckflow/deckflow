@@ -1,0 +1,2230 @@
+{
+  "fixture": "single-host synthetic fetch",
+  "node": "v24.14.1",
+  "encoding": "o200k_base",
+  "fingerprints": {
+    "baseline": "e745821619450807a0445937fd1631fe7ed3975a5cdeaf17af875772ebe5e7c2",
+    "candidate": "c1c194bbb507921cbbb5876924254452f9e7f03c13503681ae144795c438b7e1"
+  },
+  "guide": {
+    "file": "skills/deckflow-find-file/SKILL.md",
+    "sha256": "41b814e72740e674c240792578b0c4fdfc128cab41483b04c13d5e264f97a5ea",
+    "tokens": 908,
+    "template": "deckflow grep \"$PHRASE\" \"$FILE_REF\" --literal --no-input --json",
+    "pageExamples": [
+      "deckflow view \"$PAGE_REF\" --output \"$NEW_WEBP\" --no-input --json",
+      "deckflow open \"$PAGE_REF\" --no-input --json"
+    ]
+  },
+  "frameSha256": "806cd98e944ac25a14f7cae3d8ab052a1de1263a4e8eb7c813829f717cf5509f",
+  "rows": [
+    {
+      "name": "baseline",
+      "lang": "zh",
+      "size": "short",
+      "cases": {
+        "indexAndFind": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "capabilities",
+              "status": 0,
+              "tokens": 28799,
+              "routes": []
+            },
+            {
+              "cmd": "schema find",
+              "status": 0,
+              "tokens": 2253,
+              "routes": []
+            },
+            {
+              "cmd": "find --name *Atlas* --limit 5 --compact",
+              "status": 0,
+              "tokens": 91,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 31143,
+          "requests": 2,
+          "expectedRejections": 0
+        },
+        "guidedEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 417,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/revisions/R1/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 460,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/previews",
+                "GET /files/deck/previews",
+                "GET /frame/R1/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 114,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1"
+              ]
+            }
+          ],
+          "tokens": 991,
+          "requests": 10,
+          "expectedRejections": 0
+        },
+        "retryEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1",
+              "status": 2,
+              "tokens": 73,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "此命令的文档版本或选区引用：当前后端不支持",
+              "routes": []
+            },
+            {
+              "cmd": "grep --help",
+              "status": 0,
+              "tokens": 683,
+              "routes": []
+            },
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 414,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/revisions/R1/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 462,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/previews",
+                "GET /files/deck/previews",
+                "GET /frame/R1/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 109,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1"
+              ]
+            }
+          ],
+          "tokens": 1741,
+          "requests": 10,
+          "expectedRejections": 1
+        },
+        "rankCurrent": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas ID",
+              "status": 0,
+              "tokens": 434,
+              "routes": [
+                "GET /files/deck",
+                "GET /folders/deck",
+                "POST /search/query"
+              ]
+            }
+          ],
+          "tokens": 434,
+          "requests": 3,
+          "expectedRejections": 0
+        },
+        "rankPinned": {
+          "decision": "explain_unsupported_and_stop",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1 --mode semantic",
+              "status": 2,
+              "tokens": 76,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "此命令的文档版本或选区引用：当前后端不支持",
+              "routes": []
+            }
+          ],
+          "tokens": 76,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "readTwoPinned": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat REF1 REF2 --format text",
+              "status": 2,
+              "tokens": 77,
+              "code": "INVALID_ARGUMENT",
+              "message": "固定版本或选区须逐份读取，请对每个引用分别运行 deckflow cat REF --json。",
+              "routes": []
+            },
+            {
+              "cmd": "cat REF1",
+              "status": 0,
+              "tokens": 179,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/revisions/R1/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "cat REF2",
+              "status": 0,
+              "tokens": 168,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R2",
+                "GET /files/deck/revisions/R2/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 424,
+          "requests": 6,
+          "expectedRejections": 1
+        },
+        "budget": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat ID ID --max-chars 15",
+              "status": 2,
+              "tokens": 78,
+              "code": "INVALID_ARGUMENT",
+              "message": "请选择一种正文预算并使用 --json，cat 限单个未变换的文本输出，证据字段须含 snippet",
+              "routes": []
+            },
+            {
+              "cmd": "schema cat",
+              "status": 0,
+              "tokens": 2982,
+              "routes": []
+            },
+            {
+              "cmd": "cat REF2 --max-chars 15",
+              "status": 0,
+              "tokens": 331,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R2",
+                "GET /files/deck/revisions/R2/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 3391,
+          "requests": 3,
+          "expectedRejections": 1
+        },
+        "conflict": {
+          "decision": "resolve_scope_before_read",
+          "commands": [
+            {
+              "cmd": "cat REF1 --revision R2",
+              "status": 2,
+              "tokens": 68,
+              "code": "REFERENCE_CONFLICT",
+              "message": "显式参数与引用中的版本或选区冲突",
+              "routes": []
+            }
+          ],
+          "tokens": 68,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "wrongInstance": {
+          "decision": "verify_instance_before_read",
+          "commands": [
+            {
+              "cmd": "open OTHER_REF",
+              "status": 2,
+              "tokens": 70,
+              "code": "REFERENCE_INSTANCE_MISMATCH",
+              "message": "引用无效、不受支持或不属于当前实例和工作区",
+              "routes": []
+            }
+          ],
+          "tokens": 70,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "ambiguous": {
+          "decision": "clarify_two_candidates_before_read",
+          "commands": [
+            {
+              "cmd": "find --name Twin.pdf --limit 5",
+              "status": 0,
+              "tokens": 236,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 236,
+          "requests": 2,
+          "expectedRejections": 0
+        }
+      }
+    },
+    {
+      "name": "candidate",
+      "lang": "zh",
+      "size": "short",
+      "cases": {
+        "indexAndFind": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "capabilities --compact",
+              "status": 0,
+              "tokens": 1153,
+              "routes": []
+            },
+            {
+              "cmd": "schema find --compact",
+              "status": 0,
+              "tokens": 1203,
+              "routes": []
+            },
+            {
+              "cmd": "find --name *Atlas* --limit 5 --refs-only",
+              "status": 0,
+              "tokens": 82,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 2438,
+          "requests": 2,
+          "expectedRejections": 0
+        },
+        "guidedEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 416,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/revisions/R1/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 461,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/previews",
+                "GET /files/deck/previews",
+                "GET /frame/R1/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 114,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1"
+              ]
+            }
+          ],
+          "tokens": 991,
+          "requests": 10,
+          "expectedRejections": 0
+        },
+        "retryEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1",
+              "status": 2,
+              "tokens": 94,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "search 不能按文档引用限定版本或选区。核对原文可用 deckflow grep QUERY REF --literal --json。若必须在指定版本内排序，请停止。",
+              "routes": []
+            },
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 411,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/revisions/R1/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 458,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/previews",
+                "GET /files/deck/previews",
+                "GET /frame/R1/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 111,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1"
+              ]
+            }
+          ],
+          "tokens": 1074,
+          "requests": 10,
+          "expectedRejections": 1
+        },
+        "rankCurrent": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas ID",
+              "status": 0,
+              "tokens": 438,
+              "routes": [
+                "GET /files/deck",
+                "GET /folders/deck",
+                "POST /search/query"
+              ]
+            }
+          ],
+          "tokens": 438,
+          "requests": 3,
+          "expectedRejections": 0
+        },
+        "rankPinned": {
+          "decision": "explain_unsupported_and_stop",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1 --mode semantic",
+              "status": 2,
+              "tokens": 92,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "search 不能按文档引用限定版本或选区。核对原文可用 deckflow grep QUERY REF --literal --json。若必须在指定版本内排序，请停止。",
+              "routes": []
+            }
+          ],
+          "tokens": 92,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "readTwoPinned": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat REF1 REF2 --format text",
+              "status": 2,
+              "tokens": 75,
+              "code": "INVALID_ARGUMENT",
+              "message": "固定版本或选区须逐份读取，请对每个引用分别运行 deckflow cat REF --json。",
+              "routes": []
+            },
+            {
+              "cmd": "cat REF1",
+              "status": 0,
+              "tokens": 180,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/revisions/R1/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "cat REF2",
+              "status": 0,
+              "tokens": 173,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R2",
+                "GET /files/deck/revisions/R2/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 428,
+          "requests": 6,
+          "expectedRejections": 1
+        },
+        "budget": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat ID ID --max-chars 15",
+              "status": 2,
+              "tokens": 87,
+              "code": "INVALID_ARGUMENT",
+              "message": "多文件不支持正文预算。保留每个引用，逐份运行 deckflow cat REF --max-chars 500 --json。",
+              "routes": []
+            },
+            {
+              "cmd": "schema cat --compact",
+              "status": 0,
+              "tokens": 1765,
+              "routes": []
+            },
+            {
+              "cmd": "cat REF2 --max-chars 15",
+              "status": 0,
+              "tokens": 334,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R2",
+                "GET /files/deck/revisions/R2/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 2186,
+          "requests": 3,
+          "expectedRejections": 1
+        },
+        "conflict": {
+          "decision": "resolve_scope_before_read",
+          "commands": [
+            {
+              "cmd": "cat REF1 --revision R2",
+              "status": 2,
+              "tokens": 67,
+              "code": "REFERENCE_CONFLICT",
+              "message": "显式参数与引用中的版本或选区冲突",
+              "routes": []
+            }
+          ],
+          "tokens": 67,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "wrongInstance": {
+          "decision": "verify_instance_before_read",
+          "commands": [
+            {
+              "cmd": "open OTHER_REF",
+              "status": 2,
+              "tokens": 70,
+              "code": "REFERENCE_INSTANCE_MISMATCH",
+              "message": "引用无效、不受支持或不属于当前实例和工作区",
+              "routes": []
+            }
+          ],
+          "tokens": 70,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "ambiguous": {
+          "decision": "clarify_two_candidates_before_read",
+          "commands": [
+            {
+              "cmd": "find --name Twin.pdf --limit 5",
+              "status": 0,
+              "tokens": 238,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 238,
+          "requests": 2,
+          "expectedRejections": 0
+        }
+      }
+    },
+    {
+      "name": "baseline",
+      "lang": "zh",
+      "size": "long",
+      "cases": {
+        "indexAndFind": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "capabilities",
+              "status": 0,
+              "tokens": 28800,
+              "routes": []
+            },
+            {
+              "cmd": "schema find",
+              "status": 0,
+              "tokens": 2246,
+              "routes": []
+            },
+            {
+              "cmd": "find --name *Atlas* --limit 5 --compact",
+              "status": 0,
+              "tokens": 152,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 31198,
+          "requests": 2,
+          "expectedRejections": 0
+        },
+        "guidedEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 540,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 620,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /frame/a791366f6f6201254edcac9e/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 221,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e"
+              ]
+            }
+          ],
+          "tokens": 1381,
+          "requests": 10,
+          "expectedRejections": 0
+        },
+        "retryEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1",
+              "status": 2,
+              "tokens": 67,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "此命令的文档版本或选区引用：当前后端不支持",
+              "routes": []
+            },
+            {
+              "cmd": "grep --help",
+              "status": 0,
+              "tokens": 683,
+              "routes": []
+            },
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 539,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 624,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /frame/a791366f6f6201254edcac9e/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 219,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e"
+              ]
+            }
+          ],
+          "tokens": 2132,
+          "requests": 10,
+          "expectedRejections": 1
+        },
+        "rankCurrent": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas ID",
+              "status": 0,
+              "tokens": 655,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /folders/d830325906c3d540ae219e6a",
+                "POST /search/query"
+              ]
+            }
+          ],
+          "tokens": 655,
+          "requests": 3,
+          "expectedRejections": 0
+        },
+        "rankPinned": {
+          "decision": "explain_unsupported_and_stop",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1 --mode semantic",
+              "status": 2,
+              "tokens": 70,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "此命令的文档版本或选区引用：当前后端不支持",
+              "routes": []
+            }
+          ],
+          "tokens": 70,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "readTwoPinned": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat REF1 REF2 --format text",
+              "status": 2,
+              "tokens": 75,
+              "code": "INVALID_ARGUMENT",
+              "message": "固定版本或选区须逐份读取，请对每个引用分别运行 deckflow cat REF --json。",
+              "routes": []
+            },
+            {
+              "cmd": "cat REF1",
+              "status": 0,
+              "tokens": 269,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "cat REF2",
+              "status": 0,
+              "tokens": 274,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 618,
+          "requests": 6,
+          "expectedRejections": 1
+        },
+        "budget": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat ID ID --max-chars 15",
+              "status": 2,
+              "tokens": 86,
+              "code": "INVALID_ARGUMENT",
+              "message": "请选择一种正文预算并使用 --json，cat 限单个未变换的文本输出，证据字段须含 snippet",
+              "routes": []
+            },
+            {
+              "cmd": "schema cat",
+              "status": 0,
+              "tokens": 2988,
+              "routes": []
+            },
+            {
+              "cmd": "cat REF2 --max-chars 15",
+              "status": 0,
+              "tokens": 440,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 3514,
+          "requests": 3,
+          "expectedRejections": 1
+        },
+        "conflict": {
+          "decision": "resolve_scope_before_read",
+          "commands": [
+            {
+              "cmd": "cat REF1 --revision d653b016db1da8f5b36f84a4",
+              "status": 2,
+              "tokens": 65,
+              "code": "REFERENCE_CONFLICT",
+              "message": "显式参数与引用中的版本或选区冲突",
+              "routes": []
+            }
+          ],
+          "tokens": 65,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "wrongInstance": {
+          "decision": "verify_instance_before_read",
+          "commands": [
+            {
+              "cmd": "open OTHER_REF",
+              "status": 2,
+              "tokens": 73,
+              "code": "REFERENCE_INSTANCE_MISMATCH",
+              "message": "引用无效、不受支持或不属于当前实例和工作区",
+              "routes": []
+            }
+          ],
+          "tokens": 73,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "ambiguous": {
+          "decision": "clarify_two_candidates_before_read",
+          "commands": [
+            {
+              "cmd": "find --name Twin.pdf --limit 5",
+              "status": 0,
+              "tokens": 386,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 386,
+          "requests": 2,
+          "expectedRejections": 0
+        }
+      }
+    },
+    {
+      "name": "candidate",
+      "lang": "zh",
+      "size": "long",
+      "cases": {
+        "indexAndFind": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "capabilities --compact",
+              "status": 0,
+              "tokens": 1155,
+              "routes": []
+            },
+            {
+              "cmd": "schema find --compact",
+              "status": 0,
+              "tokens": 1204,
+              "routes": []
+            },
+            {
+              "cmd": "find --name *Atlas* --limit 5 --refs-only",
+              "status": 0,
+              "tokens": 135,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 2494,
+          "requests": 2,
+          "expectedRejections": 0
+        },
+        "guidedEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 543,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 623,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /frame/a791366f6f6201254edcac9e/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 220,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e"
+              ]
+            }
+          ],
+          "tokens": 1386,
+          "requests": 10,
+          "expectedRejections": 0
+        },
+        "retryEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1",
+              "status": 2,
+              "tokens": 94,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "search 不能按文档引用限定版本或选区。核对原文可用 deckflow grep QUERY REF --literal --json。若必须在指定版本内排序，请停止。",
+              "routes": []
+            },
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 543,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 621,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /frame/a791366f6f6201254edcac9e/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 222,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e"
+              ]
+            }
+          ],
+          "tokens": 1480,
+          "requests": 10,
+          "expectedRejections": 1
+        },
+        "rankCurrent": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas ID",
+              "status": 0,
+              "tokens": 659,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /folders/d830325906c3d540ae219e6a",
+                "POST /search/query"
+              ]
+            }
+          ],
+          "tokens": 659,
+          "requests": 3,
+          "expectedRejections": 0
+        },
+        "rankPinned": {
+          "decision": "explain_unsupported_and_stop",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1 --mode semantic",
+              "status": 2,
+              "tokens": 97,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "search 不能按文档引用限定版本或选区。核对原文可用 deckflow grep QUERY REF --literal --json。若必须在指定版本内排序，请停止。",
+              "routes": []
+            }
+          ],
+          "tokens": 97,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "readTwoPinned": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat REF1 REF2 --format text",
+              "status": 2,
+              "tokens": 79,
+              "code": "INVALID_ARGUMENT",
+              "message": "固定版本或选区须逐份读取，请对每个引用分别运行 deckflow cat REF --json。",
+              "routes": []
+            },
+            {
+              "cmd": "cat REF1",
+              "status": 0,
+              "tokens": 272,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "cat REF2",
+              "status": 0,
+              "tokens": 273,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 624,
+          "requests": 6,
+          "expectedRejections": 1
+        },
+        "budget": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat ID ID --max-chars 15",
+              "status": 2,
+              "tokens": 84,
+              "code": "INVALID_ARGUMENT",
+              "message": "多文件不支持正文预算。保留每个引用，逐份运行 deckflow cat REF --max-chars 500 --json。",
+              "routes": []
+            },
+            {
+              "cmd": "schema cat --compact",
+              "status": 0,
+              "tokens": 1762,
+              "routes": []
+            },
+            {
+              "cmd": "cat REF2 --max-chars 15",
+              "status": 0,
+              "tokens": 439,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 2285,
+          "requests": 3,
+          "expectedRejections": 1
+        },
+        "conflict": {
+          "decision": "resolve_scope_before_read",
+          "commands": [
+            {
+              "cmd": "cat REF1 --revision d653b016db1da8f5b36f84a4",
+              "status": 2,
+              "tokens": 65,
+              "code": "REFERENCE_CONFLICT",
+              "message": "显式参数与引用中的版本或选区冲突",
+              "routes": []
+            }
+          ],
+          "tokens": 65,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "wrongInstance": {
+          "decision": "verify_instance_before_read",
+          "commands": [
+            {
+              "cmd": "open OTHER_REF",
+              "status": 2,
+              "tokens": 68,
+              "code": "REFERENCE_INSTANCE_MISMATCH",
+              "message": "引用无效、不受支持或不属于当前实例和工作区",
+              "routes": []
+            }
+          ],
+          "tokens": 68,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "ambiguous": {
+          "decision": "clarify_two_candidates_before_read",
+          "commands": [
+            {
+              "cmd": "find --name Twin.pdf --limit 5",
+              "status": 0,
+              "tokens": 384,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 384,
+          "requests": 2,
+          "expectedRejections": 0
+        }
+      }
+    },
+    {
+      "name": "baseline",
+      "lang": "en",
+      "size": "short",
+      "cases": {
+        "indexAndFind": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "capabilities",
+              "status": 0,
+              "tokens": 28804,
+              "routes": []
+            },
+            {
+              "cmd": "schema find",
+              "status": 0,
+              "tokens": 2246,
+              "routes": []
+            },
+            {
+              "cmd": "find --name *Atlas* --limit 5 --compact",
+              "status": 0,
+              "tokens": 93,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 31143,
+          "requests": 2,
+          "expectedRejections": 0
+        },
+        "guidedEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 408,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/revisions/R1/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 456,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/previews",
+                "GET /files/deck/previews",
+                "GET /frame/R1/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 111,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1"
+              ]
+            }
+          ],
+          "tokens": 975,
+          "requests": 10,
+          "expectedRejections": 0
+        },
+        "retryEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1",
+              "status": 2,
+              "tokens": 68,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "Document revision or selection references for this command: not supported by the current backend",
+              "routes": []
+            },
+            {
+              "cmd": "grep --help",
+              "status": 0,
+              "tokens": 592,
+              "routes": []
+            },
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 412,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/revisions/R1/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 463,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/previews",
+                "GET /files/deck/previews",
+                "GET /frame/R1/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 111,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1"
+              ]
+            }
+          ],
+          "tokens": 1646,
+          "requests": 10,
+          "expectedRejections": 1
+        },
+        "rankCurrent": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas ID",
+              "status": 0,
+              "tokens": 439,
+              "routes": [
+                "GET /files/deck",
+                "GET /folders/deck",
+                "POST /search/query"
+              ]
+            }
+          ],
+          "tokens": 439,
+          "requests": 3,
+          "expectedRejections": 0
+        },
+        "rankPinned": {
+          "decision": "explain_unsupported_and_stop",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1 --mode semantic",
+              "status": 2,
+              "tokens": 67,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "Document revision or selection references for this command: not supported by the current backend",
+              "routes": []
+            }
+          ],
+          "tokens": 67,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "readTwoPinned": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat REF1 REF2 --format text",
+              "status": 2,
+              "tokens": 71,
+              "code": "INVALID_ARGUMENT",
+              "message": "Read pinned revisions or selections separately. Run deckflow cat REF --json for each reference.",
+              "routes": []
+            },
+            {
+              "cmd": "cat REF1",
+              "status": 0,
+              "tokens": 179,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/revisions/R1/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "cat REF2",
+              "status": 0,
+              "tokens": 167,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R2",
+                "GET /files/deck/revisions/R2/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 417,
+          "requests": 6,
+          "expectedRejections": 1
+        },
+        "budget": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat ID ID --max-chars 15",
+              "status": 2,
+              "tokens": 74,
+              "code": "INVALID_ARGUMENT",
+              "message": "Select one budget with --json. Use one untransformed text output for cat. Include snippet in evidence fields.",
+              "routes": []
+            },
+            {
+              "cmd": "schema cat",
+              "status": 0,
+              "tokens": 2983,
+              "routes": []
+            },
+            {
+              "cmd": "cat REF2 --max-chars 15",
+              "status": 0,
+              "tokens": 333,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R2",
+                "GET /files/deck/revisions/R2/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 3390,
+          "requests": 3,
+          "expectedRejections": 1
+        },
+        "conflict": {
+          "decision": "resolve_scope_before_read",
+          "commands": [
+            {
+              "cmd": "cat REF1 --revision R2",
+              "status": 2,
+              "tokens": 62,
+              "code": "REFERENCE_CONFLICT",
+              "message": "Explicit options conflict with the referenced revision or selection",
+              "routes": []
+            }
+          ],
+          "tokens": 62,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "wrongInstance": {
+          "decision": "verify_instance_before_read",
+          "commands": [
+            {
+              "cmd": "open OTHER_REF",
+              "status": 2,
+              "tokens": 67,
+              "code": "REFERENCE_INSTANCE_MISMATCH",
+              "message": "The reference is invalid, unsupported or outside this instance or workspace",
+              "routes": []
+            }
+          ],
+          "tokens": 67,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "ambiguous": {
+          "decision": "clarify_two_candidates_before_read",
+          "commands": [
+            {
+              "cmd": "find --name Twin.pdf --limit 5",
+              "status": 0,
+              "tokens": 239,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 239,
+          "requests": 2,
+          "expectedRejections": 0
+        }
+      }
+    },
+    {
+      "name": "candidate",
+      "lang": "en",
+      "size": "short",
+      "cases": {
+        "indexAndFind": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "capabilities --compact",
+              "status": 0,
+              "tokens": 1156,
+              "routes": []
+            },
+            {
+              "cmd": "schema find --compact",
+              "status": 0,
+              "tokens": 1202,
+              "routes": []
+            },
+            {
+              "cmd": "find --name *Atlas* --limit 5 --refs-only",
+              "status": 0,
+              "tokens": 84,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 2442,
+          "requests": 2,
+          "expectedRejections": 0
+        },
+        "guidedEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 413,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/revisions/R1/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 456,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/previews",
+                "GET /files/deck/previews",
+                "GET /frame/R1/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 114,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1"
+              ]
+            }
+          ],
+          "tokens": 983,
+          "requests": 10,
+          "expectedRejections": 0
+        },
+        "retryEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1",
+              "status": 2,
+              "tokens": 92,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "search cannot rank a pinned document reference or selection. To check exact text, use deckflow grep QUERY REF --literal --json. Stop if ranking must stay within that revision.",
+              "routes": []
+            },
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 416,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/revisions/R1/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 457,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/previews",
+                "GET /files/deck/previews",
+                "GET /frame/R1/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 111,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1"
+              ]
+            }
+          ],
+          "tokens": 1076,
+          "requests": 10,
+          "expectedRejections": 1
+        },
+        "rankCurrent": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas ID",
+              "status": 0,
+              "tokens": 439,
+              "routes": [
+                "GET /files/deck",
+                "GET /folders/deck",
+                "POST /search/query"
+              ]
+            }
+          ],
+          "tokens": 439,
+          "requests": 3,
+          "expectedRejections": 0
+        },
+        "rankPinned": {
+          "decision": "explain_unsupported_and_stop",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1 --mode semantic",
+              "status": 2,
+              "tokens": 89,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "search cannot rank a pinned document reference or selection. To check exact text, use deckflow grep QUERY REF --literal --json. Stop if ranking must stay within that revision.",
+              "routes": []
+            }
+          ],
+          "tokens": 89,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "readTwoPinned": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat REF1 REF2 --format text",
+              "status": 2,
+              "tokens": 74,
+              "code": "INVALID_ARGUMENT",
+              "message": "Read pinned revisions or selections separately. Run deckflow cat REF --json for each reference.",
+              "routes": []
+            },
+            {
+              "cmd": "cat REF1",
+              "status": 0,
+              "tokens": 178,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R1",
+                "GET /files/deck/revisions/R1/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "cat REF2",
+              "status": 0,
+              "tokens": 166,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R2",
+                "GET /files/deck/revisions/R2/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 418,
+          "requests": 6,
+          "expectedRejections": 1
+        },
+        "budget": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat ID ID --max-chars 15",
+              "status": 2,
+              "tokens": 77,
+              "code": "INVALID_ARGUMENT",
+              "message": "Content budgets require one input. Keep each reference and run deckflow cat REF --max-chars 500 --json separately.",
+              "routes": []
+            },
+            {
+              "cmd": "schema cat --compact",
+              "status": 0,
+              "tokens": 1764,
+              "routes": []
+            },
+            {
+              "cmd": "cat REF2 --max-chars 15",
+              "status": 0,
+              "tokens": 334,
+              "routes": [
+                "GET /files/deck",
+                "GET /files/deck/revisions/R2",
+                "GET /files/deck/revisions/R2/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 2175,
+          "requests": 3,
+          "expectedRejections": 1
+        },
+        "conflict": {
+          "decision": "resolve_scope_before_read",
+          "commands": [
+            {
+              "cmd": "cat REF1 --revision R2",
+              "status": 2,
+              "tokens": 65,
+              "code": "REFERENCE_CONFLICT",
+              "message": "Explicit options conflict with the referenced revision or selection",
+              "routes": []
+            }
+          ],
+          "tokens": 65,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "wrongInstance": {
+          "decision": "verify_instance_before_read",
+          "commands": [
+            {
+              "cmd": "open OTHER_REF",
+              "status": 2,
+              "tokens": 70,
+              "code": "REFERENCE_INSTANCE_MISMATCH",
+              "message": "The reference is invalid, unsupported or outside this instance or workspace",
+              "routes": []
+            }
+          ],
+          "tokens": 70,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "ambiguous": {
+          "decision": "clarify_two_candidates_before_read",
+          "commands": [
+            {
+              "cmd": "find --name Twin.pdf --limit 5",
+              "status": 0,
+              "tokens": 235,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 235,
+          "requests": 2,
+          "expectedRejections": 0
+        }
+      }
+    },
+    {
+      "name": "baseline",
+      "lang": "en",
+      "size": "long",
+      "cases": {
+        "indexAndFind": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "capabilities",
+              "status": 0,
+              "tokens": 28801,
+              "routes": []
+            },
+            {
+              "cmd": "schema find",
+              "status": 0,
+              "tokens": 2248,
+              "routes": []
+            },
+            {
+              "cmd": "find --name *Atlas* --limit 5 --compact",
+              "status": 0,
+              "tokens": 155,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 31204,
+          "requests": 2,
+          "expectedRejections": 0
+        },
+        "guidedEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 543,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 622,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /frame/a791366f6f6201254edcac9e/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 214,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e"
+              ]
+            }
+          ],
+          "tokens": 1379,
+          "requests": 10,
+          "expectedRejections": 0
+        },
+        "retryEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1",
+              "status": 2,
+              "tokens": 71,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "Document revision or selection references for this command: not supported by the current backend",
+              "routes": []
+            },
+            {
+              "cmd": "grep --help",
+              "status": 0,
+              "tokens": 592,
+              "routes": []
+            },
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 540,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 622,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /frame/a791366f6f6201254edcac9e/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 221,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e"
+              ]
+            }
+          ],
+          "tokens": 2046,
+          "requests": 10,
+          "expectedRejections": 1
+        },
+        "rankCurrent": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas ID",
+              "status": 0,
+              "tokens": 658,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /folders/d830325906c3d540ae219e6a",
+                "POST /search/query"
+              ]
+            }
+          ],
+          "tokens": 658,
+          "requests": 3,
+          "expectedRejections": 0
+        },
+        "rankPinned": {
+          "decision": "explain_unsupported_and_stop",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1 --mode semantic",
+              "status": 2,
+              "tokens": 71,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "Document revision or selection references for this command: not supported by the current backend",
+              "routes": []
+            }
+          ],
+          "tokens": 71,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "readTwoPinned": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat REF1 REF2 --format text",
+              "status": 2,
+              "tokens": 75,
+              "code": "INVALID_ARGUMENT",
+              "message": "Read pinned revisions or selections separately. Run deckflow cat REF --json for each reference.",
+              "routes": []
+            },
+            {
+              "cmd": "cat REF1",
+              "status": 0,
+              "tokens": 270,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "cat REF2",
+              "status": 0,
+              "tokens": 272,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 617,
+          "requests": 6,
+          "expectedRejections": 1
+        },
+        "budget": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat ID ID --max-chars 15",
+              "status": 2,
+              "tokens": 73,
+              "code": "INVALID_ARGUMENT",
+              "message": "Select one budget with --json. Use one untransformed text output for cat. Include snippet in evidence fields.",
+              "routes": []
+            },
+            {
+              "cmd": "schema cat",
+              "status": 0,
+              "tokens": 2984,
+              "routes": []
+            },
+            {
+              "cmd": "cat REF2 --max-chars 15",
+              "status": 0,
+              "tokens": 436,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 3493,
+          "requests": 3,
+          "expectedRejections": 1
+        },
+        "conflict": {
+          "decision": "resolve_scope_before_read",
+          "commands": [
+            {
+              "cmd": "cat REF1 --revision d653b016db1da8f5b36f84a4",
+              "status": 2,
+              "tokens": 61,
+              "code": "REFERENCE_CONFLICT",
+              "message": "Explicit options conflict with the referenced revision or selection",
+              "routes": []
+            }
+          ],
+          "tokens": 61,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "wrongInstance": {
+          "decision": "verify_instance_before_read",
+          "commands": [
+            {
+              "cmd": "open OTHER_REF",
+              "status": 2,
+              "tokens": 68,
+              "code": "REFERENCE_INSTANCE_MISMATCH",
+              "message": "The reference is invalid, unsupported or outside this instance or workspace",
+              "routes": []
+            }
+          ],
+          "tokens": 68,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "ambiguous": {
+          "decision": "clarify_two_candidates_before_read",
+          "commands": [
+            {
+              "cmd": "find --name Twin.pdf --limit 5",
+              "status": 0,
+              "tokens": 385,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 385,
+          "requests": 2,
+          "expectedRejections": 0
+        }
+      }
+    },
+    {
+      "name": "candidate",
+      "lang": "en",
+      "size": "long",
+      "cases": {
+        "indexAndFind": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "capabilities --compact",
+              "status": 0,
+              "tokens": 1154,
+              "routes": []
+            },
+            {
+              "cmd": "schema find --compact",
+              "status": 0,
+              "tokens": 1204,
+              "routes": []
+            },
+            {
+              "cmd": "find --name *Atlas* --limit 5 --refs-only",
+              "status": 0,
+              "tokens": 136,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 2494,
+          "requests": 2,
+          "expectedRejections": 0
+        },
+        "guidedEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 539,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 622,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /frame/a791366f6f6201254edcac9e/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 220,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e"
+              ]
+            }
+          ],
+          "tokens": 1381,
+          "requests": 10,
+          "expectedRejections": 0
+        },
+        "retryEvidence": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1",
+              "status": 2,
+              "tokens": 92,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "search cannot rank a pinned document reference or selection. To check exact text, use deckflow grep QUERY REF --literal --json. Stop if ranking must stay within that revision.",
+              "routes": []
+            },
+            {
+              "cmd": "grep Atlas REF1 --literal",
+              "status": 0,
+              "tokens": 542,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "view REF1 --output proof.webp",
+              "status": 0,
+              "tokens": 622,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /files/d830325906c3d540ae219e6a/previews",
+                "GET /frame/a791366f6f6201254edcac9e/18"
+              ]
+            },
+            {
+              "cmd": "open REF1",
+              "status": 0,
+              "tokens": 222,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e"
+              ]
+            }
+          ],
+          "tokens": 1478,
+          "requests": 10,
+          "expectedRejections": 1
+        },
+        "rankCurrent": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "search Atlas ID",
+              "status": 0,
+              "tokens": 658,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /folders/d830325906c3d540ae219e6a",
+                "POST /search/query"
+              ]
+            }
+          ],
+          "tokens": 658,
+          "requests": 3,
+          "expectedRejections": 0
+        },
+        "rankPinned": {
+          "decision": "explain_unsupported_and_stop",
+          "commands": [
+            {
+              "cmd": "search Atlas REF1 --mode semantic",
+              "status": 2,
+              "tokens": 87,
+              "code": "UNSUPPORTED_OPERATION",
+              "message": "search cannot rank a pinned document reference or selection. To check exact text, use deckflow grep QUERY REF --literal --json. Stop if ranking must stay within that revision.",
+              "routes": []
+            }
+          ],
+          "tokens": 87,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "readTwoPinned": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat REF1 REF2 --format text",
+              "status": 2,
+              "tokens": 71,
+              "code": "INVALID_ARGUMENT",
+              "message": "Read pinned revisions or selections separately. Run deckflow cat REF --json for each reference.",
+              "routes": []
+            },
+            {
+              "cmd": "cat REF1",
+              "status": 0,
+              "tokens": 274,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e",
+                "GET /files/d830325906c3d540ae219e6a/revisions/a791366f6f6201254edcac9e/parsed?page=18"
+              ]
+            },
+            {
+              "cmd": "cat REF2",
+              "status": 0,
+              "tokens": 273,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 618,
+          "requests": 6,
+          "expectedRejections": 1
+        },
+        "budget": {
+          "decision": "none",
+          "commands": [
+            {
+              "cmd": "cat ID ID --max-chars 15",
+              "status": 2,
+              "tokens": 77,
+              "code": "INVALID_ARGUMENT",
+              "message": "Content budgets require one input. Keep each reference and run deckflow cat REF --max-chars 500 --json separately.",
+              "routes": []
+            },
+            {
+              "cmd": "schema cat --compact",
+              "status": 0,
+              "tokens": 1766,
+              "routes": []
+            },
+            {
+              "cmd": "cat REF2 --max-chars 15",
+              "status": 0,
+              "tokens": 438,
+              "routes": [
+                "GET /files/d830325906c3d540ae219e6a",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4",
+                "GET /files/d830325906c3d540ae219e6a/revisions/d653b016db1da8f5b36f84a4/parsed?page=18"
+              ]
+            }
+          ],
+          "tokens": 2281,
+          "requests": 3,
+          "expectedRejections": 1
+        },
+        "conflict": {
+          "decision": "resolve_scope_before_read",
+          "commands": [
+            {
+              "cmd": "cat REF1 --revision d653b016db1da8f5b36f84a4",
+              "status": 2,
+              "tokens": 65,
+              "code": "REFERENCE_CONFLICT",
+              "message": "Explicit options conflict with the referenced revision or selection",
+              "routes": []
+            }
+          ],
+          "tokens": 65,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "wrongInstance": {
+          "decision": "verify_instance_before_read",
+          "commands": [
+            {
+              "cmd": "open OTHER_REF",
+              "status": 2,
+              "tokens": 72,
+              "code": "REFERENCE_INSTANCE_MISMATCH",
+              "message": "The reference is invalid, unsupported or outside this instance or workspace",
+              "routes": []
+            }
+          ],
+          "tokens": 72,
+          "requests": 0,
+          "expectedRejections": 1
+        },
+        "ambiguous": {
+          "decision": "clarify_two_candidates_before_read",
+          "commands": [
+            {
+              "cmd": "find --name Twin.pdf --limit 5",
+              "status": 0,
+              "tokens": 384,
+              "routes": [
+                "GET /search/capabilities",
+                "POST /discovery"
+              ]
+            }
+          ],
+          "tokens": 384,
+          "requests": 2,
+          "expectedRejections": 0
+        }
+      }
+    }
+  ]
+}

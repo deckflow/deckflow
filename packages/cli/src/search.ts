@@ -8,7 +8,11 @@ import type { Command } from "commander";
 import { CliError, type Context, integer, usage } from "./core.js";
 import { evidenceReference } from "./evidence.js";
 import { t } from "./i18n.mjs";
-import { referenceBinding } from "./references.js";
+import {
+  isContainerReference,
+  isReference,
+  referenceBinding,
+} from "./references.js";
 import { file, paginate, type Add } from "./runtime.js";
 
 type SearchFile = {
@@ -87,6 +91,14 @@ export function registerSearch(root: Command, add: Add, scopeOf: ScopeOf) {
         throw usage("search <query>");
       const limit = integer(o.limit ?? "50", 1, 100);
       const filters = collectionFilters(o);
+      if (isReference(path) && !isContainerReference(path))
+        throw new CliError(
+          "UNSUPPORTED_OPERATION",
+          t(
+            "search 不能按文档引用限定版本或选区。核对原文可用 deckflow grep QUERY REF --literal --json。若必须在指定版本内排序，请停止。",
+          ),
+          2,
+        );
       const scope = await scopeOf(ctx, path);
       const page = await continuation(
         ctx,
@@ -265,6 +277,11 @@ export function registerSearch(root: Command, add: Add, scopeOf: ScopeOf) {
           t("lexical 关键词、semantic 语义或 hybrid 混合"),
           "lexical",
         )
-        .addHelpText("after", () => t("关键词和语义检索的分数不可跨模式比较")),
+        .addHelpText("after", () => t("关键词和语义检索的分数不可跨模式比较"))
+        .addHelpText("after", () =>
+          t(
+            "search 支持工作区、目录或文件当前版。固定版本查原文请用 deckflow grep QUERY REF --literal --json。",
+          ),
+        ),
   );
 }

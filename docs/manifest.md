@@ -2,7 +2,24 @@
 
 [English](manifest.en.md) · [工作区归档](archive.md) · [问答](ask.md)
 
-只想查找文件时每页能取多少条？运行 `deckflow find --help`，在 `--limit` 行查看范围 1–100、默认值 50。脚本可用 `deckflow capabilities find --json` 查询这条命令。
+查找文件时每页能取多少条？运行 `deckflow find --help`，在 `--limit` 行查看范围 1–100、默认值 50。脚本可用 `deckflow schema find --compact --json` 获取参数、规则与返回字段。
+
+## 按需查询
+
+已知命令时直接查询该命令。只想知道有哪些入口时，用 `deckflow capabilities --compact --json`。以下命令均可离线运行。
+
+```sh
+deckflow schema find --compact --json
+deckflow schema cat --compact --json
+deckflow capabilities --compact --json
+deckflow capabilities app --compact --json
+```
+
+两条命令都支持 `--compact --json`。未指定命令或选中分组时，`data.compact` 为 `index`，只列下一层。指定分组时也包含分组本身。目录条目用于选择命令，执行前按需查询叶命令。单命令结果标为 `command`，保留权限、潜在收费和参数限制。`schema` 还保留条件规则、输出通道、结果和退出码。离线结果不代表已获授权。
+
+精简选项省略内部 `key`。缺省时 `required` 和 `variadic` 为 false，`supported` 为 true，`conflicts` 为空，`value_required` 对布尔项为 false、其余为 true。通用错误结构、外层信封与预检结构请去掉 `--compact` 查询。旧版不支持时也可去掉此选项，保留命令名。
+
+## 完整查询
 
 ```sh
 deckflow capabilities --json

@@ -1,4 +1,14 @@
 declare const messages: {
+  "仅输出可复用引用与必要状态，需 --json": string;
+  "--refs-only 不能与 --compact 或 --fields 同时使用": string;
+  "--compact 需要 --json": string;
+  "只看一层命令目录或单条命令的精简参数，需 --json": string;
+  "search 不能按文档引用限定版本或选区。核对原文可用 deckflow grep QUERY REF --literal --json。若必须在指定版本内排序，请停止。": string;
+  "search 支持工作区、目录或文件当前版。固定版本查原文请用 deckflow grep QUERY REF --literal --json。": string;
+  "多文件不支持正文预算。保留每个引用，逐份运行 deckflow cat REF --max-chars 500 --json。": string;
+  "全局选项见 deckflow --help": string;
+  "view 核对页图，open 获取同位置链接。": string;
+  "查看单条命令用 deckflow find --help 或 deckflow schema find --json --compact。": string;
   "执行回执为 full 或 summary，默认 full": string;
   "旧服务未声明名称和 MIME 分页支持，正在按目录遍历。": string;
   "按名称和 MIME 分页查找": string;
@@ -34,7 +44,6 @@ declare const messages: {
   "不支持指定 MIME 类型，服务端会自动探测。请省略 --type": string;
   "grep 匹配原文，search 返回已有证据，ask 基于指定资料作答，成功回答会计费。": string;
   "ls 列出成员，find 按属性查找，grep 匹配原文，search 按相关性检索，ask 根据证据回答，成功回答会计费。": string;
-  "查看单条命令的参数，请用 deckflow find --help 或 deckflow schema find --json 等。": string;
   "ok=true 表示请求成功。只有 data.status=answered 才有答案。若为 no_answer，请检查 reason。": string;
   "coverage.completeness=partial 表示只覆盖部分资料。重试同一问题和范围时复用原来的 --idempotency-key。": string;
   "批量计划已变化，请重新预检": string;

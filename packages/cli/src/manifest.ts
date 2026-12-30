@@ -415,6 +415,8 @@ function conflicts(id: string) {
     "app.create": [["--source-ref", "--input"]],
   };
   const rules = pairs[id] ?? [];
+  if (id === "find" || id === "ls")
+    rules.push(["--refs-only", "--compact", "--fields"]);
   if (["open", "cat", "grep", "ask", "view"].includes(id)) {
     rules.push(
       ["--line", "--lines"],
@@ -595,6 +597,13 @@ function rules(id: string, flags: Set<string>) {
       { if_any: ["--page", "--sheet"], require: ["--inside"] },
       { if_any: ["--inside"], enum: { "--type": ["image", "table", "chart"] } },
     ],
+    search: [
+      {
+        scope: ["space", "folder", "current_file"],
+        document_reference: false,
+        pinned_literal: ["grep", "<query>", "<ref>", "--literal"],
+      },
+    ],
     cat: [
       {
         if_multiple: "file",
@@ -687,7 +696,9 @@ function rules(id: string, flags: Set<string>) {
     });
   if (flags.has("--compact"))
     list.push({
-      if_any: ["--compact", "--fields"],
+      if_any: ["--compact", "--fields", "--refs-only"].filter((f) =>
+        flags.has(f),
+      ),
       require: ["--json"],
       ...(id === "info" ? { forbid: ["--permissions"] } : {}),
     });
@@ -790,6 +801,7 @@ const exportResult = {
     cli_version: string,
     commands: array,
     global_options: array,
+    compact: { enum: ["index", "command"] },
   },
 };
 // JSON payloads also have dry-run and partial variants. Leave unknown backend fields open.
@@ -822,15 +834,25 @@ function resultSchema(id: string) {
         ...listResult,
         properties: { ...listResult.properties, ...budgetFields },
       };
+    case "ls":
     case "find":
       return {
         ...listResult,
         properties: {
           ...listResult.properties,
-          discovery: { enum: ["paged", "legacy"] },
+          ...(id === "find"
+            ? { discovery: { enum: ["paged", "legacy"] } }
+            : {}),
+          items: {
+            ...array,
+            items: objectResult({
+              ...objectFields,
+              ref_status: string,
+              currentRevisionId: textOrNull,
+            }),
+          },
         },
       };
-    case "ls":
     case "version.ls":
     case "ws.ls":
     case "ws.members":
@@ -1240,14 +1262,42 @@ function exitSchema(id: string) {
     }),
   };
 }
+// Omit only documented defaults. In particular, false can be a meaningful
+// default, and supported=false must survive even for a boolean option.
+function compactOption(info: ReturnType<typeof optionInfo>) {
+  const {
+    required,
+    value_required,
+    variadic,
+    supported,
+    conflicts,
+    key: _key,
+    ...rest
+  } = info;
+  return {
+    ...rest,
+    ...(required && { required }),
+    ...(value_required !== (info.type !== "boolean") && { value_required }),
+    ...(variadic && { variadic }),
+    ...(!supported && { supported }),
+    ...(conflicts.length && { conflicts }),
+  };
+}
+
 function manifest(
   root: Command,
   view: "capabilities" | "schema",
   input: string[],
+  compact: boolean,
 ) {
   const selector = input.flat().join(".").trim().replace(/\s+/g, ".");
   if (input.flat().length && !selector) throw usage(t("请指定有效命令"));
   const all: { id: string }[] = [];
+  let index = compact && !selector;
+  const option = (id: string, o: Option, flags: Set<string>) => {
+    const info = optionInfo(id, o, flags);
+    return compact ? compactOption(info) : info;
+  };
   const global = new Set(
     root.options.filter((o) => o.long && !o.hidden).map((o) => o.long!),
   );
@@ -1256,6 +1306,25 @@ function manifest(
     const implemented = isImplemented(cmd);
     const nameOf = (name: string) => (id ? id + "." + name : name);
     if (!selector || id === selector || id.startsWith(selector + ".")) {
+      if (compact && group && id === selector) index = true;
+      if (index && id !== selector) {
+        const { permissions, may_charge, charge_types } = condition(
+          id,
+          implemented,
+        );
+        const entry = group
+          ? { id, kind: "group", implemented }
+          : {
+              id,
+              kind: "command",
+              implemented,
+              permissions,
+              may_charge,
+              charge_types,
+            };
+        all.push(entry);
+        return;
+      }
       const options = cmd.options.filter((o) => !o.hidden);
       const flags = new Set([
         ...global,
@@ -1297,7 +1366,7 @@ function manifest(
               : {}),
           };
         }),
-        options: options.map((o) => optionInfo(id, o, flags)),
+        options: options.map((o) => option(id, o, flags)),
         ...(view === "schema" && !group
           ? {
               rules: rules(id, flags),
@@ -1317,7 +1386,9 @@ function manifest(
                         }),
                       },
                     }
-                  : envelopes.failure.properties.error,
+                  : compact
+                    ? undefined
+                    : envelopes.failure.properties.error,
               exit_codes: exitSchema(id),
               channels: {
                 json: {
@@ -1338,13 +1409,15 @@ function manifest(
   return {
     schema_version: 1,
     cli_version: root.version(),
+    ...(compact ? { compact: index ? "index" : "command" } : {}),
     commands: all,
     global_options: root.options
       .filter((o) => !o.hidden && o.long !== "--version")
-      .map((o) => optionInfo("", o, global)),
-    ...(view === "schema"
-      ? { envelopes, exit_codes: exitCodes, preflight }
-      : {}),
+      .map((o) => option("", o, global)),
+    ...(view === "schema" &&
+      (compact
+        ? { exit_codes: exitCodes }
+        : { envelopes, exit_codes: exitCodes, preflight })),
   };
 }
 
@@ -1356,16 +1429,25 @@ export function registerManifest(root: Command, add: Add) {
       view === "schema"
         ? t("离线查看命令参数和结果结构")
         : t("离线查看客户端能力、权限与潜在费用"),
-      async (_ctx, args) => manifest(root, view, args),
+      async (ctx, args, options) => {
+        if (options.compact && !ctx.opts.json)
+          throw usage(t("--compact 需要 --json"));
+        return manifest(root, view, args, !!options.compact);
+      },
       (c) =>
-        c.addHelpText(
-          "after",
-          "\n  deckflow " +
-            view +
-            " --json\n  deckflow " +
-            view +
-            " app create --json\n",
-        ),
+        c
+          .option(
+            "--compact",
+            t("只看一层命令目录或单条命令的精简参数，需 --json"),
+          )
+          .addHelpText(
+            "after",
+            "\n  deckflow " +
+              view +
+              " find --compact --json\n  deckflow " +
+              view +
+              " app create --json\n",
+          ),
     );
   }
 }

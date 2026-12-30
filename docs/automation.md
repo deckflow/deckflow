@@ -2,7 +2,9 @@
 
 **中文** | [English](automation.en.md)
 
-按[查找文件的 Skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) 操作时，先查看可用空间。在运行第二条命令之前，设置已授权的 `DECKFLOW_WORKSPACE`。
+已知授权空间和命令时直接执行。只缺参数时先看 `deckflow find --help` 或[单命令契约](manifest.md) `deckflow schema find --compact --json`。查文件属性用 `find`，排序检索当前版用 `search`，固定版本核对原文用 `grep --literal`。查看页图用 `view`，获取同一位置的链接用 `open`。保留命中引用中的版本、选区和实例。
+
+按[查找文件的 Skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) 操作且工作区尚未确定时，先查看可用空间。在运行第二条命令之前，设置已授权的 `DECKFLOW_WORKSPACE`。
 
 ```sh
 deckflow --no-input --json ws ls

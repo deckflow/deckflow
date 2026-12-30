@@ -2,7 +2,24 @@
 
 [中文](manifest.md) · [Workspace archives](archive.en.md) · [Questions](ask.en.md)
 
-For the file search page size, run `deckflow find --help`. The `--limit` line shows the range of 1–100 and the default of 50. For scripts, use `deckflow capabilities find --json` to query this command alone.
+For the file search page size, run `deckflow find --help`. The `--limit` line shows the range of 1–100 and the default of 50. Scripts can use `deckflow schema find --compact --json` to get parameters, rules and result fields.
+
+## Look up one command
+
+If you know the command, query it directly. To discover entry points, use `deckflow capabilities --compact --json`. These examples all work offline.
+
+```sh
+deckflow schema find --compact --json
+deckflow schema cat --compact --json
+deckflow capabilities --compact --json
+deckflow capabilities app --compact --json
+```
+
+Both commands accept `--compact --json`. With no selector or a group, `data.compact` is `index` and lists only the next level, plus the selected group itself. Use the index to choose a command. A leaf query returns `command` with permissions, possible charges and argument constraints. The compact schema also retains conditional rules, output channels, result structure and exit codes. Offline results cannot establish authorization.
+
+Compact options omit the internal `key`. Missing `required` and `variadic` default to false, `supported` to true and `conflicts` to an empty array. An omitted `value_required` is false for booleans and true otherwise. Remove `--compact` to inspect shared error fields, envelopes and preflight structures, or for an older client. Keep the command selector.
+
+## Full schemas
 
 ```sh
 deckflow capabilities --json

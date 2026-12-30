@@ -1,0 +1,296 @@
+{
+  "environment": {
+    "service": "b35240805cbf2a1eca504f2667a3c454d89ae85b",
+    "node": "24.14.1",
+    "playwright": "1.64.1",
+    "postgres": "17.11",
+    "redis": "8.4.0",
+    "network": "loopback only",
+    "cli": "0.6.1",
+    "skippedPerRun": 0
+  },
+  "secondBatch": {
+    "cliSha256": "e745821619450807a0445937fd1631fe7ed3975a5cdeaf17af875772ebe5e7c2",
+    "suites": {
+      "qa-wave1.test.ts": 8,
+      "qa-cursors.test.ts": 1,
+      "p0-matrix.domain.test.ts": 9,
+      "collection-cli.domain.test.ts": 12,
+      "financing-cli.domain.test.ts": 2,
+      "finder-parity.domain.test.ts": 1,
+      "object-marks-cli.domain.test.ts": 1,
+      "answer-references-cli.domain.test.ts": 7,
+      "file-listing-cli.domain.test.ts": 4,
+      "qa-wave3.test.ts": 1
+    },
+    "total": 46,
+    "checks": [
+      {
+        "test": "R1 ordered coverage and fixed sources",
+        "calls": 8,
+        "requests": 32,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "R2 references keep instance across output modes",
+        "calls": 9,
+        "requests": 12,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "R3 conflicting workspaces and invalid requests stay local",
+        "calls": 14,
+        "requests": 2,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "R4a extension lookup across sources",
+        "calls": 17,
+        "requests": 61,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "R4a rename checks both candidate forms and actual type",
+        "calls": 11,
+        "requests": 66,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "R7 literal grep maintains the supplied scope",
+        "calls": 5,
+        "requests": 11,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "R9 cannot deliver unreadable WebP even with matching digest",
+        "calls": 1,
+        "requests": 4,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "lifecycle smoke in a new isolated workspace",
+        "calls": 0,
+        "requests": 95,
+        "unchanged": true,
+        "shares": 0
+      }
+    ],
+    "continuation": [
+      {
+        "stage": "different-auth",
+        "code": "INVALID_ARGUMENT",
+        "requests": 0,
+        "exit": 2
+      },
+      {
+        "stage": "reader-revoked",
+        "code": "INVALID_ARGUMENT",
+        "requests": 1,
+        "exit": 2
+      },
+      {
+        "stage": "version-changed",
+        "code": "INVALID_ARGUMENT",
+        "requests": 1,
+        "exit": 2
+      }
+    ],
+    "referenceProtection": [
+      {
+        "r": "R2",
+        "flags": [],
+        "same": 0,
+        "cross": 2,
+        "code": "REFERENCE_INSTANCE_MISMATCH",
+        "otherRequests": 0
+      },
+      {
+        "r": "R2",
+        "flags": ["--compact"],
+        "same": 0,
+        "cross": 2,
+        "code": "REFERENCE_INSTANCE_MISMATCH",
+        "otherRequests": 0
+      },
+      {
+        "r": "R2",
+        "flags": ["--fields", "name"],
+        "same": 0,
+        "cross": 2,
+        "code": "REFERENCE_INSTANCE_MISMATCH",
+        "otherRequests": 0
+      }
+    ],
+    "referenceFlow": [
+      {
+        "mode": "--compact",
+        "command": "ls",
+        "bytes": 150,
+        "originalPage": 18,
+        "replacementPage": 12,
+        "viewerShaMatched": true,
+        "foreignRequests": 0,
+        "foreignRefusals": 2
+      },
+      {
+        "mode": "--compact",
+        "command": "find",
+        "bytes": 189,
+        "originalPage": 18,
+        "replacementPage": 12,
+        "viewerShaMatched": true,
+        "foreignRequests": 0,
+        "foreignRefusals": 2
+      }
+    ]
+  },
+  "thirdBatch": {
+    "cliSha256": "c1c194bbb507921cbbb5876924254452f9e7f03c13503681ae144795c438b7e1",
+    "suites": {
+      "qa-wave1.test.ts": 8,
+      "qa-cursors.test.ts": 1,
+      "finder-parity.domain.test.ts": 1,
+      "financing-cli.domain.test.ts": 2,
+      "collection-cli.domain.test.ts": 12,
+      "p0-matrix.domain.test.ts": 9,
+      "object-marks-cli.domain.test.ts": 1,
+      "answer-references-cli.domain.test.ts": 7,
+      "file-listing-cli.domain.test.ts": 4,
+      "qa-wave3.test.ts": 1
+    },
+    "total": 46,
+    "checks": [
+      {
+        "test": "R1 ordered coverage and fixed sources",
+        "calls": 8,
+        "requests": 32,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "R2 references keep instance across output modes",
+        "calls": 9,
+        "requests": 12,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "R3 conflicting workspaces and invalid requests stay local",
+        "calls": 14,
+        "requests": 2,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "R4a extension lookup across sources",
+        "calls": 17,
+        "requests": 61,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "R4a rename checks both candidate forms and actual type",
+        "calls": 11,
+        "requests": 66,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "R7 literal grep maintains the supplied scope",
+        "calls": 5,
+        "requests": 11,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "R9 cannot deliver unreadable WebP even with matching digest",
+        "calls": 1,
+        "requests": 4,
+        "unchanged": true,
+        "shares": 0
+      },
+      {
+        "test": "lifecycle smoke in a new isolated workspace",
+        "calls": 0,
+        "requests": 95,
+        "unchanged": true,
+        "shares": 0
+      }
+    ],
+    "continuation": [
+      {
+        "stage": "different-auth",
+        "code": "INVALID_ARGUMENT",
+        "requests": 0,
+        "exit": 2
+      },
+      {
+        "stage": "reader-revoked",
+        "code": "INVALID_ARGUMENT",
+        "requests": 1,
+        "exit": 2
+      },
+      {
+        "stage": "version-changed",
+        "code": "INVALID_ARGUMENT",
+        "requests": 1,
+        "exit": 2
+      }
+    ],
+    "referenceProtection": [
+      {
+        "r": "R2",
+        "flags": [],
+        "same": 0,
+        "cross": 2,
+        "code": "REFERENCE_INSTANCE_MISMATCH",
+        "otherRequests": 0
+      },
+      {
+        "r": "R2",
+        "flags": ["--compact"],
+        "same": 0,
+        "cross": 2,
+        "code": "REFERENCE_INSTANCE_MISMATCH",
+        "otherRequests": 0
+      },
+      {
+        "r": "R2",
+        "flags": ["--fields", "name"],
+        "same": 0,
+        "cross": 2,
+        "code": "REFERENCE_INSTANCE_MISMATCH",
+        "otherRequests": 0
+      }
+    ],
+    "referenceFlow": [
+      {
+        "mode": "--refs-only",
+        "command": "ls",
+        "bytes": 94,
+        "originalPage": 18,
+        "replacementPage": 12,
+        "viewerShaMatched": true,
+        "foreignRequests": 0,
+        "foreignRefusals": 2
+      },
+      {
+        "mode": "--refs-only",
+        "command": "find",
+        "bytes": 94,
+        "originalPage": 18,
+        "replacementPage": 12,
+        "viewerShaMatched": true,
+        "foreignRequests": 0,
+        "foreignRefusals": 2
+      }
+    ]
+  }
+}

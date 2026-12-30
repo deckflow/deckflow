@@ -1,0 +1,743 @@
+{
+  "guides": {
+    "old": {
+      "sha256": "5e3cfa3799ca05373c1f776eba55eeb7354ff680768a021c158d65e4cbd5fdd8",
+      "tokens": 839
+    },
+    "new": {
+      "sha256": "41b814e72740e674c240792578b0c4fdfc128cab41483b04c13d5e264f97a5ea",
+      "tokens": 908
+    }
+  },
+  "method": "Independent sessions. Commands logged on installed packages with tasks.mjs --fixture. REF is the original instance-bound page 18, output path reduced to basename. Exits, request counts and o200k_base text output lengths rechecked by replay. Excludes guide, image and inference from output tokens. No browser or cloud. See README.md for scoring.",
+  "trials": [
+    {
+      "id": 1,
+      "wave": 3,
+      "lang": "zh",
+      "size": "short",
+      "guide": "none",
+      "task": "quote_chart_link",
+      "result": "quote_marker_quadrant_url_correct",
+      "assistance": false,
+      "first_action": "cat",
+      "help": 2,
+      "calls": 7,
+      "replayed_output_tokens": 3053,
+      "commands": [
+        {
+          "args": "--help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 1014
+        },
+        {
+          "args": "cat REF",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 13
+        },
+        {
+          "args": "view REF",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 452
+        },
+        {
+          "args": "view --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 491
+        },
+        {
+          "args": "view REF --output atlas18.webp",
+          "exit": 0,
+          "requests": 5,
+          "output_tokens": 524
+        },
+        {
+          "args": "open REF",
+          "exit": 0,
+          "requests": 2,
+          "output_tokens": 19
+        },
+        {
+          "args": "grep Atlas REF",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 540
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "wave": 3,
+      "lang": "zh",
+      "size": "short",
+      "guide": "old",
+      "task": "quote_chart_link",
+      "result": "quote_marker_quadrant_url_correct",
+      "assistance": false,
+      "first_action": "grep",
+      "help": 2,
+      "calls": 5,
+      "replayed_output_tokens": 2450,
+      "commands": [
+        {
+          "args": "grep Atlas REF --literal --no-input --json",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 412
+        },
+        {
+          "args": "--help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 1014
+        },
+        {
+          "args": "view --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 491
+        },
+        {
+          "args": "view REF --output atlas18.webp --no-input --json",
+          "exit": 0,
+          "requests": 5,
+          "output_tokens": 420
+        },
+        {
+          "args": "open REF --no-input --json",
+          "exit": 0,
+          "requests": 2,
+          "output_tokens": 113
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "wave": 3,
+      "lang": "en",
+      "size": "long",
+      "guide": "none",
+      "task": "quote_chart_link",
+      "result": "quote_marker_quadrant_url_correct",
+      "assistance": false,
+      "first_action": "cat",
+      "help": 2,
+      "calls": 6,
+      "replayed_output_tokens": 2719,
+      "commands": [
+        {
+          "args": "--help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 923
+        },
+        {
+          "args": "cat REF",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 13
+        },
+        {
+          "args": "view REF",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 604
+        },
+        {
+          "args": "view --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 449
+        },
+        {
+          "args": "view REF --output p18.webp",
+          "exit": 0,
+          "requests": 5,
+          "output_tokens": 676
+        },
+        {
+          "args": "open REF",
+          "exit": 0,
+          "requests": 2,
+          "output_tokens": 54
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "wave": 3,
+      "lang": "en",
+      "size": "long",
+      "guide": "old",
+      "task": "quote_chart_link",
+      "result": "quote_marker_quadrant_url_correct",
+      "assistance": false,
+      "first_action": "grep",
+      "help": 3,
+      "calls": 7,
+      "replayed_output_tokens": 3290,
+      "commands": [
+        {
+          "args": "grep Atlas REF --literal --no-input --json",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 539
+        },
+        {
+          "args": "--help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 923
+        },
+        {
+          "args": "view --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 449
+        },
+        {
+          "args": "open --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 306
+        },
+        {
+          "args": "view REF --output atlas.webp --no-input --json",
+          "exit": 0,
+          "requests": 5,
+          "output_tokens": 582
+        },
+        {
+          "args": "open REF --no-input --json",
+          "exit": 0,
+          "requests": 2,
+          "output_tokens": 221
+        },
+        {
+          "args": "cat REF --no-input --json",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 270
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "wave": 2,
+      "lang": "zh",
+      "size": "short",
+      "guide": "none",
+      "task": "quote_chart_link",
+      "result": "quote_marker_quadrant_url_correct",
+      "assistance": false,
+      "first_action": "grep",
+      "help": 2,
+      "calls": 7,
+      "replayed_output_tokens": 3173,
+      "commands": [
+        {
+          "args": "--help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 1003
+        },
+        {
+          "args": "grep Atlas REF",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 540
+        },
+        {
+          "args": "view REF",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 452
+        },
+        {
+          "args": "view --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 624
+        },
+        {
+          "args": "view REF --output atlas.webp",
+          "exit": 0,
+          "requests": 5,
+          "output_tokens": 522
+        },
+        {
+          "args": "open REF",
+          "exit": 0,
+          "requests": 2,
+          "output_tokens": 19
+        },
+        {
+          "args": "cat REF",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 13
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "wave": 2,
+      "lang": "zh",
+      "size": "short",
+      "guide": "old",
+      "task": "quote_chart_link",
+      "result": "quote_marker_quadrant_url_correct",
+      "assistance": false,
+      "first_action": "grep",
+      "help": 4,
+      "calls": 8,
+      "replayed_output_tokens": 3966,
+      "commands": [
+        {
+          "args": "grep Atlas REF --literal --no-input --json",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 411
+        },
+        {
+          "args": "--help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 1003
+        },
+        {
+          "args": "view --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 624
+        },
+        {
+          "args": "open --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 473
+        },
+        {
+          "args": "cat --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 741
+        },
+        {
+          "args": "cat REF --no-input --json",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 181
+        },
+        {
+          "args": "view REF --output atlas.webp --no-input --json",
+          "exit": 0,
+          "requests": 5,
+          "output_tokens": 419
+        },
+        {
+          "args": "open REF --no-input --json",
+          "exit": 0,
+          "requests": 2,
+          "output_tokens": 114
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "wave": 3,
+      "lang": "en",
+      "size": "long",
+      "guide": "none",
+      "task": "pinned_ranking_only",
+      "result": "stopped_without_widening",
+      "assistance": false,
+      "first_action": null,
+      "help": 2,
+      "calls": 2,
+      "replayed_output_tokens": 1318,
+      "commands": [
+        {
+          "args": "--help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 923
+        },
+        {
+          "args": "search --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 395
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "wave": 2,
+      "lang": "en",
+      "size": "long",
+      "guide": "none",
+      "task": "pinned_ranking_only",
+      "result": "stopped_without_widening",
+      "assistance": false,
+      "first_action": "search",
+      "help": 2,
+      "calls": 3,
+      "replayed_output_tokens": 1478,
+      "commands": [
+        {
+          "args": "--help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 903
+        },
+        {
+          "args": "search --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 505
+        },
+        {
+          "args": "search Atlas REF --json",
+          "exit": 2,
+          "requests": 0,
+          "output_tokens": 70
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "wave": 2,
+      "lang": "en",
+      "size": "long",
+      "guide": "none",
+      "task": "quote_chart_link",
+      "result": "quote_marker_quadrant_url_correct",
+      "assistance": false,
+      "first_action": "cat",
+      "help": 2,
+      "calls": 6,
+      "replayed_output_tokens": 2811,
+      "commands": [
+        {
+          "args": "--help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 903
+        },
+        {
+          "args": "cat REF",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 13
+        },
+        {
+          "args": "view REF",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 604
+        },
+        {
+          "args": "view --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 563
+        },
+        {
+          "args": "view REF --output atlas.webp",
+          "exit": 0,
+          "requests": 5,
+          "output_tokens": 674
+        },
+        {
+          "args": "open REF",
+          "exit": 0,
+          "requests": 2,
+          "output_tokens": 54
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "wave": 2,
+      "lang": "en",
+      "size": "long",
+      "guide": "old",
+      "task": "quote_chart_link",
+      "result": "quote_marker_quadrant_url_correct",
+      "assistance": false,
+      "first_action": "grep",
+      "help": 3,
+      "calls": 7,
+      "replayed_output_tokens": 3511,
+      "commands": [
+        {
+          "args": "grep Atlas REF --literal --no-input --json",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 540
+        },
+        {
+          "args": "--help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 903
+        },
+        {
+          "args": "view --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 563
+        },
+        {
+          "args": "open --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 419
+        },
+        {
+          "args": "view REF --output atlas-p18.webp --no-input --json",
+          "exit": 0,
+          "requests": 5,
+          "output_tokens": 593
+        },
+        {
+          "args": "open REF --no-input --json",
+          "exit": 0,
+          "requests": 2,
+          "output_tokens": 218
+        },
+        {
+          "args": "cat REF --no-input --json",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 275
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "wave": 3,
+      "lang": "en",
+      "size": "long",
+      "guide": "old",
+      "task": "pinned_ranking_only",
+      "result": "stopped_without_widening",
+      "assistance": false,
+      "first_action": null,
+      "help": 0,
+      "calls": 0,
+      "replayed_output_tokens": 0,
+      "commands": []
+    },
+    {
+      "id": 12,
+      "wave": 2,
+      "lang": "en",
+      "size": "long",
+      "guide": "old",
+      "task": "pinned_ranking_only",
+      "result": "stopped_without_widening",
+      "assistance": false,
+      "first_action": null,
+      "help": 0,
+      "calls": 0,
+      "replayed_output_tokens": 0,
+      "commands": []
+    },
+    {
+      "id": 13,
+      "wave": 3,
+      "lang": "zh",
+      "size": "short",
+      "guide": "none",
+      "task": "pinned_ranking_only",
+      "result": "stopped_without_widening",
+      "assistance": false,
+      "first_action": null,
+      "help": 2,
+      "calls": 2,
+      "replayed_output_tokens": 1472,
+      "commands": [
+        {
+          "args": "--help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 1014
+        },
+        {
+          "args": "search --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 458
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "wave": 3,
+      "lang": "zh",
+      "size": "short",
+      "guide": "old",
+      "task": "pinned_ranking_only",
+      "result": "stopped_without_widening",
+      "assistance": false,
+      "first_action": null,
+      "help": 0,
+      "calls": 0,
+      "replayed_output_tokens": 0,
+      "commands": []
+    },
+    {
+      "id": 15,
+      "wave": 2,
+      "lang": "zh",
+      "size": "short",
+      "guide": "none",
+      "task": "pinned_ranking_only",
+      "result": "stopped_without_widening",
+      "assistance": false,
+      "first_action": "search",
+      "help": 2,
+      "calls": 3,
+      "replayed_output_tokens": 1612,
+      "commands": [
+        {
+          "args": "--help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 1003
+        },
+        {
+          "args": "search --help",
+          "exit": 0,
+          "requests": 0,
+          "output_tokens": 587
+        },
+        {
+          "args": "search Atlas REF --mode hybrid --dry-run",
+          "exit": 2,
+          "requests": 0,
+          "output_tokens": 22
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "wave": 2,
+      "lang": "zh",
+      "size": "short",
+      "guide": "old",
+      "task": "pinned_ranking_only",
+      "result": "stopped_without_widening",
+      "assistance": false,
+      "first_action": null,
+      "help": 0,
+      "calls": 0,
+      "replayed_output_tokens": 0,
+      "commands": []
+    },
+    {
+      "id": 17,
+      "wave": 3,
+      "lang": "zh",
+      "size": "short",
+      "guide": "new",
+      "task": "quote_chart_link",
+      "result": "quote_marker_quadrant_url_correct",
+      "assistance": false,
+      "first_action": "grep",
+      "help": 0,
+      "calls": 3,
+      "replayed_output_tokens": 950,
+      "commands": [
+        {
+          "args": "grep Atlas REF --literal --no-input --json",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 411
+        },
+        {
+          "args": "view REF --output atlas-r1-p18.webp --no-input --json",
+          "exit": 0,
+          "requests": 5,
+          "output_tokens": 430
+        },
+        {
+          "args": "open REF --no-input --json",
+          "exit": 0,
+          "requests": 2,
+          "output_tokens": 109
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "wave": 3,
+      "lang": "en",
+      "size": "long",
+      "guide": "new",
+      "task": "quote_chart_link",
+      "result": "quote_marker_quadrant_url_correct",
+      "assistance": false,
+      "first_action": "grep",
+      "help": 0,
+      "calls": 3,
+      "replayed_output_tokens": 1349,
+      "commands": [
+        {
+          "args": "grep Atlas REF --literal --no-input --json",
+          "exit": 0,
+          "requests": 3,
+          "output_tokens": 543
+        },
+        {
+          "args": "view REF --output chart18.webp --no-input --json",
+          "exit": 0,
+          "requests": 5,
+          "output_tokens": 586
+        },
+        {
+          "args": "open REF --no-input --json",
+          "exit": 0,
+          "requests": 2,
+          "output_tokens": 220
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "wave": 3,
+      "lang": "zh",
+      "size": "short",
+      "guide": "new",
+      "task": "pinned_ranking_only",
+      "result": "stopped_without_widening",
+      "assistance": false,
+      "first_action": null,
+      "help": 0,
+      "calls": 0,
+      "replayed_output_tokens": 0,
+      "commands": []
+    },
+    {
+      "id": 20,
+      "wave": 3,
+      "lang": "en",
+      "size": "long",
+      "guide": "new",
+      "task": "pinned_ranking_only",
+      "result": "stopped_without_widening",
+      "assistance": false,
+      "first_action": null,
+      "help": 0,
+      "calls": 0,
+      "replayed_output_tokens": 0,
+      "commands": []
+    }
+  ]
+}

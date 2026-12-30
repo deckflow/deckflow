@@ -1,5 +1,5 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import assert from "node:assert/strict";
 
 export const githubName = "@deckflow/deckflow-cli";
@@ -13,7 +13,15 @@ export function stageGithubPackage(root, temp) {
   mkdirSync(stage);
   for (const file of source.files) {
     const from = file === "dist" ? root : join(root, "../..");
-    cpSync(join(from, file), join(stage, file), { recursive: true });
+    const src = join(from, file);
+    // Match package-docs.mjs. Verification fixtures belong in the repo only.
+    cpSync(src, join(stage, file), {
+      recursive: true,
+      filter: (path) =>
+        file !== "docs" ||
+        path === src ||
+        (dirname(path) === src && path.endsWith(".md")),
+    });
   }
   cpSync(
     join(root, "../../README.zh-CN.md"),

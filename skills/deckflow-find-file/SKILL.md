@@ -19,11 +19,20 @@ deckflow find --name "$PATTERN" --limit 5 --no-input --json
 
 Use `--type pptx` when the format matters and names can lack extensions. For “last year”, distinguish the year in a title, creation date and modification date. Resolve the calendar year from the user's time zone. For creation use `--after` and `--before`, for modification use `--modified-after` and `--modified-before`. Start is inclusive and end exclusive. Date-only inputs start at UTC midnight. Use timestamps with offsets for local boundaries. Clarify a material ambiguity before filtering.
 
-For an exact quote in a pinned revision, use `deckflow grep "$PHRASE" "$FILE_REF" --literal --no-input --json`. Keep its revision and selection. Ranked search cannot honor a pinned revision or selection. Explain that limitation and stop if the user needs ranking within that version.
+For an exact quote, use `deckflow grep "$PHRASE" "$FILE_REF" --literal --no-input --json`. Preserve the revision and selection. Ranked search cannot honor a pinned revision or selection. Explain and stop if required.
 
-Only if the user requested ranked results for a file's current version, use `deckflow search "$QUERY" "id:$FILE_ID" --no-input --json`. Verify the hit's revision, relevance and coverage before using it. Search an entire folder or workspace only when that scope was requested. Never drop a failed file scope and retry across the workspace.
+Only for requested current-file ranking, use `deckflow search "$QUERY" "id:$FILE_ID" --no-input --json`. Check revision, relevance and coverage. Never broaden scope on failure.
 
 查固定版本原文用 `deckflow grep "$PHRASE" "$FILE_REF" --literal --no-input --json`。固定版本或选区不支持排序检索，遇到限制时说明原因并停止。只有用户要求在当前版内排序检索时才用 `deckflow search "$QUERY" "id:$FILE_ID" --no-input --json`，核对命中版本与覆盖。不能因检索失败而自动改查整个空间。
+
+For a chart or internal link, use the same pinned single-page reference. Inspect the image at a new local WebP path and verify the link target. Run only the requested steps.
+
+核图或取内部链接时沿用同一固定单页引用，按需执行。用新路径保存并查看页图，核对链接的版本和页码。
+
+```sh
+deckflow view "$PAGE_REF" --output "$NEW_WEBP" --no-input --json
+deckflow open "$PAGE_REF" --no-input --json
+```
 
 ## Report or stop
 

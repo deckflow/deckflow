@@ -1,4 +1,22 @@
 export default {
+  "仅输出可复用引用与必要状态，需 --json":
+    "Return reusable references and essential status only. Requires --json",
+  "--refs-only 不能与 --compact 或 --fields 同时使用":
+    "Use --refs-only without --compact or --fields",
+  "--compact 需要 --json": "--compact requires --json",
+  "只看一层命令目录或单条命令的精简参数，需 --json":
+    "List one level of commands or shorten one command's options. Requires --json",
+  "search 不能按文档引用限定版本或选区。核对原文可用 deckflow grep QUERY REF --literal --json。若必须在指定版本内排序，请停止。":
+    "search cannot rank a pinned document reference or selection. To check exact text, use deckflow grep QUERY REF --literal --json. Stop if ranking must stay within that revision.",
+  "search 支持工作区、目录或文件当前版。固定版本查原文请用 deckflow grep QUERY REF --literal --json。":
+    "Search a workspace, folder or current file. For exact text at a pinned revision, use deckflow grep QUERY REF --literal --json.",
+  "多文件不支持正文预算。保留每个引用，逐份运行 deckflow cat REF --max-chars 500 --json。":
+    "Content budgets require one input. Keep each reference and run deckflow cat REF --max-chars 500 --json separately.",
+  "全局选项见 deckflow --help": "See deckflow --help for global options",
+  "view 核对页图，open 获取同位置链接。":
+    "Use view to check a page image and open to get a link to the same location.",
+  "查看单条命令用 deckflow find --help 或 deckflow schema find --json --compact。":
+    "For one command, try deckflow find --help or deckflow schema find --json --compact.",
   "执行回执为 full 或 summary，默认 full":
     "Return a full or summary execution receipt (default full)",
   "旧服务未声明名称和 MIME 分页支持，正在按目录遍历。":
@@ -58,8 +76,6 @@ export default {
     "grep matches text, search returns existing evidence, and ask answers from selected sources. Successful answers incur a charge.",
   "ls 列出成员，find 按属性查找，grep 匹配原文，search 按相关性检索，ask 根据证据回答，成功回答会计费。":
     "ls lists members, find filters metadata, grep matches text, search ranks evidence, and ask answers from evidence. Successful answers incur a charge.",
-  "查看单条命令的参数，请用 deckflow find --help 或 deckflow schema find --json 等。":
-    "For one command, try deckflow find --help or deckflow schema find --json.",
   "ok=true 表示请求成功。只有 data.status=answered 才有答案。若为 no_answer，请检查 reason。":
     "ok=true means the request succeeded. Only data.status=answered indicates an answer. For no_answer, check reason.",
   "coverage.completeness=partial 表示只覆盖部分资料。重试同一问题和范围时复用原来的 --idempotency-key。":

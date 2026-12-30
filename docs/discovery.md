@@ -97,7 +97,9 @@ deckflow ls / --recursive --limit 50 --json
 
 `ls`、`find`、`info`、`grep`、`search`、`ask` 支持 `--compact --json`。例如 `deckflow ls / --limit 20 --compact --json`。用 `--fields name,updatedAt` 自选字段，参见对应命令 schema 中的 `allowed_fields`。仅返回有值的所选字段及必要的对象标识、定位、范围、覆盖、续页、警告和费用信息。权限查询使用完整输出，预检不会因精简而省略风险。
 
-精简结果保留[引用已有的实例绑定](references.md#uri-与身份校验)。缺少 `?instance=` 的引用只在确认过的原服务使用，交接时另记服务地址。检索结果按命中 ID 关联证据，没有服务端 ID 时使用页内序号。问答中 `citations` 和 `verification` 以 ID 指向 `evidence`。按需选择 `diagnostics` 只保留允许的诊断字段。省略两个选项保留原始完整契约，分享前须脱敏。
+只需把引用交给下一条命令时，用 `deckflow ls / --limit 20 --refs-only --json` 或 `deckflow find / --name '*.pdf' --refs-only --json`。检查 `partial`、`coverage`、`next_cursor` 和每项的 `ref`。绑定实例的目录和固定版本文件会省略引用中重复的 `id`。没有固定版本时保留 ID，文件级引用指向当前内容。若 `ref` 为空，先核对该项状态。此模式不能与 `--compact` 或 `--fields` 混用。
+
+精简结果保留[引用已有的实例绑定](references.md#uri-与身份校验)。缺少 `?instance=` 的引用只在确认过的原服务使用，交接时另记服务地址。检索结果按命中 ID 关联证据，没有服务端 ID 时使用页内序号。问答中 `citations` 和 `verification` 以 ID 指向 `evidence`。按需选择 `diagnostics` 只保留允许的诊断字段。省略精简选项保留原始完整契约，分享前须脱敏。
 
 固定样本见 `tests/projection.test.ts`。用 js-tiktoken 1.0.21 的 o200k_base 计完整标准输出，包含请求 ID、游标和换行。保留实例后，短 ID 回环样本五次测量的中位数为单文件 142、20 项列表 988、10 条短证据 1,247 tokens。改用 24 位十六进制 ID 后，列表为 1,761 tokens。实例地址、请求 ID 和内容长度会影响结果。
 
