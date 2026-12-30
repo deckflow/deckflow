@@ -91,6 +91,7 @@ const charges: Record<string, string[]> = {
   "version.restore": ["storage"],
 };
 const formats: Record<string, [string[], string[]]> = {
+  "version.token": [["workspace_file"], ["version_token"]],
   "app.convert": [["docx", "keynote"], ["pdf"]],
   "app.render": [["pptx", "docx", "pdf", "keynote"], ["webp"]],
   "app.create": [["workspace_reference", "local_file", "http_url"], ["job"]],
@@ -765,6 +766,8 @@ function resultSchema(id: string) {
     case "schema":
     case "capabilities":
       return exportResult;
+    case "version.token":
+      return objectResult({ file_id: string, version: string });
     case "search":
     case "grep":
       return {

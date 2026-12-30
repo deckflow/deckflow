@@ -3593,11 +3593,13 @@ it("issue 80: restore replays the original current-revision precondition", async
 });
 
 it.each([false, true])(
-  "issue 27: completed keyed uploads replay with version guard: %s",
+  "issues 27 and 145: completed keyed uploads replay with version guard: %s",
   async (guarded) => {
     await writeFile(join(temp, "source"), "fixture");
     let created = false;
     handler = (req, res, path) => {
+      if (req.method === "GET" && path.endsWith("/files/f1"))
+        return json(res, { ...sampleFile, name: "upload.txt" });
       if (path === "/signed") return res.end();
       if (path.includes("/upload-sessions"))
         return json(
@@ -3620,7 +3622,12 @@ it.each([false, true])(
         (path.endsWith("/files") || path.endsWith("/revisions"))
       ) {
         created = true;
-        return json(res, { ...sampleFile, name: "upload.txt" });
+        return json(
+          res,
+          guarded
+            ? { id: "r2" }
+            : { ...sampleFile, name: "upload.txt", currentRevisionId: "r2" },
+        );
       }
       if (path.endsWith("/spaces/ws")) return json(res, { regionId: "reg" });
       if (path.includes("/regions"))
@@ -3642,6 +3649,19 @@ it.each([false, true])(
         count: created || guarded ? 1 : 0,
       });
     };
+    let token: string | undefined;
+    if (guarded) {
+      const byPath = result(
+        await cli(["version", "token", "/upload.txt", "--json"]),
+      );
+      expect(byPath).toMatchObject({
+        file_id: "f1",
+        version: expect.any(String),
+      });
+      const byId = result(await cli(["version", "token", "id:f1", "--json"]));
+      expect(byId).toEqual(byPath);
+      token = byPath.version;
+    }
     const args = [
       "put",
       "source",
@@ -3649,22 +3669,14 @@ it.each([false, true])(
       "--idempotency-key",
       "same",
       "--json",
-      ...(guarded
-        ? [
-            "--force",
-            "--if-version",
-            Buffer.from(
-              JSON.stringify({
-                id: sampleFile.id,
-                row: sampleFile.rowVersion,
-                revision: sampleFile.currentRevisionId ?? null,
-              }),
-            ).toString("base64url"),
-          ]
-        : []),
+      ...(guarded ? ["--force", "--if-version", token!] : []),
     ];
-    expect(result(await cli(args)).fileId).toBe("f1");
-    expect(result(await cli(args)).fileId).toBe("f1");
+    if (guarded) result(await cli([...args, "--dry-run"]));
+    const first = result(await cli(args));
+    const second = result(await cli(args));
+    expect(first.fileId).toBe("f1");
+    expect(second.fileId).toBe(first.fileId);
+    expect(second.revisionId).toBe(first.revisionId);
     expect(
       requests.filter(
         (r) =>
@@ -3686,6 +3698,92 @@ it.each([false, true])(
     }
   },
 );
+it.each([false, true])(
+  "issue 142 new retries deduplicate bytes across temporary sources: stdin=%s",
+  async (stdin) => {
+    let created = false;
+    handler = (req, res, path) => {
+      if (path === "/signed") return res.end();
+      if (path.includes("/upload-sessions"))
+        return json(
+          res,
+          created
+            ? {
+                id: "up",
+                status: "committed",
+                targetFileId: "f1",
+                committedRevisionId: "r1",
+              }
+            : {
+                id: "up",
+                status: path.endsWith("/complete") ? "verified" : "pending",
+                upload: { url: base + "/signed", method: "PUT", headers: {} },
+              },
+        );
+      if (
+        req.method === "POST" &&
+        (path.endsWith("/files") || path.endsWith("/revisions"))
+      ) {
+        created = true;
+        return json(res, { ...sampleFile, name: "draft.txt" });
+      }
+      if (path.endsWith("/spaces/ws")) return json(res, { regionId: "reg" });
+      if (path.includes("/regions"))
+        return json(res, { rows: [{ id: "reg", capabilities: {} }], count: 1 });
+      if (path.includes("/folders")) return json(res, { rows: [], count: 0 });
+      return json(res, {
+        rows: created
+          ? [
+              {
+                ...sampleFile,
+                name: "draft.txt",
+                currentRevisionId: "r2",
+                rowVersion: 99,
+              },
+            ]
+          : [],
+        count: created ? 1 : 0,
+      });
+    };
+
+    const args = [
+      "new",
+      "/draft.txt",
+      ...(stdin ? ["--from-stdin"] : ["--content", "fixture"]),
+      "--idempotency-key",
+      "new-replay",
+      "--json",
+    ];
+    const first = result(await cli(args, {}, temp, "fixture"));
+    const preview = await cli([...args, "--dry-run"], {}, temp, "fixture");
+    expect(result(preview).target).toBe("/draft.txt");
+    expect(preview.stdout).not.toContain("deckflow-new-");
+    const second = result(await cli(args, {}, temp, "fixture"));
+    expect(second.fileId).toBe(first.fileId);
+    expect(second.revisionId).toBe(first.revisionId);
+    const changed = stdin
+      ? args
+      : args.map((x) => (x === "fixture" ? "changed" : x));
+    expect(result(await cli(changed, {}, temp, "changed"), 4).code).toBe(
+      "IDEMPOTENCY_CONFLICT",
+    );
+    expect(
+      result(
+        await cli(
+          args.map((x) => (x === "/draft.txt" ? "/other.txt" : x)),
+          {},
+          temp,
+          "fixture",
+        ),
+        4,
+      ).code,
+    ).toBe("IDEMPOTENCY_CONFLICT");
+    expect(
+      requests.filter((r) => r.method === "POST" && r.path.endsWith("/files")),
+    ).toHaveLength(1);
+  },
+);
+
 it("issue 27: keyed file copies reach backend replay despite existing targets", async () => {
   let created = false;
   const bodies: string[] = [];
@@ -4759,15 +4857,60 @@ it("uploads a tool file and reuses its private task token across processes", asy
 });
 
 it("previews tool submissions without uploading files or saving task secrets", async () => {
+  await writeFile(join(temp, "preview.png"), "fixture");
   const run = await cli([
     "app",
     "create",
     "ocr-media",
-    "missing.png",
+    "preview.png",
     "--dry-run",
     "--json",
   ]);
   expect(result(run)).toMatchObject({ dryRun: true, operation: "tool.create" });
+  expect(requests).toEqual([]);
+  expect(await readdir(temp)).not.toContain("deckflow");
+});
+
+it("issue 146 rejects explicitly empty app keys before any write or preview", async () => {
+  for (const args of [
+    ["app", "create", "ocr-media", "missing.png"],
+    ["app", "batch", "ocr-media"],
+    ["app", "delivery", "ocr-media", "job1"],
+  ])
+    for (const flag of ["--dry-run", "--yes"]) {
+      expect(
+        result(await cli([...args, "--idempotency-key=", flag, "--json"]), 2)
+          .code,
+      ).toBe("INVALID_ARGUMENT");
+    }
+  expect(requests).toEqual([]);
+});
+
+it("issues 144 and 147 validate explicit app inputs before confirmation", async () => {
+  await writeFile(join(temp, "image.png"), "fixture");
+  const input = JSON.stringify({
+    jobs: [{ file: "image.png" }, { file: "missing.png" }],
+  });
+  await writeFile(join(temp, "jobs.json"), input);
+  for (const flag of ["--dry-run", "--yes"]) {
+    for (const args of [
+      ["app", "create", "ocr-media", "missing.png"],
+      ["--no-input", "app", "batch", "ocr-media", "--input", "jobs.json"],
+      ["app", "batch", "ocr-media", "--input", "-", "--no-input"],
+    ]) {
+      const run = await cli([...args, flag, "--json"], {}, temp, input);
+      expect(result(run, 2).code).toBe("ENOENT");
+    }
+    const directory = await cli([
+      "app",
+      "create",
+      "ocr-media",
+      ".",
+      flag,
+      "--json",
+    ]);
+    expect(result(directory, 2).code).toBe("INVALID_ARGUMENT");
+  }
   expect(requests).toEqual([]);
   expect(await readdir(temp)).not.toContain("deckflow");
 });
@@ -5955,7 +6098,7 @@ describe("deckflow app jobs", () => {
     ]);
     expect(result(run, 2).code).toBe("ENOENT");
     expect(requests).toEqual([]);
-    expect(await readdir(join(temp, "deckflow", "tool-jobs"))).toEqual([]);
+    expect(await readdir(temp)).not.toContain("deckflow");
   });
 
   it("rejects misplaced options instead of submitting a job with defaults", async () => {
@@ -6263,10 +6406,11 @@ it("issue 159 rejects invalid pagination and dates before any request", async ()
 });
 
 it("issue 194 scopes invitations and app uploads before submitting anything", async () => {
+  await writeFile(join(temp, "slides.pptx"), "fixture");
   const env = { DECKFLOW_API_URL: base + "/a/", DECKFLOW_WORKSPACE: "ws_B" };
   for (const args of [
     ["ws", "invite", "bob@example.invalid", "--role", "teammate"],
-    ["app", "create", "compress-docs", "missing.pptx"],
+    ["app", "create", "compress-docs", "slides.pptx"],
   ]) {
     const plan = result(await cli([...args, "--dry-run", "--json"], env));
     expect(plan).toMatchObject({
@@ -6276,7 +6420,7 @@ it("issue 194 scopes invitations and app uploads before submitting anything", as
       target:
         args[0] === "ws"
           ? { workspace_id: "ws_B", email: "bob@example.invalid" }
-          : "missing.pptx",
+          : "slides.pptx",
       action_id: expect.stringMatching(/^[a-f0-9]{64}$/),
       cost: { status: args[0] === "ws" ? "free" : "unknown" },
       unverified: expect.arrayContaining(["authorization_at_execution"]),

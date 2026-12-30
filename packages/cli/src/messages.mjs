@@ -1,4 +1,6 @@
 export default {
+  读取条件写入的对象版本令牌:
+    "Read the object version token for conditional writes",
   "仅预检摘要，显示冲突、阻塞、权限影响及到期时间":
     "Summarize conflicts, blocked steps, access impact and expiry before confirmation",
   "只读本机保存的完整清单，不重新选择或执行":

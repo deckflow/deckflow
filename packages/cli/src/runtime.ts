@@ -1429,6 +1429,7 @@ export function commands(root: Command, register: Register) {
         name: d.name,
         key: o.idempotencyKey,
         targetId: d.target?.id,
+        sourceKind: o.generatedContent ? "new" : undefined,
         ifVersion: o.ifVersion,
       });
       if (recovered !== undefined) return recovered;
@@ -1447,6 +1448,7 @@ export function commands(root: Command, register: Register) {
         folder: d.parentId ?? "/",
         name: d.name,
         sourceName: o.generatedContent ? d.name : basename(local),
+        sourceKind: o.generatedContent ? "new" : undefined,
         resume: o.resume,
         idempotencyKey: o.idempotencyKey,
         ifVersion: o.ifVersion,
@@ -3042,6 +3044,15 @@ export function commands(root: Command, register: Register) {
     });
   }
   const version = root.command("version").description(t("文件历史"));
+  add(
+    version,
+    "token <file>",
+    t("读取条件写入的对象版本令牌"),
+    async (ctx, [path]) => {
+      const row = await file(ctx, path);
+      return { file_id: row.id, version: row.version };
+    },
+  );
   add(
     version,
     "ls <file>",

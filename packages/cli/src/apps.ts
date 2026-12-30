@@ -208,6 +208,11 @@ export async function runTask(
     const action_id = creating
       ? await confirmationId(ctx, plan, method, request)
       : undefined;
+    if (creating) {
+      for (const name of request.paths)
+        if (!(await stat(ctx.path(name))).isFile())
+          throw usage(t("请提供常规文件"));
+    }
     const preview = await ctx.confirm(
       method,
       { ...taskPreview(request), action_id },
@@ -228,7 +233,7 @@ export async function runTask(
   const release = await lockfile.lock(path, { realpath: false, retries: 10 });
   try {
     const state = (await readJson<TaskState>(path)) || {};
-    const key = idempotencyKey || randomUUID();
+    const key = idempotencyKey ?? randomUUID();
     const entry = state[creating ? key : request.params.jobId];
     const token =
       ctx.env.DECKFLOW_JOB_TOKEN ||

@@ -87,6 +87,7 @@ export async function folderPath(
 }
 
 type UploadState = {
+  sourceKind?: "new";
   ifVersion?: string;
   kind: "upload";
   credentialScope?: string;
@@ -460,6 +461,8 @@ export async function finishFile(
   return job.file;
 }
 export type UploadOptions = {
+  sourceKind?: "new";
+  resumePath?: string;
   ifVersion?: string;
   folder?: string;
   sourceName?: string;
@@ -493,6 +496,7 @@ export async function replayUpload(
     name: string;
     key: string;
     targetId?: string;
+    sourceKind?: "new";
     ifVersion?: string;
   },
 ) {
@@ -502,7 +506,8 @@ export async function replayUpload(
   const state = await loadOperation(ctx, id, "upload");
   if (
     state.ifVersion !== target.ifVersion ||
-    state.path !== ctx.path(local) ||
+    state.sourceKind !== target.sourceKind ||
+    (target.sourceKind !== "new" && state.path !== ctx.path(local)) ||
     (state.name ?? basename(state.path)) !== target.name ||
     (state.folderId ?? null) !== target.folderId ||
     (state.fileId && state.fileId !== target.targetId)
@@ -512,7 +517,10 @@ export async function replayUpload(
       t("幂等键已用于不同的上传请求"),
       6,
     );
-  return upload(ctx, undefined, { resume: id });
+  return upload(ctx, undefined, {
+    resume: id,
+    ...(target.sourceKind === "new" ? { resumePath: local } : {}),
+  });
 }
 export async function upload(
   ctx: Context,
@@ -526,25 +534,41 @@ export async function upload(
     if (local || fileId || opts.folder || opts.recursive || opts.createFolders)
       throw usage(t("--resume 不能与其他上传参数合用"));
     const state = await loadOperation(ctx, opts.resume, "upload");
+    if (opts.resumePath !== undefined) {
+      if (state.sourceKind !== "new")
+        throw usage(t("--resume 不能与其他上传参数合用"));
+      // Each invocation of new writes the same input to a fresh temporary file.
+      state.path = ctx.path(opts.resumePath);
+    }
     if (state.ttlSeconds !== undefined)
       throw unsupported(t("文档库已移除有效期，请重新上传文件"));
-    if (ctx.opts.dryRun) {
+    if (ctx.opts.dryRun || opts.resumePath !== undefined) {
       const current = await fingerprint(state.path);
-      if (current.bytes !== state.bytes || current.sha256 !== state.sha256)
+      if (current.bytes !== state.bytes || current.sha256 !== state.sha256) {
+        if (opts.resumePath !== undefined)
+          throw new CliError(
+            "IDEMPOTENCY_CONFLICT",
+            t("幂等键已用于不同的上传请求"),
+            6,
+          );
         throw new CliError("SOURCE_CHANGED", t("恢复上传的本地文件已变化"), 6);
+      }
+    }
+    if (ctx.opts.dryRun) {
       return {
         dryRun: true,
         operationId: opts.resume,
         fileId: state.fileId,
         name: state.name ?? basename(state.path),
-        path: state.path,
+        ...(state.sourceKind !== "new" && { path: state.path }),
         spaceId,
       };
     }
     return tracked(
       ctx,
       opts.resume,
-      () => transfer(ctx, api, opts.resume!, state, true),
+      () =>
+        transfer(ctx, api, opts.resume!, state, opts.resumePath === undefined),
       "deckflow put",
       () => ({ spaceId, uploadSessionId: state.sessionId }),
     );
@@ -689,6 +713,7 @@ export async function upload(
         throw usage(t("文件超过区域上传上限"));
       const state: UploadState = {
         kind: "upload",
+        sourceKind: opts.sourceKind,
         ifVersion: opts.ifVersion,
         credentialScope: await ctx.credentialScope(),
         endpoint: await ctx.apiUrl(),
@@ -715,7 +740,7 @@ export async function upload(
           "endpoint",
           "credentialScope",
           "spaceId",
-          "path",
+          "sourceKind",
           "bytes",
           "sha256",
           "folderId",
@@ -725,14 +750,18 @@ export async function upload(
           "expectedCurrentRevisionId",
           "ifVersion",
         ] as const;
-        if (previous && fields.some((key) => previous[key] !== state[key]))
+        if (
+          previous &&
+          ((state.sourceKind !== "new" && previous.path !== state.path) ||
+            fields.some((key) => previous[key] !== state[key]))
+        )
           throw new CliError(
             "IDEMPOTENCY_CONFLICT",
             t("幂等键已用于不同的上传请求，原续传记录已保留"),
             6,
             { operationId: id },
           );
-        if (previous) Object.assign(state, previous);
+        if (previous) Object.assign(state, previous, { path });
         else {
           state.documentMetadata = await probeDocument(
             path,

@@ -126,7 +126,11 @@ describe("issue 135 and issue 166 preflight", () => {
         "ws.invite",
         "free",
       ],
-      [["app", "create", "ocr-media", "missing.png"], "app.create", "unknown"],
+      [
+        ["app", "create", "render-web", "https://example.org"],
+        "app.create",
+        "unknown",
+      ],
     ] as const) {
       const plan = await client.data(...args, "--dry-run");
       expect(plan).toMatchObject({

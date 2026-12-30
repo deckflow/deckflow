@@ -29,7 +29,7 @@ Use `--lang en|zh|auto`, `DECKFLOW_LANG`, or `config set lang en|zh|auto` to sel
 | ws                    | ls/info/use, usage/quota/balance/members, invite/remove/role, edit --name, rm, deletion-status, cancel-deletion |
 | app                   | capabilities, convert --to pdf, render --to webp; --output creates managed files                                 |
 | jobs                  | status/result accept portable dfj1 handles; ls/cancel unsupported                                                |
-| version               | ls and restore --to REVISION_ID; restoring creates a new revision                                                |
+| version               | token, ls and restore --to REVISION_ID. Restoring creates a new revision                                                |
 | tag / star            | Manage workspace labels and personal stars                                                                       |
 | grant / revoke        | Review or change a member or role grant                                                                          |
 | recover               | Read the original task status and charges from an archive receipt. No submission or retry. |
@@ -68,7 +68,9 @@ Listings default to 50 entries; `--limit` accepts 1–100. Continue with `--curs
 
 `ls` entries include `id`, `name`, `kind`, `path`, `ref` and available `format` and `updatedAt` fields. Recursive output uses the same fields. Use `info` for full metadata. Object output (including `mkdir`, `mv`, `find` and directory copy previews) omits the internal `version` token. Full metadata retains `rowVersion` for backend concurrency control.
 
-`--if-version` accepts an object version token; stale revisions are not silently refreshed. `--dry-run` submits no jobs or resource writes. Permanent deletion and restoration require `--yes` or interactive confirmation. `--timeout` is positive integer seconds, default 30. `--wait-timeout` accepts a duration such as 10m, default 10m.
+Run `deckflow version token /report.pdf --json` or use `id:FILE_ID` and pass `data.version` to `--if-version`. Ordinary object listings omit this token. It covers both the object state and the content revision. The CLI never refreshes stale conditions automatically.
+
+`--dry-run` submits no jobs or resource writes. Permanent deletion and restoration require `--yes` or interactive confirmation. `--timeout` is positive integer seconds, default 30. `--wait-timeout` accepts a duration such as 10m, default 10m.
 
 Retrieve previews and artifacts using returned SDK method/params or artifact IDs. Server authorization still applies; no public share is created. Processing produces backend artifacts by default. Persisting multiple render outputs requires an existing output directory; existing paths always conflict.
 

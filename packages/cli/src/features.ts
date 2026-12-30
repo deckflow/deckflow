@@ -59,7 +59,11 @@ export function featureCommands(root: Command, register: Register) {
         );
     }
     for (const option of options) command.option(fields[option]);
-    register(command, run);
+    register(command, async (ctx, args, options) => {
+      if (options.idempotencyKey !== undefined && !options.idempotencyKey)
+        throw usage(t("--idempotency-key 不能为空"));
+      return run(ctx, args, options);
+    });
   };
   const invoke = async (
     ctx: Context,

@@ -1,4 +1,5 @@
 declare const messages: {
+  读取条件写入的对象版本令牌: string;
   "仅预检摘要，显示冲突、阻塞、权限影响及到期时间": string;
   "只读本机保存的完整清单，不重新选择或执行": string;
   "限制 JSON 正文或证据的 Unicode 码点数": string;

@@ -28,7 +28,7 @@
 | ws                    | ls/info/use、usage/quota/balance/members、invite/remove/role、edit --name、rm、deletion-status、cancel-deletion |
 | app                   | capabilities、convert --to pdf、render --to webp；指定 --output 才创建受管文件       |
 | jobs                  | status/result 接受返回的 dfj1 句柄，可跨机器查询；ls/cancel 不支持                   |
-| version               | ls、restore --to REVISION_ID；恢复创建新版本                                         |
+| version               | token、ls、restore --to REVISION_ID。恢复创建新版本                                         |
 | tag / star            | 管理空间标签与个人星标                                                               |
 | grant / revoke        | 预检或更改成员与角色授权                                                             |
 | recover               | 凭归档回执只读查询原任务状态和费用，不提交或重试任务 |
@@ -67,7 +67,9 @@ deckflow app convert /Reports/report.docx --to pdf --output /Reports/export.pdf 
 
 `ls` 返回 `id`、`name`、`kind`、`path`、`ref` 以及可用的 `format`、`updatedAt`。递归列表使用相同字段。通过 `info <object>` 获取完整元数据。对象输出（包括 `mkdir`、`mv`、`find` 和目录复制预演）均不输出内部 `version` 令牌。`rowVersion` 是后端并发控制字段，仍保留在完整元数据中。
 
-`--if-version` 使用对象版本令牌；过期版本不会自动刷新重试。`--dry-run` 不提交处理任务或写入资源。永久删除、版本恢复需要 `--yes` 或交互确认。`--timeout` 为正整数秒，默认 30；`--wait-timeout` 使用时长（例如 10m），默认 10m。
+运行 `deckflow version token /report.pdf --json`，将返回的 `data.version` 传给 `--if-version`。也可用 `id:FILE_ID` 指定文件。普通对象列表不显示此令牌。它同时包含对象状态和内容版本，过期后不会自动刷新重试。
+
+`--dry-run` 不提交处理任务或写入资源。永久删除、版本恢复需要 `--yes` 或交互确认。`--timeout` 为正整数秒，默认 30；`--wait-timeout` 使用时长（例如 10m），默认 10m。
 
 预览和产物通过返回的 SDK method/params 或 artifact ID 获取，访问仍由服务端授权；不创建公开分享。处理默认只产生后台 artifact，不自动创建受管文件。render 多产物持久化要求已有输出目录，已有路径始终冲突。
 
