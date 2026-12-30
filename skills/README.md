@@ -43,6 +43,10 @@ pnpm --dir packages/cli test tests/skills.test.ts
 
 To check an already installed build, set `DECKFLOW_TEST_BINARY` to its absolute `dist/cli.js` path and run `pnpm --dir packages/cli exec vitest run tests/skills.test.ts`. The copy checks exercise bundle structure. Agent discovery and image interpretation require a separate trial.
 
+`pnpm --dir packages/cli pack:check` repeats the skill checks against both locally installed package formats. It also compares each guide's CLI examples with the installed command schema. Skills remain separate from the npm downloads.
+
+两个本地安装包都要通过独立安装、命令示例与实际 CLI 契约回归。技能单独分发。回环测试不能证明新会话选用了技能，或模型实际看到了图像。
+
 ## Fresh-session comparison · 新会话对照
 
 1. Use an empty host profile as the control and a fresh profile containing only the task under test as the treatment. Check the host's effective skill list, including any inherited user or project skills. Work outside this checkout so the control cannot read the guides. Hold the CLI hash, model, tools, user access, fixtures and budget fixed.

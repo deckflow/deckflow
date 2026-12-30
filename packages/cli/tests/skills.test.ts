@@ -21,12 +21,16 @@ const matrix = [
   ["V", "deckflow-check-slides", "view"],
 ];
 it.each(matrix)(
-  "copies %s into an empty host with its runnable examples and complete evaluation set",
+  "copies %s (%s) into an empty host with its runnable examples and complete evaluation set",
   async (prefix, name, cmd) => {
     const home = await mkdtemp(join(tmpdir(), "skills-clean-"));
     try {
       const target = join(home, "skills", name);
       await cp(join(skills, name), target, { recursive: true });
+      expect(await readdir(join(home, "skills"))).toEqual([name]);
+      const index = await readFile(join(skills, "README.md"), "utf8");
+      expect(index).toContain(`[${name}](${name}/SKILL.md)`);
+      expect(index).toContain(`--skill ${name}`);
       const guide = await readFile(join(target, "SKILL.md"), "utf8");
       const ui = await readFile(join(target, "agents/openai.yaml"), "utf8");
       const records = await readFile(

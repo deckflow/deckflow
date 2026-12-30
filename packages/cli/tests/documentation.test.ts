@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join, resolve, dirname } from "node:path";
 import { describe, it, expect, afterEach } from "vitest";
 import { objectCLI } from "./object-cli.js";
@@ -84,6 +84,22 @@ afterEach(async () => {
   await client?.close();
 });
 describe("issue 167 packaged documentation", () => {
+  it("issue 214: checks independently installed skill examples against this CLI schema", async () => {
+    client = await objectCLI(() => undefined);
+    const schema = (await client.data("schema")) as Schema;
+    const skills = resolve("../../skills");
+    for (const dir of await readdir(skills, { withFileTypes: true })) {
+      if (!dir.isDirectory() || !dir.name.startsWith("deckflow-")) continue;
+      const guide = join(skills, dir.name, "SKILL.md");
+      const source = await readFile(guide, "utf8");
+      const inline = [...source.matchAll(/`(deckflow [^`\n]+)`/g)].map(
+        (match) => match[1],
+      );
+      expect(examples(source).length, guide).toBeGreaterThan(0);
+      validate(guide, [source, ...inline].join("\n"), schema);
+    }
+    expect(client.calls).toEqual([]);
+  });
   it.each(["zh", "en"])(
     "issue 203: matches visible actions, completions and migrations in %s",
     async (lang) => {
