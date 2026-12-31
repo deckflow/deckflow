@@ -24,6 +24,7 @@ it("checks the tag and public manifest before any registry operation", () => {
   }
   for (const override of [
     { name: "@deckflow/deckflow-cli" },
+    { license: undefined },
     { version: "0.0.0" },
     { publishConfig: { registry: "https://npm.pkg.github.com" } },
     { repository: { ...manifest.repository, directory: "packages/sdk" } },

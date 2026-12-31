@@ -4,7 +4,7 @@
 
 Find files in a cloud workspace, read previews, manage revisions and track processing jobs. Use the DeckFlow CLI in a terminal or CI, the JavaScript and TypeScript SDK in an app, or a task skill with your agent. This repository contains the workspace clients. The cloud service runs separately.
 
-[CLI source](https://github.com/deckflow/deckflow/tree/main/packages/cli) · [Find a file skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) · [JavaScript and TypeScript SDK](https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start) · [npm versions](https://www.npmjs.com/package/deckflow?activeTab=versions) · [Issues](https://github.com/deckflow/deckflow/issues)
+[Workspace API](https://developers.deckflow.com/api) · [CLI source](https://github.com/deckflow/deckflow/tree/main/packages/cli) · [Find a file skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) · [JavaScript and TypeScript SDK](https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start) · [npm versions](https://www.npmjs.com/package/deckflow?activeTab=versions) · [Issues](https://github.com/deckflow/deckflow/issues)
 
 Workspace operations require an authorized service connection. Searches send query text, uploads send file contents and processing may consume credits. For local work, use [DeckProbe](https://github.com/deckflow/deckprobe) to inspect files or [DeckUse](https://github.com/deckflow/deckuse) to edit Office documents.
 
@@ -45,34 +45,21 @@ An empty page can be a valid result. On failure, check the exit code and `error.
 
 ### Optional GitHub Packages installation
 
-Only use `@deckflow/deckflow-cli` for the GitHub Packages channel. Both packages provide the same `deckflow` command, so install one per global npm prefix. If you use that channel, configure package read access in your user `.npmrc` and supply the GitHub credential through the environment.
+Use `@deckflow/deckflow-cli` only if your organization provides it through GitHub Packages. It shares the `deckflow` command with the public CLI. Install one per global prefix. Set the read credential in your user `.npmrc` through an environment variable and select the registry for this command only. This keeps the public SDKs on npm.
 
 ```ini
-@deckflow:registry=https://npm.pkg.github.com
 //npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}
 ```
 
 ```sh
-npm install -g @deckflow/deckflow-cli
+npm install -g @deckflow/deckflow-cli --@deckflow:registry=https://npm.pkg.github.com/
 ```
 
 ## Remote MCP
 
-Connect an HTTP MCP client directly to one [hosted endpoint](https://docs.deckflow.com/platform/mcp/overview). No npm package or local server is required. For workspace search, use the CLI or SDK.
+The [MCP guide](https://developers.deckflow.com/mcp-guide) lists hosted document tools and connection instructions. These tools process files or URLs you submit and may use credits. Connect over HTTP, complete OAuth and check `tools/list` before sending a file. No npm package is required.
 
-| Task | Server URL | Tool to check |
-| --- | --- | --- |
-| Inspect a presentation | `https://mcp.deckflow.com/v1/pptx` | `inspect_pptx` |
-| Convert HTML to slides | `https://mcp.deckflow.com/v1/html2pptx` | `html_to_pptx` |
-| Convert files or run OCR | `https://mcp.deckflow.com/v1/tools` | `convert_file` or `ocr_image` |
-
-For example, register the presentation endpoint in Claude Code.
-
-```sh
-claude mcp add --transport http deckflow-pptx https://mcp.deckflow.com/v1/pptx
-```
-
-Complete OAuth in your client. Call `tools/list` and check for `inspect_pptx`. Discovery needs no document. If the tool is missing, verify the endpoint and authorization before continuing. Processing sends content to the cloud and may consume credits. Confirm permission and cost before submitting any file or URL.
+A dedicated DeckFlow workspace MCP server is not yet available. To search or read your library, use the CLI, SDK or [workspace API](https://developers.deckflow.com/api).
 
 ## Language
 
@@ -150,4 +137,4 @@ pnpm pack:cli
 
 ## License
 
-The CLI uses the [MIT License](https://github.com/deckflow/deckflow/blob/main/LICENSE). The [SDK manifest](https://github.com/deckflow/deckflow/blob/main/packages/sdk/package.json) retains its own `UNLICENSED` designation.
+The DeckFlow CLI, SDK and skills use the [MIT License](https://github.com/deckflow/deckflow/blob/main/LICENSE). Bundled third-party components retain their licenses and notices in the CLI package’s `dist/` directory.

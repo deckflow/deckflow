@@ -4,7 +4,7 @@
 
 在云端工作空间查找文件、读取预览、管理版本和跟踪处理任务。在终端或 CI 中使用 DeckFlow CLI，应用中使用 JavaScript 和 TypeScript SDK，Agent 可直接使用任务 Skill。本仓库维护工作空间客户端，云端服务单独运行。
 
-[CLI 源码](https://github.com/deckflow/deckflow/tree/main/packages/cli) · [文件查找 Skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) · [JavaScript 与 TypeScript SDK](https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start) · [npm 版本](https://www.npmjs.com/package/deckflow?activeTab=versions) · [反馈问题](https://github.com/deckflow/deckflow/issues)
+[工作空间 API](https://developers.deckflow.com/api) · [CLI 源码](https://github.com/deckflow/deckflow/tree/main/packages/cli) · [文件查找 Skill](https://github.com/deckflow/deckflow/blob/main/skills/deckflow-find-file/SKILL.md) · [JavaScript 与 TypeScript SDK](https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start) · [npm 版本](https://www.npmjs.com/package/deckflow?activeTab=versions) · [反馈问题](https://github.com/deckflow/deckflow/issues)
 
 访问工作空间需要授权，搜索会发送查询内容，上传会发送文件，处理任务可能消耗额度。需要在本地处理时，可用 [DeckProbe](https://github.com/deckflow/deckprobe) 检查文件，用 [DeckUse](https://github.com/deckflow/deckuse) 编辑 Office 文档。
 
@@ -45,34 +45,21 @@ deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --lim
 
 ### 可选的 GitHub Packages 渠道
 
-仅当使用 GitHub Packages 时才安装 `@deckflow/deckflow-cli`。两个渠道都提供 `deckflow` 命令，同一个全局安装目录只选一个渠道。使用 GitHub Packages 时，在用户级 `.npmrc` 中配置读取权限，通过环境变量注入 GitHub 凭据。
+仅当所在组织通过 GitHub Packages 提供 `@deckflow/deckflow-cli` 时才使用这个包。两个渠道都提供 `deckflow` 命令，同一个全局安装目录只选一个渠道。在用户级 `.npmrc` 中通过环境变量传入读取凭据，仅为本次安装指定仓库。这样公开的 SDK 仍从 npm 安装。
 
 ```ini
-@deckflow:registry=https://npm.pkg.github.com
 //npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}
 ```
 
 ```sh
-npm install -g @deckflow/deckflow-cli
+npm install -g @deckflow/deckflow-cli --@deckflow:registry=https://npm.pkg.github.com/
 ```
 
 ## 远程 MCP
 
-在支持 HTTP 的 MCP 客户端中直接添加一个[服务端点](https://docs.deckflow.com/platform/mcp/overview)，无需安装 npm 包或运行本地服务。工作空间检索使用 CLI 或 SDK。
+[MCP 指南](https://developers.deckflow.com/mcp-guide)列出了托管文档工具的服务地址和配置方法。这些工具只能处理你提交的文件或链接，可能消耗额度。通过 HTTP 连接并完成 OAuth 授权，用 `tools/list` 核对可用工具。无需安装 npm 包。
 
-| 任务 | 服务地址 | 核对工具 |
-| --- | --- | --- |
-| 检查演示文稿 | `https://mcp.deckflow.com/v1/pptx` | `inspect_pptx` |
-| 将 HTML 转为幻灯片 | `https://mcp.deckflow.com/v1/html2pptx` | `html_to_pptx` |
-| 转换文件或识别文字 | `https://mcp.deckflow.com/v1/tools` | `convert_file` 或 `ocr_image` |
-
-在 Claude Code 中可以这样添加演示文稿工具。
-
-```sh
-claude mcp add --transport http deckflow-pptx https://mcp.deckflow.com/v1/pptx
-```
-
-在客户端完成 OAuth 授权，调用 `tools/list` 并确认可以找到 `inspect_pptx`。检查工具列表无需上传文档。若未找到工具，先检查端点和授权。实际处理时会向云端发送内容，并可能消耗额度。提交文件或链接前请确认权限和费用。
+DeckFlow 工作空间专属 MCP 尚未上线。请通过 CLI、SDK 或[工作空间 API](https://developers.deckflow.com/api)查找和读取工作空间文件。
 
 ## 界面语言
 
@@ -158,4 +145,4 @@ pnpm pack:cli
 
 ## 许可证
 
-CLI 采用 [MIT 许可证](https://github.com/deckflow/deckflow/blob/main/LICENSE)。[SDK 清单](https://github.com/deckflow/deckflow/blob/main/packages/sdk/package.json) 沿用 `UNLICENSED` 标记。
+DeckFlow CLI、SDK 和 Skills 均采用 [MIT 许可证](https://github.com/deckflow/deckflow/blob/main/LICENSE)。CLI 随附的第三方组件保留各自的许可证和声明，详见安装包的 `dist/` 目录。

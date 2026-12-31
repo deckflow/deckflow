@@ -10,6 +10,7 @@ export function validatePackage(tag, manifest = source) {
   assert.match(tag, /^v\d+\.\d+\.\d+$/, "Expected a stable version tag.");
   assert.equal(tag, `v${source.version}`, "Tag and source version differ.");
   assert.equal(manifest.name, "deckflow");
+  assert.equal(manifest.license, "MIT");
   assert.equal(manifest.version, source.version);
   assert.equal(
     manifest.repository?.url,

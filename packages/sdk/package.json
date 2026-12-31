@@ -1,7 +1,7 @@
 {
   "name": "@deckflow/sdk",
-  "version": "0.5.2",
-  "description": "Typed JavaScript and TypeScript client for DeckBase workspace files, uploads and real-time events in Node.js and browsers.",
+  "version": "0.6.0",
+  "description": "JavaScript and TypeScript SDK for the DeckFlow workspace API. Search files, read document revisions, upload files and subscribe to events in Node.js or a browser.",
   "homepage": "https://github.com/deckflow/deckflow/tree/main/packages/sdk#quick-start",
   "repository": {
     "type": "git",
@@ -35,15 +35,16 @@
     "reference.schema.json",
     "reference.examples.json",
     "README.md",
-    "README-zh-CN.md"
+    "README-zh-CN.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=22.12.0"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "keywords": [
     "deckflow",
-    "deckbase",
+    "workspace",
     "sdk",
     "typescript",
     "nodejs",
