@@ -28,6 +28,7 @@ afterEach(() => {
 function run(args: string[], env: NodeJS.ProcessEnv = {}) {
   return spawnSync(process.execPath, [resolve("dist/cli.js"), ...args], {
     encoding: "utf8",
+    timeout: 5_000,
     env: {
       ...process.env,
       HOME: home,
@@ -138,7 +139,10 @@ it.each(["en", "zh"])(
         lang,
         "--help",
       ]);
-      expect(result.status, result.stderr).toBe(0);
+      expect(
+        result.status,
+        command + ": " + (result.error?.message ?? result.stderr),
+      ).toBe(0);
       expect(result.stdout).toContain(lang === "en" ? "Usage:" : "用法：");
       if (lang === "en") {
         expect(result.stdout).not.toMatch(/[\p{Script=Han}]/u);
@@ -165,7 +169,9 @@ it.each(["en", "zh"])(
     );
     expect(existsSync(join(home, ".deckflow"))).toBe(false);
   },
-  30000,
+  // Walking the entire help tree starts over 100 Node processes per language.
+  // Bound individual commands above and allow for shared runner contention.
+  90_000,
 );
 
 it("keeps language-like option values and -- operands as data", () => {
