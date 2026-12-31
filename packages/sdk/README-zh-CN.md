@@ -4,7 +4,7 @@
 
 用 JavaScript 或 TypeScript 浏览 DeckFlow 工作区的文件、上传文档，并通过服务端事件同步变更。支持 Node.js 和浏览器。终端任务可使用 [DeckFlow CLI](https://github.com/deckflow/deckflow#quick-start)。
 
-[工作区指南与 Skills](https://github.com/deckflow/deckflow) · [npm 历史版本](https://www.npmjs.com/package/@deckflow/sdk?activeTab=versions)
+[API 参考](https://developers.deckflow.com/api) · [SDK 指南](https://developers.deckflow.com/sdk/deckflow/installation) · [工作区指南与 Skills](https://github.com/deckflow/deckflow) · [npm 历史版本](https://www.npmjs.com/package/@deckflow/sdk?activeTab=versions)
 
 请求会发送到工作区服务，上传操作会传输文件内容。列举文件时请使用只读权限。处理任务可能产生费用。
 
@@ -26,11 +26,13 @@ Node.js 需要 22.12.0 或更高版本。浏览器需要支持 `fetch`，跨域�
 npm install @deckflow/sdk --@deckflow:registry=https://registry.npmjs.org/
 ```
 
-从 GitHub Packages 安装时，请先配置有读取权限的凭据。
+## 从 0.5.x 升级至 0.6
 
-```sh
-npm install @deckflow/sdk --@deckflow:registry=https://npm.pkg.github.com/
-```
+重新运行 TypeScript 类型检查，并确认服务端支持你使用的方法。完整的 API 类型名为 `DeckflowApi`，原名 `DeckbaseApi` 仍可作为别名使用。
+
+- `accessGrant.add` 的返回值中，`userId` 可能为 `null`。先检查授权对象 `subjectRole`，并处理新增的 `role: "none"`。
+- `space.detail` 的返回值可能省略 `ownerName`、`usage` 和 `memberSeatsUsed`。显示或计算用量前先检查这些字段是否存在。
+- 新增的 `@deckflow/sdk/reference` 子路径可在本地解析文档引用，无需另装包。
 
 ## 快速开始
 
@@ -50,7 +52,7 @@ export async function listFiles(credential: string, spaceId: string) {
 }
 ```
 
-`call` 根据方法名推断参数和返回类型。封装自己的函数时，可用 `Method`、`Params<M>` 和 `Result<M>` 约束方法和数据，也可通过 `DeckbaseApi` 查阅完整契约。时间字段按 JSON 返回字符串。
+`call` 根据方法名推断参数和返回类型。封装自己的函数时，可用 `Method`、`Params<M>` 和 `Result<M>` 约束方法和数据，也可通过 `DeckflowApi` 查阅完整契约。时间字段按 JSON 返回字符串。
 
 ## 工作区引用
 
@@ -104,3 +106,7 @@ console.log(page.status, page.source, page.coverage, page.missing);
 ## 直接成员与文档发现
 
 CLI 用 `ls` 枚举对象的直接成员。用 `file.capabilities` 查询支持的子集，`file.discover` 筛选资源，`revision.members` 读取已有版本结构，`fileLink.list` 的 `direction=sources` 列举有权查看的文档引用。续页保持账号、父对象、版本和筛选条件不变。
+
+## 许可证
+
+[MIT 许可证](https://github.com/deckflow/deckflow/blob/main/LICENSE)

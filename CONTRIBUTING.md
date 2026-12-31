@@ -33,4 +33,4 @@ For every release candidate and changes to discovery, document access, permissio
 
 ## Remote MCP configuration
 
-This workspace publishes the `deckflow` CLI and `@deckflow/sdk`. The [remote MCP toolsets](README.md#remote-mcp) run as a separate HTTP service. This repository only documents how clients connect. Keep endpoint URLs, OAuth instructions and tool discovery checks in sync in [English](README.md#remote-mcp) and [Chinese](README.zh-CN.md#远程-mcp). Use synthetic data for documentation tests. Never include credentials or private file URLs in examples.
+This workspace publishes the `deckflow` CLI and `@deckflow/sdk`. The [MCP guide](https://developers.deckflow.com/mcp-guide) lists hosted endpoints, available tools and setup instructions. Link to the guide from both [English](README.md#remote-mcp) and [Chinese](README.zh-CN.md#远程-mcp) and distinguish file tools from workspace access. Use synthetic data for documentation tests. Never include credentials or private file URLs in examples.

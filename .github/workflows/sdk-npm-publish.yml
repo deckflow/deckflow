@@ -32,6 +32,8 @@ jobs:
           npm install --no-audit --no-fund --ignore-scripts "$dest"/*.tgz
           cmp "$source/README.md" node_modules/@deckflow/sdk/README.md
           cmp "$source/README-zh-CN.md" node_modules/@deckflow/sdk/README-zh-CN.md
+          cmp "$source/../../LICENSE" node_modules/@deckflow/sdk/LICENSE
+          test "$(node -p "require('./node_modules/@deckflow/sdk/package.json').license")" = "MIT"
           test -s node_modules/@deckflow/sdk/index.d.ts
           node --input-type=module -e "import { createClient } from '@deckflow/sdk'; if (typeof createClient !== 'function') process.exit(1)"
           node -e "if (typeof require('@deckflow/sdk').createClient !== 'function') process.exit(1)"

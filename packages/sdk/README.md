@@ -4,7 +4,7 @@
 
 Browse files in a DeckFlow workspace, upload a document or keep a view in sync with server-sent events. Use this client in Node.js or a browser. For a terminal workflow, see the [DeckFlow CLI](https://github.com/deckflow/deckflow#quick-start).
 
-[Workspace guide and skills](https://github.com/deckflow/deckflow) · [Quick start](#quick-start) · [npm releases](https://www.npmjs.com/package/@deckflow/sdk?activeTab=versions)
+[API reference](https://developers.deckflow.com/api) · [SDK guide](https://developers.deckflow.com/sdk/deckflow/installation) · [Workspace guide and skills](https://github.com/deckflow/deckflow) · [Quick start](#quick-start) · [npm releases](https://www.npmjs.com/package/@deckflow/sdk?activeTab=versions)
 
 Requests go to the workspace service. A file upload sends its contents to remote storage. Use a read-only credential for listing files. Processing jobs may incur charges.
 
@@ -26,11 +26,13 @@ If your npm configuration routes the `@deckflow` scope to GitHub Packages, you c
 npm install @deckflow/sdk --@deckflow:registry=https://registry.npmjs.org/
 ```
 
-To install from GitHub Packages, configure credentials with read access first.
+## Upgrading from 0.5.x to 0.6
 
-```sh
-npm install @deckflow/sdk --@deckflow:registry=https://npm.pkg.github.com/
-```
+Run your TypeScript checks again and confirm your workspace service supports the methods you use. The full contract is now `DeckflowApi`. The old name `DeckbaseApi` remains an alias.
+
+- In `accessGrant.add` results, `userId` can be `null`. Check `subjectRole` and handle the new `role: "none"` value.
+- In `space.detail` results, `ownerName`, `usage` and `memberSeatsUsed` can be absent. Check for these fields before displaying or calculating usage.
+- Import `@deckflow/sdk/reference` from the same package to parse document references offline.
 
 ## Quick start
 
@@ -64,7 +66,7 @@ try {
 }
 ```
 
-`call` infers the parameter and return types from the method name. Use `Method`, `Params<M>`, and `Result<M>` to type your own wrappers, or inspect `DeckbaseApi` for the full API contract. Date and time fields arrive as JSON strings.
+`call` infers the parameter and return types from the method name. Use `Method`, `Params<M>`, and `Result<M>` to type your own wrappers, or inspect `DeckflowApi` for the full API contract. Date and time fields arrive as JSON strings.
 
 ## Workspace references
 
@@ -118,3 +120,7 @@ Use [GitHub Issues](https://github.com/deckflow/deckflow/issues) to report bugs 
 ## Direct members and discovery
 
 The CLI uses `ls` to enumerate an object’s direct members. Inspect `file.capabilities` for declared subsets, use `file.discover` for filtered resources, `revision.members` for saved document structure, and `fileLink.list` with `direction=sources` for visible references. Keep pagination bound to the original account, parent, revision and conditions.
+
+## License
+
+[MIT License](https://github.com/deckflow/deckflow/blob/main/LICENSE)
