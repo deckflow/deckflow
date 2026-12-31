@@ -402,37 +402,38 @@ describe("v0.3 contract", () => {
     ).toBe("INVALID_ARGUMENT");
     expect(requests).toEqual([]);
   });
-  it("omits internal version tokens from info output", async () => {
-    let revision: string | null = "r1";
-    let contentAvailable = true;
-    handler = (_, res, path) => {
-      if (path.includes("/folders"))
+  it.each(["/", "/A", "/" + sampleFile.name])(
+    "omits internal version tokens from info output for %s",
+    async (target) => {
+      let revision: string | null = "r1";
+      let contentAvailable = true;
+      handler = (_, res, path) => {
+        if (path.includes("/folders"))
+          return json(res, {
+            rows: [{ id: "d1", name: "A", parentId: null, rowVersion: 1 }],
+            count: 1,
+          });
+        if (path.endsWith("/content"))
+          return contentAvailable
+            ? json(res, { mediaType: "application/pdf", bytes: 100 })
+            : json(res, {}, 404);
         return json(res, {
-          rows: [{ id: "d1", name: "A", parentId: null, rowVersion: 1 }],
+          rows: [{ ...sampleFile, currentRevisionId: revision }],
           count: 1,
         });
-      if (path.endsWith("/content"))
-        return contentAvailable
-          ? json(res, { mediaType: "application/pdf", bytes: 100 })
-          : json(res, {}, 404);
-      return json(res, {
-        rows: [{ ...sampleFile, currentRevisionId: revision }],
-        count: 1,
-      });
-    };
-    for (const path of ["/", "/A", "/" + sampleFile.name]) {
+      };
       for (const state of ["available", "unavailable", "no_revision"]) {
         revision = state === "no_revision" ? null : "r1";
         contentAvailable = state === "available";
-        expect(result(await cli(["info", path, "--json"]))).not.toHaveProperty(
-          "version",
-        );
-        const plain = await cli(["info", path]);
+        expect(
+          result(await cli(["info", target, "--json"])),
+        ).not.toHaveProperty("version");
+        const plain = await cli(["info", target]);
         expect(plain.code).toBe(0);
         expect(plain.stdout).not.toContain("version:");
       }
-    }
-  });
+    },
+  );
   it("lists mixed objects with bound continuation cursors", async () => {
     const listedFile = {
       ...sampleFile,
